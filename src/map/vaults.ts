@@ -1,5 +1,5 @@
 import { WIN_SILL, type BuildingDef, type Side } from './building'
-import { DISTRICT_BUILDINGS, TOWN_BUILDINGS } from './town'
+import { DISTRICT_BUILDINGS, PROCEDURAL_SHOPS } from './town'
 
 /** A ground-floor window you can climb through: centre on the wall line and the wall's outward normal. */
 export type Vault = { x: number; z: number; nx: number; nz: number; sill: number }
@@ -18,7 +18,7 @@ function windowsOf(def: BuildingDef): Vault[] {
     })
 }
 
-export const VAULTS: Vault[] = [...TOWN_BUILDINGS.map((b) => b.def), ...DISTRICT_BUILDINGS].flatMap(windowsOf)
+export const VAULTS: Vault[] = [...PROCEDURAL_SHOPS.map((b) => b.def), ...DISTRICT_BUILDINGS].flatMap(windowsOf)
 
 const REACH = 1.3
 const LAND = 1.0 // metres past the wall line where you come down

@@ -1,3 +1,4 @@
+import { SNOW } from './theme'
 import { church, CHURCH } from './church'
 import { graveyard } from './graveyard'
 import { stockyard } from './stockyard'
@@ -37,7 +38,7 @@ export function landmarks() {
   const yard = stockyard()
   const station = stationDecor()
   const boot = graveyard()
-  const chapel = church()
+  const chapel = SNOW ? { solids: [], boxes: [], roofs: [], signs: [] } : church()
   return {
     solids: [...yard.solids, ...boot.solids, ...chapel.solids],
     boxes: [...station.boxes, ...chapel.boxes],
@@ -46,6 +47,6 @@ export function landmarks() {
     signs: [...yard.signs, ...station.signs, ...boot.signs, ...chapel.signs],
     pieces: [...yard.pieces, ...boot.pieces],
     /** landmark buildings that get the usual frames, trim, glazing, doors and a plank floor */
-    buildings: [CHURCH] as BuildingDef[],
+    buildings: SNOW ? [] : [CHURCH] as BuildingDef[],
   }
 }

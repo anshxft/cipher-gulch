@@ -2,7 +2,8 @@ import { SNOW } from './theme'
 import { depotDressing, insideDepot } from './compound'
 import { dressFlight, type Board } from './stairLook'
 import { HIDDEN, BOARDWALK_H, DOOR_W, FLOOR_H, FRONTAGE_D, WALL_T, WIN_SILL, WIN_TOP, WIN_W, type BuildingDef, type Side, type Solid, type Vec3 } from './building'
-import { DISTRICT_BUILDINGS, DISTRICT_NAMED, LANDMARKS, TOWN_BUILDINGS, TOWN_SOLIDS } from './town'
+import { silverDoors } from './silver'
+import { DISTRICT_BUILDINGS, DISTRICT_NAMED, LANDMARKS, PROCEDURAL_SHOPS, TOWN_SOLIDS } from './town'
 import { fencePieces, fenceRun } from './fences'
 import { WINDMILL_PIECES } from './windmill'
 import { BOXCAR_X, BOXCAR_Z } from './districts'
@@ -384,7 +385,7 @@ export function townDetail(): TownDetailParts {
     panes.push(...g.panes)
     boxes.push(...g.bars)
   }
-  TOWN_BUILDINGS.forEach(({ def, name, front }, i) => {
+  PROCEDURAL_SHOPS.forEach(({ def, name, front }, i) => {
     pieces.push(...frames(def))
     boxes.push(...trim(def, pieces))
     grimes.push(...grime(def))
@@ -407,7 +408,7 @@ export function townDetail(): TownDetailParts {
     shopFront(def, name, front, i, rise)
     if (!SNOW && i % 2 === 0) boxes.push(...chimney(def, OPPOSITE[front], rise, pieces))
   })
-  DISTRICT_NAMED.forEach(({ def, name, front }, i) => shopFront(def, name, front, i + TOWN_BUILDINGS.length, Math.min(def.w, def.d) * 0.22))
+  DISTRICT_NAMED.forEach(({ def, name, front }, i) => shopFront(def, name, front, i + PROCEDURAL_SHOPS.length, Math.min(def.w, def.d) * 0.22))
   DISTRICT_BUILDINGS.forEach((def, i) => {
     pieces.push(...frames(def))
     boxes.push(...trim(def, pieces))
@@ -433,7 +434,8 @@ export function townDetail(): TownDetailParts {
     doors.push(...doorLeaves(def))
     glaze(def)
   }
-  const facade = SNOW ? [...TOWN_BUILDINGS.map((b) => b.def), ...DISTRICT_BUILDINGS, ...LANDMARKS.buildings].flatMap(facadeTrim) : []
+  doors.push(...silverDoors)
+  const facade = SNOW ? [...PROCEDURAL_SHOPS.map((b) => b.def), ...DISTRICT_BUILDINGS, ...LANDMARKS.buildings].flatMap(facadeTrim) : []
   const street = streetProps()
   boxes.push(...street.boxes)
   lamps.push(...street.lamps)

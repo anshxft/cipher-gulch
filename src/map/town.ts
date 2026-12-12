@@ -1,3 +1,4 @@
+import { silverPlots, silverSolids } from './silver'
 import { CRATE_SPOTS } from '../game/crateSpots'
 import { buildBuilding, frontage, overlaps, type BuildingDef, type Solid, type Vec3 } from './building'
 import { buildDistricts } from './districts'
@@ -92,6 +93,9 @@ export const TOWN_BUILDINGS: Array<{ def: BuildingDef; name: string; front: 'e' 
   ...['SHERIFF', 'GRAND HOTEL', 'BARBER', 'TELEGRAPH'].map((name, i) => ({ def: eastRow[i], name, front: 'w' as const })),
 ]
 
+// Keep logical shop IDs for game data, only build the plots without a custom model.
+export const PROCEDURAL_SHOPS = TOWN_BUILDINGS.filter((shop) => !silverPlots.some((p) => p.replaces === shop.name))
+
 const DISTRICTS = buildDistricts()
 /** Stockyard with a climbable hay loft, Boot Hill, covered railway platform: colliders here, decoration in detail.ts. */
 export const LANDMARKS = landmarks()
@@ -151,11 +155,10 @@ export const TOWN_SPAWNS: Array<{ pos: Vec3; yaw: number }> = [
 const clearOfSpawns = (s: Solid) => !TOWN_SPAWNS.some(({ pos }) => overlaps(s, { pos: [pos[0], 0.95, pos[2]], size: [1.2, 1.8, 1.2] }))
 
 const RAW_SOLIDS: Solid[] = [
-  ...westRow.flatMap(buildBuilding),
-  ...eastRow.flatMap(buildBuilding),
+  ...silverSolids,
+  ...PROCEDURAL_SHOPS.flatMap(({ def }) => buildBuilding(def)),
   // boardwalks along every shop front, balconies on the two-storey ones
-  ...westRow.flatMap((d) => frontage(d, 'e')),
-  ...eastRow.flatMap((d) => frontage(d, 'w')),
+  ...PROCEDURAL_SHOPS.flatMap(({ def, front }) => frontage(def, front)),
   ...DISTRICTS.named.flatMap((n) => frontage(n.def, n.front)),
   ...LANDMARKS.solids,
   ...BARN_BALES,

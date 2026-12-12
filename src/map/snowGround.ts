@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { DEPOT } from './compound'
-import { LANDMARKS, DISTRICT_BUILDINGS, TOWN_BOUNDS, TOWN_BUILDINGS, TOWN_SPAWNS } from './town'
+import { silverPlots } from './silver'
+import { LANDMARKS, DISTRICT_BUILDINGS, TOWN_BOUNDS, PROCEDURAL_SHOPS, TOWN_SPAWNS } from './town'
 
 /**
  * What lies on the snow: drifts and dips, packed paths, wagon ruts, footprints and dirt patches, baked once into one
@@ -13,7 +14,7 @@ const PX = SPAN / SIZE // metres per texel
 /** Slope that fills a whole channel step: bigger flattens the relief. */
 const MAX_SLOPE = 0.9
 
-export const FOOTPRINTS = [...TOWN_BUILDINGS.map((b) => b.def), ...DISTRICT_BUILDINGS, ...LANDMARKS.buildings, DEPOT].map((d) => ({ x: d.x, z: d.z, hw: d.w / 2, hd: d.d / 2 }))
+export const FOOTPRINTS = [...silverPlots, ...PROCEDURAL_SHOPS.map((b) => b.def), ...DISTRICT_BUILDINGS, ...LANDMARKS.buildings, DEPOT].map((d) => ({ x: d.x, z: d.z, hw: d.w / 2, hd: d.d / 2 }))
 
 export function rng(seed: number) {
   let s = seed

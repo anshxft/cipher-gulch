@@ -16,6 +16,7 @@ import { isSandbagWall, Sandbags } from './Sandbags'
 import { Forest } from './Forest'
 import { SnowPiles } from './SnowPiles'
 import { dressSnow, snowTexture } from './snowGround'
+import { SilverBlock } from './SilverBlock'
 import { Modern } from './Modern'
 import { SNOW } from './theme'
 
@@ -149,6 +150,7 @@ export function TownMap() {
         <Sandbags key={s.pos.join()} solid={s} />
       ))}
       <TownDetail />
+      {SNOW && <SilverBlock />}
       {SNOW && <Forest />}
       {SNOW && <SnowPiles />}
       {SNOW && <Modern />}

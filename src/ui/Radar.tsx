@@ -10,10 +10,11 @@ import { toRadar } from './radarMath'
 import { SNOW } from '../map/theme'
 import { CALLOUTS, calloutAt } from '../map/lanes'
 import { DEPOT } from '../map/compound'
-import { DISTRICT_BUILDINGS, LANDMARKS, TOWN_BUILDINGS } from '../map/town'
+import { silverPlots } from '../map/silver'
+import { DISTRICT_BUILDINGS, LANDMARKS, PROCEDURAL_SHOPS } from '../map/town'
 
 /** Building footprints drawn on the minimap: centre and half extents. */
-const FOOTPRINTS = [...TOWN_BUILDINGS.map((b) => b.def), ...DISTRICT_BUILDINGS, ...LANDMARKS.buildings, { x: DEPOT.x, z: DEPOT.z, w: DEPOT.w, d: DEPOT.d }].map((d) => ({ x: d.x, z: d.z, hw: d.w / 2, hd: d.d / 2 }))
+const FOOTPRINTS = [...silverPlots, ...PROCEDURAL_SHOPS.map((b) => b.def), ...DISTRICT_BUILDINGS, ...LANDMARKS.buildings, { x: DEPOT.x, z: DEPOT.z, w: DEPOT.w, d: DEPOT.d }].map((d) => ({ x: d.x, z: d.z, hw: d.w / 2, hd: d.d / 2 }))
 
 const SIZE = 184
 const R = SIZE / 2 - 5
