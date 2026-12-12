@@ -13,7 +13,7 @@
  * DUSTLOOT_ADDRESS (when there is no local hardhat-deploy record), MAX_MATCHES_PER_HOUR (default 20),
  * MAX_CRATES_PER_MATCH (default 16), MAX_VAULT_CRATES_PER_HOUR (per player, default 10),
  * MAX_DAILY_CLAIMS_PER_HOUR (everyone, default 40), MAX_VAULT_OPENS_PER_HOUR (everyone, default 60),
- * RATE_LIMIT_PER_MIN (POSTs per IP per minute, default 30), GET_LIMIT_PER_MIN (default 240).
+ * RATE_LIMIT_PER_MIN (POSTs per IP per minute, default 30), GET_LIMIT_PER_MIN (on-chain reads, default 240).
  *
  * Endpoints (JSON, CORS for the local game):
  *   GET  /health                               -> { ok, network, contract, vault, operator, balanceEth }
@@ -44,7 +44,7 @@ import path from "node:path";
 import { deployments, ethers, fhevm, network } from "hardhat";
 
 import { createArena, payBounty } from "./arena";
-import { createHourCap, createRateLimit, originRefused, publicError } from "./guard";
+import { createHourCap, createRateLimit, originRefused, publicError, readsChain } from "./guard";
 import {
   clientIp,
   crateRefusal,
@@ -123,7 +123,7 @@ const ownMatches = loadState();
 const ipLimits = createIpLimits();
 let matchStarts: number[] = [];
 const postLimited = createRateLimit(RATE_LIMIT_PER_MIN);
-/** reads are cheap for the caller and each may cost RPC calls, so they are limited too (more generously: clients poll) */
+/** reads that cost RPC calls are limited too */
 const getLimited = createRateLimit(GET_LIMIT_PER_MIN);
 const takeDaily = createHourCap(MAX_DAILY_CLAIMS_PER_HOUR);
 const takeVaultOpen = createHourCap(MAX_VAULT_OPENS_PER_HOUR);
@@ -393,8 +393,7 @@ async function main() {
     };
     if (req.method === "OPTIONS") return send(204, {});
     if (originRefused(req.method, req.headers.origin, ALLOWED_ORIGINS)) return send(403, { error: "origin not allowed" });
-    // the host's health probe must never be turned away
-    const limited = req.method === "POST" ? postLimited(ip) : req.url !== "/health" && getLimited(ip);
+    const limited = req.method === "POST" ? postLimited(ip) : readsChain(req.url ?? "") && getLimited(ip);
     if (limited) return send(429, { error: "too many requests, slow down" });
 
     try {

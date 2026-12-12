@@ -4,7 +4,7 @@ import http from "node:http";
 import { AddressInfo } from "node:net";
 
 import { ArenaDeps, createArena } from "../scripts/arena";
-import { createHourCap, createRateLimit, originRefused, publicError } from "../scripts/guard";
+import { createHourCap, createRateLimit, originRefused, publicError, readsChain } from "../scripts/guard";
 import { attachRelay } from "../scripts/relay";
 import { clientIp, createIpLimits, IP_LIMITS, MatchInfo, parseMatches, serializeMatches, tokenRefusal } from "../scripts/limits";
 
@@ -20,12 +20,27 @@ describe("server guards", function () {
     expect(originRefused("GET", "https://evil.example", allowed)).to.eq(false);
   });
 
+  it("limits the reads that reach the chain, never the polling of a job", function () {
+    for (const path of ["/vault/0xabc", "/arena/player/0xabc", "/arena/leaderboard", "/market/player/0xabc?x=1"]) {
+      expect(readsChain(path), path).to.eq(true);
+    }
+    for (const path of ["/health", "/crate/1/0", "/match/1/result", "/vault/daily/0xabc", "/vault/crate/k", "/arena/settle/0xabc/1", "/market/offer/0xabc"]) {
+      expect(readsChain(path), path).to.eq(false);
+    }
+  });
+
   it("never puts an RPC address (and the key inside it) in an error", function () {
     const raw = new Error('could not coalesce error (requestUrl="https://sepolia.infura.io/v3/abc123secretkey", code=1)');
     expect(publicError(raw)).to.not.include("abc123secretkey");
     expect(publicError(raw)).to.not.include("infura");
     expect(publicError({ shortMessage: "insufficient funds for gas", message: "x".repeat(900) })).to.eq("insufficient funds for gas");
     expect(publicError(new Error("y".repeat(900))).length).to.be.at.most(300);
+  });
+
+  it("keeps the two things the game reads out of an error", function () {
+    const buried = { shortMessage: "could not coalesce error", message: 'could not coalesce error (error={"message":"insufficient funds for gas"})' };
+    expect(publicError(buried)).to.match(/insufficient funds/);
+    expect(publicError({ shortMessage: "execution reverted", revert: { name: "NothingToMove" } })).to.include("NothingToMove");
   });
 
   it("caps an action for everyone together, and frees it after an hour", function () {
@@ -116,6 +131,10 @@ describe("match ownership", function () {
 
     expect(sent).to.deep.eq([]);
     expect(matches.get(7)?.player).to.eq(undefined);
+
+    body = { ...settle, token: "s3cret", signature: await sign(["uint256", "uint8", "uint8", "uint256"], [7, 0, 0, 0]) };
+    expect((await route("POST", ["arena", "settle"])).code).to.eq(200);
+    expect(matches.get(7)?.player).to.eq(stranger.address);
   });
 });
 

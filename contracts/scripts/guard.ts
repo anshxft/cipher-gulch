@@ -14,10 +14,22 @@ export function originRefused(method: string | undefined, origin: string | undef
   return method === "POST" && origin !== undefined && !allowed.has(origin);
 }
 
+/**
+ * True for a GET that costs RPC calls. The other GETs only read a job from memory and are polled every few seconds
+ * while the player waits, so limiting them would break a match for players who share one address.
+ */
+export function readsChain(path: string): boolean {
+  return /^\/(vault\/0x[^/]*|arena\/(player\/[^/]+|leaderboard)|market\/player\/[^/]+)\/?$/.test(path.split("?")[0]);
+}
+
 /** A short error with no addresses in it: an RPC URL can carry the provider's API key. */
 export function publicError(e: unknown): string {
-  const err = e as { shortMessage?: unknown; message?: unknown } | null | undefined;
-  const text = typeof err?.shortMessage === "string" ? err.shortMessage : String(err?.message ?? e);
+  const err = e as { shortMessage?: unknown; message?: unknown; revert?: { name?: string } | null } | null | undefined;
+  const full = String(err?.message ?? e);
+  // the game reads these two, and ethers can bury both below its short message
+  if (/insufficient funds/i.test(full)) return "insufficient funds in the sponsor wallet";
+  const short = typeof err?.shortMessage === "string" ? err.shortMessage : full;
+  const text = err?.revert?.name ? `${err.revert.name}: ${short}` : short;
   return text.replace(/\b(?:https?|wss?):\/\/[^\s"'`,)}\]]+/gi, "[url]").slice(0, MAX_ERROR_CHARS);
 }
 
