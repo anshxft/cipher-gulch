@@ -117,7 +117,17 @@ def pack(name,file):
         lettering=key.startswith('Letter')
         if lettering and (abs(tr[2])<8 or tr[1]<3):continue
         if interior:
-            groups=[('Inside_'+key.replace(' | ','_').replace(' ','_'),area>.0011)]
+            # A room batch can disappear 5 m away or on another storey.
+            # Its walls may bound a different room. Always draw partitions,
+            # floor slabs, stairs, door jambs and lintels with the shell.
+            fixed = m in ('Damask','Boards','Brick') or (
+                m in ('Oak','Trim') and ('Vestibule' in key or key=='04 | Interior'))
+            structure = np.full(len(area),fixed)
+            if m in ('Oak','Trim','Brass'):
+                span = np.ptp(xyz,axis=1)
+                structure |= (span[:,1] >= 2.3) | (span.max(axis=1) >= 1.45)
+            groups=[('Shell',structure & (area>.0001)),
+                    ('Inside_'+key.replace(' | ','_').replace(' ','_'),(~structure)&(area>.0011))]
         elif lettering:groups=[('Signs',area>.00003)]
         else:
             big=(area>.064) | ((area>.01) & (m in ['Brick','Glass','Honey','Oak','Snowpack']))
