@@ -35,7 +35,7 @@ export function leafPose(d: DoorLeaf, t: number, dir = 1): { pos: Vec3; yaw: num
 
 /** Horizontal distance from `p` to the middle of the doorway; Infinity when `p` is on another floor. */
 export function doorwayDistance(d: DoorLeaf, p: Feet): number {
-  if (Math.abs(p.y - (d.hinge[1] - 1.1)) > 1.2) return Infinity
+  if (Math.abs(p.y - (d.hinge[1] - (d.h ?? 2.2) / 2)) > 1.2) return Infinity
   const { pos } = leafPose(d, 0)
   return Math.hypot(p.x - pos[0], p.z - pos[2])
 }

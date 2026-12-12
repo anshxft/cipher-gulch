@@ -41,9 +41,10 @@ export const silverSolids: Solid[] = silverPlots.flatMap((p) =>
 // Share the game's instanced doors and live colliders, never bake a closed leaf into the shell.
 export const silverDoors: DoorLeaf[] = silverPlots.flatMap((p) =>
   layout[p.model].doors.map(([x, y, z, axis, width]): DoorLeaf => ({
-    hinge: world(p, x, y + 1.1, z),
+    hinge: world(p, x, y + 1.2, z),
     shut: (p.turn * Math.PI) / 2 - (axis === 2 ? Math.PI / 2 : 0) + (width < 0 ? Math.PI : 0),
     swing: (92 * Math.PI) / 180,
     w: Math.abs(width),
+    h: 2.4,
   })),
 )

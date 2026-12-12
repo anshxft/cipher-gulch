@@ -87,7 +87,7 @@ export function Doors({ doors, material }: { doors: DoorLeaf[]; material: THREE.
               ref={(c) => {
                 colliders.current[i] = c
               }}
-              args={[d.w / 2, 1.1, 0.05]}
+              args={[d.w / 2, (d.h ?? 2.2) / 2, 0.05]}
               position={pos}
               rotation={[0, yaw, 0]}
             />
@@ -105,5 +105,5 @@ const scale = new THREE.Vector3()
 
 function place(im: THREE.InstancedMesh, i: number, d: DoorLeaf, t: number) {
   const { pos, yaw } = leafPose(d, t, doorDir(i))
-  im.setMatrixAt(i, matrix.compose(at.set(...pos), quat.setFromAxisAngle(UP, yaw), scale.set(d.w, 1, 1)))
+  im.setMatrixAt(i, matrix.compose(at.set(...pos), quat.setFromAxisAngle(UP, yaw), scale.set(d.w, (d.h ?? 2.2) / 2.2, 1)))
 }
