@@ -24,10 +24,12 @@ const MAX_PER_IP = 8;
 /** 15 state messages a second is normal; far past that is a flood */
 const MAX_PER_SECOND = 90;
 const PING_MS = 25_000;
+const SWEEP_MS = 5_000;
 
 export function attachRelay(server: Server, allowedOrigins: Set<string>): void {
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
   const rooms = createRooms();
+  setInterval(rooms.sweep, SWEEP_MS).unref();
   const perIp = new Map<string, number>();
   let sockets = 0;
 

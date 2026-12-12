@@ -118,6 +118,7 @@ function Friend({ peer, color }: { peer: Peer; color: string }) {
 export function RemotePlayers({ player }: { player: RefObject<PlayerHandle | null> }) {
   const peers = useNet((n) => n.peers)
   const log = useMatch((m) => m.log)
+  const over = useMatch((m) => m.over)
   const since = useRef(0)
   const lastShot = useRef(0)
   const told = useRef(new WeakSet<KillLog>())
@@ -130,6 +131,11 @@ export function RemotePlayers({ player }: { player: RefObject<PlayerHandle | nul
       }),
     [],
   )
+
+  // the relay frees the room's clock on the host's word, so the next match can be started
+  useEffect(() => {
+    if (over && getNet().host === getNet().you) sendNet({ t: 'over' })
+  }, [over])
 
   // your own death is decided here, so this is where the others hear of it
   useEffect(() => {

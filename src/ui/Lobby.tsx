@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useLobby } from '../game/boot'
+import { FriendsScreen } from './FriendsScreen'
 import { updateSettings, useSettings } from './settings'
 import { ExitFullscreenIcon, FullscreenIcon, HomeIcon, SettingsIcon, SoundOffIcon, SoundOnIcon } from './icons'
 import { LeftCards, NameCard } from './LobbyCards'
@@ -83,6 +85,7 @@ function TopBar({ tab, onTab, onSettings }: { tab: Tab | null; onTab: (t: Tab | 
 export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSettings: () => void; hint: ReactNode }) {
   const [tab, setTab] = useState<Tab | null>('play') // the map choice and Start are on screen from the first moment
   const [vaultOpen, setVaultOpen] = useState(false)
+  const friends = useLobby().mode === 'friends'
   // any menu button closes the vault, so what it asks for is never hidden behind it
   const showTab = (next: Tab | null) => {
     setVaultOpen(false)
@@ -109,6 +112,7 @@ export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSe
       root.style.removeProperty('--my')
     }
   }, [])
+  if (friends) return <FriendsScreen onStart={onStart} onSettings={onSettings} hint={hint} />
   return (
     <div {...uiSound} className="absolute inset-0 overflow-hidden font-ui text-ink [scrollbar-color:#ffffff33_transparent] [scrollbar-width:thin]">
       {/* darkened edges so the panels read the same over a bright snow town or a bright desert */}

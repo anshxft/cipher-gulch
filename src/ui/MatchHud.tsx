@@ -11,6 +11,7 @@ import { recordMatch } from '../game/profile'
 import { BOMB_GOAL } from '../game/bombSquad'
 import { getBombs } from '../game/bombStore'
 import { getLobby } from '../game/boot'
+import { leaveRoom } from '../net/netStore'
 import { NO_KILL_LIMIT } from '../game/lobbyConfig'
 import { MAP, MAPS } from '../map/theme'
 
@@ -221,7 +222,7 @@ export function MatchOver() {
           <ChainResult />
         </div>
         <button type="button" className="btn-primary w-full py-3 text-xl short:py-2 short:text-lg" onClick={() => window.location.reload()}>
-          Play again
+          {getLobby().mode === 'friends' ? 'Back to room' : 'Play again'}
         </button>
       </div>
     </div>
@@ -300,7 +301,14 @@ function PauseMenu({ onSettings }: { onSettings: () => void }) {
                 Edit controls
               </button>
             )}
-            <button type="button" onClick={() => window.location.reload()} className={menuQuiet}>
+            <button
+              type="button"
+              onClick={() => {
+                if (getLobby().mode === 'friends') leaveRoom()
+                window.location.reload()
+              }}
+              className={menuQuiet}
+            >
               Leave to lobby
             </button>
           </div>

@@ -129,7 +129,7 @@ export function Player({ ref, spawn = [0, 2, 8], spawns, sensitivity = 0.0022 }:
       // every lock (re)starts the clock: harmless if already running, and recovers if the match store was reset
       if (isPlaying()) markStarted()
       // the room keeps one clock: ask for it on every (re)start so a pause does not drift
-      if (isPlaying() && isMatchLive() && getLobby().mode === 'friends') sendNet({ t: 'start' })
+      if (isPlaying() && isMatchLive() && getLobby().mode === 'friends') sendNet({ t: 'sync' })
       // protection counts from when the deploy screen lifts; until then it is Infinity, so nothing can hurt you
       if (isPlaying() && isMatchLive() && protectedUntil.current === Infinity) {
         protectedUntil.current = performance.now() + SPAWN_PROTECT_MS

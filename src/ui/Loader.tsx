@@ -52,7 +52,9 @@ export function Loader() {
   const { active, progress, item, loaded, total } = useProgress()
   const worldReady = useWorldReady()
   const [gone, setGone] = useState(false)
-  const [tip, setTip] = useState(() => Math.floor(Math.random() * TIPS.length))
+  // friends rooms have no secret bounty, so that tip is left out there
+  const tips = getLobby().mode === 'friends' ? TIPS.filter((t) => !t.includes('secret bounty')) : TIPS
+  const [tip, setTip] = useState(() => Math.floor(Math.random() * tips.length))
   // files can finish before the world is built: wait for both
   const done = worldReady && !active
   useEffect(() => {
@@ -61,7 +63,7 @@ export function Loader() {
     return () => clearTimeout(id)
   }, [done])
   useEffect(() => {
-    const id = setInterval(() => setTip((t) => (t + 1) % TIPS.length), TIP_MS)
+    const id = setInterval(() => setTip((t) => (t + 1) % tips.length), TIP_MS)
     return () => clearInterval(id)
   }, [])
   const pct = useSteadyPercent(done, loaded / Math.max(total, EXPECTED_FILES))
@@ -76,7 +78,7 @@ export function Loader() {
       aria-valuemax={100}
       aria-label="Loading"
     >
-      <LoadScreen mode={MODES[getLobby().mode].label} stage={stageOf(item, progress >= 100 && !active && !worldReady)} pct={pct} tip={TIPS[tip]} />
+      <LoadScreen mode={MODES[getLobby().mode].label} stage={stageOf(item, progress >= 100 && !active && !worldReady)} pct={pct} tip={tips[tip % tips.length]} />
     </div>
   )
 }

@@ -3,20 +3,36 @@ import { api, CHAIN_API } from '../chain/api'
 import { waitForServer } from '../chain/connect'
 import { toast } from '../chain/chainStore'
 import { addPlayer, dropIdlePlayer, matchKill, setTimeLeft } from '../game/matchStore'
-import { relayUrl } from './relayUrl'
+import { MAP } from '../map/theme'
+import { inviteLink, relayUrl } from './relayUrl'
 
 /**
  * The friends room: one WebSocket to the chain server's relay. Locally you are always 'player'; the room's ids are
  * translated here, at the edge. These matches are practice: the relay cannot check hits, so nothing goes on-chain.
+ *
+ * Whoever opens a room is its host and alone can start the match. The room is remembered for this tab, so a reload
+ * (another map, "back to room" after a match) comes back to it.
  */
 export type PeerState = { p: [number, number, number]; yaw: number; pitch: number; crouch: boolean; prone: boolean; dead: boolean; at: number }
 export type Peer = { id: string; name: string }
-export type Net = { status: 'idle' | 'connecting' | 'joined' | 'error'; message: string; room: string; you: string; peers: Peer[] }
+export type Net = {
+  status: 'idle' | 'connecting' | 'joined' | 'error'
+  message: string
+  room: string
+  you: string
+  host: string
+  peers: Peer[]
+  /** the host has started and the match is still on */
+  running: boolean
+}
 export type NetEvent = { t: 'hit'; from: string; dmg: number; head: boolean } | { t: 'shot'; from: string }
 
 type Death = { from: string; by: string; head: boolean }
 type ServerMsg =
-  | { t: 'joined'; room: string; you: string; peers: Peer[]; elapsed: number | null; deaths: Death[] }
+  | { t: 'joined'; room: string; map: string; you: string; host: string; key: string; peers: Peer[]; elapsed: number | null; deaths: Death[] }
+  | { t: 'host'; id: string }
+  | { t: 'go' }
+  | { t: 'idle' }
   | ({ t: 'peer' } & Peer)
   | { t: 'left'; id: string }
   | { t: 'error'; message: string }
@@ -25,7 +41,27 @@ type ServerMsg =
   | ({ t: 'died' } & Death)
   | NetEvent
 
-const IDLE: Net = { status: 'idle', message: '', room: '', you: '', peers: [] }
+const IDLE: Net = { status: 'idle', message: '', room: '', you: '', host: '', peers: [], running: false }
+const SAVED = 'dd-room'
+
+type Saved = { room: string; key: string }
+/** The room this tab was last in, if it has not been left on purpose. */
+export function savedRoom(): Saved | null {
+  try {
+    const v = JSON.parse(window.sessionStorage.getItem(SAVED) ?? 'null') as Saved | null
+    return v && typeof v.room === 'string' ? v : null
+  } catch {
+    return null
+  }
+}
+function remember(value: Saved | null): void {
+  try {
+    if (value) window.sessionStorage.setItem(SAVED, JSON.stringify(value))
+    else window.sessionStorage.removeItem(SAVED)
+  } catch {
+    // storage blocked: a reload will ask for the code again
+  }
+}
 let net: Net = IDLE
 let socket: WebSocket | null = null
 let duration = 0
@@ -65,8 +101,16 @@ const mine = (id: string) => (id === net.you ? 'player' : id)
 
 function receive(m: ServerMsg): void {
   if (m.t === 'joined') {
+    const before = savedRoom()
+    remember({ room: m.room, key: m.key || (before?.room === m.room ? before.key : '') })
+    // the town is built for one map, so joining a room on the other one means loading it, then coming back
+    if (m.map !== MAP) {
+      disconnect()
+      window.location.replace(inviteLink(window.location.href, m.room, m.map))
+      return
+    }
     for (const p of m.peers) addPlayer(p)
-    set({ status: 'joined', message: '', room: m.room, you: m.you, peers: m.peers })
+    set({ status: 'joined', message: '', room: m.room, you: m.you, host: m.host, peers: m.peers, running: m.elapsed !== null })
     for (const d of m.deaths) matchKill(mine(d.by), mine(d.from), d.head)
     if (m.elapsed !== null) setTimeLeft(duration - m.elapsed)
   } else if (m.t === 'peer') {
@@ -76,7 +120,10 @@ function receive(m: ServerMsg): void {
     peerStates.delete(m.id)
     dropIdlePlayer(m.id)
     set({ peers: net.peers.filter((p) => p.id !== m.id) })
-  } else if (m.t === 'error') {
+  } else if (m.t === 'host') set({ host: m.id })
+  else if (m.t === 'go') set({ running: true })
+  else if (m.t === 'idle') set({ running: false })
+  else if (m.t === 'error') {
     leaveRoom()
     set({ status: 'error', message: m.message })
   } else if (m.t === 'clock') setTimeLeft(duration - m.elapsed)
@@ -85,7 +132,22 @@ function receive(m: ServerMsg): void {
   else eventListeners.forEach((fn) => fn(m))
 }
 
+/** Leave for good: the room is forgotten, and its code comes out of the address. */
 export function leaveRoom(): void {
+  // says it is on purpose, so a leaving host's place is passed on at once
+  sendNet({ t: 'leave' })
+  disconnect()
+  remember(null)
+  const url = new URL(window.location.href)
+  if (url.searchParams.has('room') || url.searchParams.has('create')) {
+    url.searchParams.delete('room')
+    url.searchParams.delete('create')
+    window.history.replaceState(window.history.state, '', url)
+  }
+}
+
+/** Drop the connection, keeping the room in mind. */
+function disconnect(): void {
   attempt += 1
   peerStates.clear()
   const s = socket
@@ -96,8 +158,8 @@ export function leaveRoom(): void {
 }
 
 /** Open a new room (no code) or join a friend's. Waits for a sleeping server first. */
-export async function joinRoom(code: string, name: string, map: string, durationSec: number): Promise<void> {
-  leaveRoom()
+export async function joinRoom(code: string, name: string, durationSec: number): Promise<void> {
+  disconnect()
   const mineAttempt = attempt
   duration = durationSec
   set({ status: 'connecting', message: 'Connecting' })
@@ -110,7 +172,8 @@ export async function joinRoom(code: string, name: string, map: string, duration
   if (!health) return set({ status: 'error', message: 'The game server is not answering. Try again in a minute' })
   const ws = new WebSocket(relayUrl(CHAIN_API))
   socket = ws
-  ws.onopen = () => ws.send(JSON.stringify({ t: 'join', room: code, name, map }))
+  const saved = savedRoom()
+  ws.onopen = () => ws.send(JSON.stringify({ t: 'join', room: code, name, map: MAP, key: saved && saved.room === code ? saved.key : undefined }))
   ws.onmessage = (e) => {
     if (socket !== ws) return
     try {
@@ -123,7 +186,7 @@ export async function joinRoom(code: string, name: string, map: string, duration
     if (socket !== ws) return
     socket = null
     peerStates.clear()
-    set({ status: 'error', message: 'Lost the connection to the room', peers: [] })
+    set({ status: 'error', message: 'Lost the connection to the room', peers: [], running: false })
     toast('Lost the connection to your friends', '#ffb35a')
   }
 }

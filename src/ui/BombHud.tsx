@@ -15,7 +15,7 @@ export function BombHud() {
   return (
     <>
       <div data-hud="bombs" className="pointer-events-none absolute left-1/2 top-[7.4rem] -translate-x-1/2 touch:top-[6.6rem] whitespace-nowrap text-center font-ui font-bold uppercase tracking-widest text-ink [text-shadow:0_1px_3px_#000]">
-        <div className="text-sm">
+        <div className="inline-block rounded bg-black/55 px-3 py-0.5 text-sm">
           <span className="text-success">Defused {s.defused}/{BOMB_GOAL}</span>
           <span className="mx-2 text-danger-hi">Blasts {s.blasts}/{MAX_BLASTS}</span>
           {fuse !== null && <span className={fuse <= 15 ? 'animate-pulse text-danger' : 'text-warn'}>Fuse {fuse}s</span>}
