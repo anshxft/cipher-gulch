@@ -159,8 +159,8 @@ function work(style: ReloadStyle, p: number, g: GunParts): Work {
         rx: punch * 0.08,
         rz: slap * 0.14,
         ty: punch * 0.018 + slap * 0.008,
-        hand: track(p, [[0.04, 0.14, mag], [0.16, 0.3, POUCH], [0.42, 0.56, add(mag, 0, -0.09, 0)], [0.56, 0.6, mag], [0.68, 0.76, add(catchAt, -0.07, 0, 0)], [0.76, 0.8, catchAt], [0.88, 0.97, ZERO]]),
-        reach: hold(p, 0.03, 0.1, 0.88, 0.97),
+        hand: track(p, [[0.04, 0.14, mag], [0.16, 0.3, POUCH], [0.42, 0.56, add(mag, 0, -0.09, 0)], [0.56, 0.6, mag], [0.68, 0.76, add(catchAt, -0.07, 0, 0)], [0.76, 0.8, catchAt], [0.86, 0.92, add(mag, -0.1, 0, 0)], [0.92, 0.98, ZERO]]),
+        reach: hold(p, 0.03, 0.1, 0.9, 0.98),
         magInHand: p > 0.14 && p < 0.6,
       }
     }

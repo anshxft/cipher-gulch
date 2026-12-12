@@ -89,7 +89,7 @@ function scopeHint(kind: ScopeKind, carried: ReadonlyArray<GunId | null>, attach
 }
 
 type V3 = [number, number, number]
-type GunPoints = { grip: V3; support: V3; muzzle: V3; sight: V3; mag: V3 | null }
+type GunPoints = { grip: V3; support: V3; muzzle: V3; sight: V3; mag: V3 | null; magSize: V3 | null }
 /** guns.py's pt_* points (grip, support hand, muzzle, sight line) in each gun group's space, read when the model loads. */
 const POINTS: Partial<Record<ModelKey, GunPoints>> = {}
 /** Each gun's surface in its group's space, with and without the magazine: the hands are fitted to it. */
@@ -154,8 +154,10 @@ function GunModel({ url, len, modelKey }: { url: string; len: number; modelKey: 
       return o ? (o.getWorldPosition(new THREE.Vector3()).toArray() as V3) : [0, 0, 0]
     }
     const magNode = g.getObjectByName('mag')
-    const mag = magNode ? (new THREE.Box3().setFromObject(magNode).getCenter(new THREE.Vector3()).toArray() as V3) : null
-    const p: GunPoints = { grip: at('grip'), support: at('support'), muzzle: at('muzzle'), sight: at('sight'), mag }
+    const magBox = magNode ? new THREE.Box3().setFromObject(magNode) : null
+    const mag = magBox ? (magBox.getCenter(new THREE.Vector3()).toArray() as V3) : null
+    const magSize = magBox ? (magBox.getSize(new THREE.Vector3()).toArray() as V3) : null
+    const p: GunPoints = { grip: at('grip'), support: at('support'), muzzle: at('muzzle'), sight: at('sight'), mag, magSize }
     POINTS[modelKey] = p
     const solid = solidOf(holder)
     SOLIDS[modelKey] = { solid, bare: magNode ? solidOf(holder, magNode) : solid }
@@ -214,6 +216,12 @@ function handPoses(key: ModelKey, pts: GunPoints): Array<{ hand: V3; shoulder: V
 }
 
 /** Where this gun's magazine and grip are from its support hand, so reloads reach the real parts. */
+/** Over how much of the reload (progress) a magazine passes between its well and the hand. */
+const DRAW = 0.06
+/** From the middle of the palm to the skin of the glove (m), and how far up the magazine its middle is from there. */
+const PALM_GAP = 0.016
+const HELD_ABOVE = 0.2
+
 function gunParts(pts: GunPoints | undefined): GunParts | undefined {
   if (!pts) return undefined
   const from = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -747,22 +755,13 @@ export function Weapon({ player }: Props) {
       const vmScale = camera instanceof THREE.PerspectiveCamera ? Math.tan((camera.fov * Math.PI) / 360) / VM_TAN : 1
       vm.position.sub(camera.position).multiplyScalar(vmScale).add(camera.position)
       vm.scale.setScalar(vmScale)
-      // the magazine leaves the gun with the hand at 'mag_out' and is seated again at 'mag_in'
       const mg = modelKey ? MAGS[modelKey] : undefined
-      let carried: typeof mg
-      if (mg) {
-        mg.node.position.copy(mg.rest)
-        const tOut = RELOAD_CUES[style].find((c) => c.sfx === 'mag_out')?.at
-        const tIn = RELOAD_CUES[style].find((c) => c.sfx === 'mag_in')?.at
-        if (tOut !== undefined && tIn !== undefined && rp >= tOut && rp < tIn && mg.node.parent) {
-          const from = reloadPose(style, tOut, parts).hand
-          const d = new THREE.Vector3(pose.hand[0] - from[0], pose.hand[1] - from[1], pose.hand[2] - from[2])
-          vm.updateMatrixWorld(true)
-          const at = mg.node.parent.localToWorld(mg.rest.clone()).add(d.applyQuaternion(vm.quaternion).multiplyScalar(vmScale))
-          mg.node.position.copy(mg.node.parent.worldToLocal(at))
-          carried = mg
-        }
-      }
+      if (mg) mg.node.position.copy(mg.rest)
+      const tOut = RELOAD_CUES[style].find((c) => c.sfx === 'mag_out')?.at
+      const tIn = RELOAD_CUES[style].find((c) => c.sfx === 'mag_in')?.at
+      // the magazine leaves the gun with the hand at 'mag_out' and is seated again at 'mag_in'
+      const carried = mg && tOut !== undefined && tIn !== undefined && rp >= tOut && rp < tIn ? mg : undefined
+      let palm: THREE.Vector3 | null = null
       const breech = modelKey ? POINTS[modelKey]?.grip : undefined
       if (ejectNow && model && breech) {
         vm.updateMatrixWorld(true)
@@ -796,11 +795,25 @@ export function Weapon({ player }: Props) {
         const support = model?.getObjectByName('supportAnchor')
         const solids = modelKey ? SOLIDS[modelKey] : undefined
         const at = modelKey ? POINTS[modelKey] : undefined
-        const detour = update(
+        // where the hands' anchors go along the whole reload, for planning their way round the gun
+        const reload =
+          gunId && grip && support
+            ? {
+                p: reloading ? rp : 0,
+                grabs: [tOut, tIn].filter((t) => t !== undefined),
+                at: (p: number) => {
+                  const q = reloadPose(style, p, parts)
+                  const from = (base: THREE.Vector3, d: Vec3) => [base.x + d[0], base.y + d[1], base.z + d[2]] as Vec3
+                  return { right: from(grip.position, q.rhand), left: from(support.position, q.hand), reach: q.reach, rreach: q.rreach, magOut: q.magInHand }
+                },
+              }
+            : null
+        palm = update(
           camera,
           {
             gun: modelKey && model && solids && at ? { key: modelKey, space: model, grip: at.grip, support: at.support, ...solids } : null,
             magOut: pose.magInHand,
+            reload,
             right: grip ? grip.getWorldPosition(new THREE.Vector3()) : null,
             left: support ? support.getWorldPosition(new THREE.Vector3()) : null,
             frame: vm.getWorldQuaternion(new THREE.Quaternion()),
@@ -810,13 +823,18 @@ export function Weapon({ player }: Props) {
           },
           !!model && !scoped && !dead && hasStarted(),
         )
-        // a magazine in the hand goes wherever the hand had to go, easing back as it nears its well
-        if (detour && carried && carried.node.parent) {
-          const world = carried.node.parent.localToWorld(carried.node.position.clone())
-          const near = Math.min(1, world.distanceTo(carried.node.parent.localToWorld(carried.rest.clone())) / (0.1 * vmScale))
-          world.addScaledVector(detour, near)
-          carried.node.position.copy(carried.node.parent.worldToLocal(world))
-        }
+      }
+      // a magazine out of the gun sits in the palm; it is drawn from its well into the hand, and fed back the same way
+      const well = modelKey ? POINTS[modelKey]?.mag : undefined
+      const size = modelKey ? POINTS[modelKey]?.magSize : undefined
+      if (carried && palm && model && well && size && carried.node.parent && tOut !== undefined && tIn !== undefined) {
+        vm.updateMatrixWorld(true)
+        const rest = carried.node.parent.localToWorld(carried.rest.clone())
+        // the palm faces the magazine's left side and the fingers run up it, holding it below its middle
+        const held = new THREE.Vector3(size[0] / 2 + PALM_GAP, size[1] * HELD_ABOVE, 0).applyQuaternion(vm.quaternion).multiplyScalar(vmScale)
+        const move = held.add(palm).sub(model.localToWorld(new THREE.Vector3(...well)))
+        const t = THREE.MathUtils.smoothstep(rp, tOut, tOut + DRAW) * (1 - THREE.MathUtils.smoothstep(rp, tIn - DRAW, tIn))
+        carried.node.position.copy(carried.node.parent.worldToLocal(rest.addScaledVector(move, t)))
       }
     }
   })
