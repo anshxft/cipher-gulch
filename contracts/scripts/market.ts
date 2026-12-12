@@ -23,6 +23,8 @@ export type MarketDeps = {
   errorText: (e: unknown) => string;
   /** The player's encrypted GULCH balance handle; all zero until they have earned a coin. */
   balanceHandle: (player: string) => Promise<string>;
+  /** Takes one offer from this caller's own hourly budget; false when it is used up. */
+  takeSlot?: () => boolean;
   /** Pause between retries while the RPC node catches up. */
   retryMs?: number;
 };
@@ -131,7 +133,7 @@ export function createMarket(d: MarketDeps) {
     // refuses a bad signature, an owned badge or an empty balance before any gas is spent
     await market.makeOffer.staticCall(request);
     offerTimes = offerTimes.filter((t) => Date.now() - t < 3_600_000);
-    if (offerTimes.length >= MAX_OFFERS_PER_HOUR) return fail(429, "offer limit reached for this hour, try later");
+    if (offerTimes.length >= MAX_OFFERS_PER_HOUR || d.takeSlot?.() === false) return fail(429, "offer limit reached for this hour, try later");
     offerTimes.push(Date.now());
     return start(player, async (job) => {
       const id = await d.serial(async () => {

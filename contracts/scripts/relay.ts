@@ -2,6 +2,7 @@
 import type { IncomingMessage, Server } from "node:http";
 import type { Duplex } from "node:stream";
 
+import { createRateLimit } from "./guard";
 import { clientIp } from "./limits";
 import { createRooms } from "./rooms";
 
@@ -25,19 +26,26 @@ const MAX_PER_IP = 8;
 const MAX_PER_SECOND = 90;
 const PING_MS = 25_000;
 const SWEEP_MS = 5_000;
+/** refused joins a caller may make in a minute before being shut out for one: room codes are short enough to guess */
+const MAX_REFUSALS_PER_MIN = 20;
+const SHUT_OUT_MS = 60_000;
 
 export function attachRelay(server: Server, allowedOrigins: Set<string>): void {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
+  // no automatic pongs: a caller flooding pings it never reads would fill the server's memory (browsers send none)
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, autoPong: false });
   const rooms = createRooms();
   setInterval(rooms.sweep, SWEEP_MS).unref();
   const perIp = new Map<string, number>();
   let sockets = 0;
+  const refusals = createRateLimit(MAX_REFUSALS_PER_MIN);
+  const shutOut = new Map<string, number>();
+  const isShutOut = (ip: string) => (shutOut.get(ip) ?? 0) > Date.now();
 
   server.on("upgrade", (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const ip = clientIp(req.headers, req.socket.remoteAddress);
     const here = perIp.get(ip) ?? 0;
     const path = (req.url ?? "").split("?")[0];
-    if (path !== "/play" || !allowedOrigins.has(req.headers.origin ?? "") || sockets >= MAX_SOCKETS || here >= MAX_PER_IP) {
+    if (path !== "/play" || !allowedOrigins.has(req.headers.origin ?? "") || sockets >= MAX_SOCKETS || here >= MAX_PER_IP || isShutOut(ip)) {
       return socket.destroy();
     }
     wss.handleUpgrade(req, socket, head, (ws) => {
@@ -49,6 +57,10 @@ export function attachRelay(server: Server, allowedOrigins: Set<string>): void {
       const client = {
         send: (msg: Record<string, unknown>) => {
           if (ws.readyState === 1) ws.send(JSON.stringify(msg));
+          if (msg.t === "error" && refusals(ip)) {
+            shutOut.set(ip, Date.now() + SHUT_OUT_MS);
+            ws.close();
+          }
         },
       };
       const ping = setInterval(() => {
@@ -65,7 +77,7 @@ export function attachRelay(server: Server, allowedOrigins: Set<string>): void {
           second = now;
           count = 0;
         }
-        if (++count > MAX_PER_SECOND) return ws.close();
+        if (++count > MAX_PER_SECOND || isShutOut(ip)) return ws.close();
         try {
           rooms.handle(client, JSON.parse(String(data)));
         } catch {

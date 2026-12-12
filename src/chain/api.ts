@@ -38,13 +38,20 @@ export async function call<T>(path: string, init?: RequestInit, timeoutMs = 1500
 
 export const post = <T>(path: string, body: unknown, timeoutMs?: number) => call<T>(path, { method: 'POST', body: JSON.stringify(body) }, timeoutMs)
 
+/** The secret each match's start returned: the server only takes crate, settle and end requests that carry it. */
+const matchTokens = new Map<string, string>()
+export const matchToken = (matchId: string): string | undefined => matchTokens.get(matchId)
+
 export const api = {
   health: () => call<Health>('/health', undefined, 20000),
-  startMatch: (crates: number, players: number, rounds: number) =>
-    post<{ matchId: string; tx: string }>('/match/start', { crates, players, rounds }, 90000),
-  openCrate: (matchId: string, index: number) => post<CrateJob>('/crate/open', { matchId: Number(matchId), index }),
+  startMatch: async (crates: number, players: number, rounds: number) => {
+    const started = await post<{ matchId: string; tx: string; token?: string }>('/match/start', { crates, players, rounds }, 90000)
+    if (started.token) matchTokens.set(started.matchId, started.token)
+    return started
+  },
+  openCrate: (matchId: string, index: number) => post<CrateJob>('/crate/open', { matchId: Number(matchId), index, token: matchToken(matchId) }),
   crate: (matchId: string, index: number) => call<CrateJob>(`/crate/${matchId}/${index}`),
-  endMatch: (matchId: string) => post<EndJob>('/match/end', { matchId: Number(matchId) }),
+  endMatch: (matchId: string) => post<EndJob>('/match/end', { matchId: Number(matchId), token: matchToken(matchId) }),
   result: (matchId: string) => call<EndJob>(`/match/${matchId}/result`),
 }
 

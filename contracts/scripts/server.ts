@@ -11,14 +11,17 @@
  * Env: PRIVATE_KEY (operator, secret), SEPOLIA_RPC_URL, PORT (default 8787), HOST (default 127.0.0.1,
  * use 0.0.0.0 on a host), ALLOWED_ORIGINS (comma-separated, default the local Vite ports),
  * DUSTLOOT_ADDRESS (when there is no local hardhat-deploy record), MAX_MATCHES_PER_HOUR (default 20),
- * MAX_CRATES_PER_MATCH (default 16), RATE_LIMIT_PER_MIN (POSTs per IP per minute, default 30).
+ * MAX_CRATES_PER_MATCH (default 16), MAX_VAULT_CRATES_PER_HOUR (per player, default 10),
+ * MAX_DAILY_CLAIMS_PER_HOUR (everyone, default 40), MAX_VAULT_OPENS_PER_HOUR (everyone, default 60),
+ * RATE_LIMIT_PER_MIN (POSTs per IP per minute, default 30), GET_LIMIT_PER_MIN (default 240).
  *
  * Endpoints (JSON, CORS for the local game):
  *   GET  /health                               -> { ok, network, contract, vault, operator, balanceEth }
- *   POST /match/start {crates,players,rounds}  -> { matchId, tx }
- *   POST /crate/open  {matchId,index}          -> { status: "pending" }   (work continues in the background)
+ *   POST /match/start {crates,players,rounds}  -> { matchId, tx, token }
+ *   POST /crate/open  {matchId,index,token}    -> { status: "pending" }   (work continues in the background)
  *   GET  /crate/:matchId/:index                -> { status, roll?, tier?, openTx?, revealTx?, error? }
- *   POST /match/end   {matchId}                -> { status: "pending" }
+ *   POST /match/end   {matchId,token}          -> { status: "pending" }
+ *  Match numbers count up, so every action on a match (here and under /arena) needs the token its start returned.
  *   GET  /match/:matchId/result                -> { status, players?, endTx?, revealTx?, error? }
  *   GET  /vault/:player                        -> { exists, streak, lastDay, today, canClaim, nonce, balanceHandle, lastDailyHandle }
  *   POST /vault/daily {player,deadline,signature}  -> { status: "pending" }   (then poll GET /vault/daily/:player)
@@ -34,12 +37,14 @@
  * Robustness: one transaction queue (no nonce clashes), transient send errors are retried, sends stop with a clear
  * error when the sponsor wallet runs low (MIN_SPONSOR_ETH), and started matches survive a restart (STATE_FILE).
  */
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { deployments, ethers, fhevm, network } from "hardhat";
 
 import { createArena, payBounty } from "./arena";
+import { createHourCap, createRateLimit, originRefused, publicError } from "./guard";
 import {
   clientIp,
   crateRefusal,
@@ -47,6 +52,7 @@ import {
   MatchInfo,
   parseMatches,
   serializeMatches,
+  tokenRefusal,
 } from "./limits";
 import { createMarket } from "./market";
 import { attachRelay } from "./relay";
@@ -65,6 +71,10 @@ const ALLOWED_ORIGINS = new Set(
 const MAX_MATCHES_PER_HOUR = Number(env.MAX_MATCHES_PER_HOUR ?? 20);
 const MAX_CRATES_PER_MATCH = Number(env.MAX_CRATES_PER_MATCH ?? 16);
 const RATE_LIMIT_PER_MIN = Number(env.RATE_LIMIT_PER_MIN ?? 30);
+const GET_LIMIT_PER_MIN = Number(env.GET_LIMIT_PER_MIN ?? 240);
+const MAX_DAILY_CLAIMS_PER_HOUR = Number(env.MAX_DAILY_CLAIMS_PER_HOUR ?? 40);
+const MAX_VAULT_OPENS_PER_HOUR = Number(env.MAX_VAULT_OPENS_PER_HOUR ?? 60);
+const BALANCE_CACHE_MS = 30_000;
 const DECRYPT_RETRIES = 8;
 const MAX_VAULT_CRATES_PER_HOUR = Number(env.MAX_VAULT_CRATES_PER_HOUR ?? 10);
 const PLAYER_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -112,17 +122,11 @@ const matchJobs = new Map<string, Job>();
 const ownMatches = loadState();
 const ipLimits = createIpLimits();
 let matchStarts: number[] = [];
-const hits = new Map<string, number[]>();
-
-/** Sliding-window limit on POSTs per IP. ponytail: in-memory, resets on restart; fine for one instance. */
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 10_000) hits.clear();
-  return recent.length > RATE_LIMIT_PER_MIN;
-}
+const postLimited = createRateLimit(RATE_LIMIT_PER_MIN);
+/** reads are cheap for the caller and each may cost RPC calls, so they are limited too (more generously: clients poll) */
+const getLimited = createRateLimit(GET_LIMIT_PER_MIN);
+const takeDaily = createHourCap(MAX_DAILY_CLAIMS_PER_HOUR);
+const takeVaultOpen = createHourCap(MAX_VAULT_OPENS_PER_HOUR);
 
 function takeMatchSlot(): boolean {
   const now = Date.now();
@@ -184,7 +188,7 @@ async function publicDecryptWithRetry(handles: string[]) {
   throw lastError;
 }
 
-const errorText = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 300);
+const errorText = publicError;
 
 async function readBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
@@ -234,7 +238,7 @@ async function main() {
   /** Refuse new work while the sponsor wallet is nearly empty (cached: one RPC call per 30 s). */
   let gasCheck = { at: 0, eth: Infinity };
   const sponsorLow = async () => {
-    if (Date.now() - gasCheck.at > 30_000) gasCheck = { at: Date.now(), eth: await sponsorEth().catch(() => gasCheck.eth) };
+    if (Date.now() - gasCheck.at > BALANCE_CACHE_MS) gasCheck = { at: Date.now(), eth: await sponsorEth().catch(() => gasCheck.eth) };
     return gasCheck.eth < MIN_SPONSOR_ETH;
   };
   const LOW_GAS = { error: "the game's sponsor wallet is out of Sepolia test ETH; on-chain rewards are paused until it is topped up" };
@@ -388,15 +392,19 @@ async function main() {
       res.end(JSON.stringify(body, (_, v) => (typeof v === "bigint" ? v.toString() : v)));
     };
     if (req.method === "OPTIONS") return send(204, {});
-    if (req.method === "POST" && rateLimited(ip)) return send(429, { error: "too many requests, slow down" });
+    if (originRefused(req.method, req.headers.origin, ALLOWED_ORIGINS)) return send(403, { error: "origin not allowed" });
+    // the host's health probe must never be turned away
+    const limited = req.method === "POST" ? postLimited(ip) : req.url !== "/health" && getLimited(ip);
+    if (limited) return send(429, { error: "too many requests, slow down" });
 
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
       const parts = url.pathname.split("/").filter(Boolean);
 
       if (req.method === "GET" && url.pathname === "/health") {
-        const balanceEth = await sponsorEth().catch(() => null);
-        if (balanceEth !== null) gasCheck = { at: Date.now(), eth: balanceEth };
+        // cached: a flood of health checks must not become a flood of RPC calls
+        await sponsorLow();
+        const balanceEth = Number.isFinite(gasCheck.eth) ? gasCheck.eth : null;
         return send(200, {
           ok: true,
           network: network.name,
@@ -429,9 +437,10 @@ async function main() {
           const started = eventArgs(await tx.wait(), "MatchStarted");
           return { matchId: String(started?.matchId ?? (await loot.matchCount())), tx: tx.hash };
         });
-        ownMatches.set(Number(out.matchId), { crates, startedAt: arrivedAt });
+        const token = randomBytes(16).toString("hex");
+        ownMatches.set(Number(out.matchId), { crates, startedAt: arrivedAt, token });
         saveState(ownMatches);
-        return send(200, out);
+        return send(200, { ...out, token });
       }
 
       if (req.method === "POST" && url.pathname === "/crate/open") {
@@ -439,6 +448,8 @@ async function main() {
         const matchId = intIn(b.matchId, 1, 1e9, "matchId");
         const match = ownMatches.get(matchId);
         if (!match) return send(404, { error: "unknown match" });
+        const stranger = tokenRefusal(match, b.token);
+        if (stranger) return send(403, { error: stranger });
         const index = intIn(b.index, 0, match.crates - 1, "index");
         const key = `${matchId}/${index}`;
         const existing = crateJobs.get(key);
@@ -460,7 +471,10 @@ async function main() {
       if (req.method === "POST" && url.pathname === "/match/end") {
         const b = await readBody(req);
         const matchId = intIn(b.matchId, 1, 1e9, "matchId");
-        if (!ownMatches.has(matchId)) return send(404, { error: "unknown match" });
+        const match = ownMatches.get(matchId);
+        if (!match) return send(404, { error: "unknown match" });
+        const stranger = tokenRefusal(match, b.token);
+        if (stranger) return send(403, { error: stranger });
         return send(200, startEnd(matchId));
       }
 
@@ -481,6 +495,7 @@ async function main() {
           signature: signatureOf,
           deadline: deadlineOf,
           errorText,
+          takeSlot: () => ipLimits.take("offers", ip),
         });
         const reply = await market(req.method ?? "GET", parts);
         return send(reply.code, reply.body);
@@ -521,6 +536,8 @@ async function main() {
           const p = await vault.players(player);
           if (p.exists && Number(p.lastDay) === Number(await vault.today())) return send(409, { error: "already claimed today" });
           await checkSigned(await vault.ACTION_DAILY(), player, deadline, signature);
+          // a new key costs nothing to make, so the gas wallet is guarded per caller and then for everyone
+          if (!ipLimits.take("dailies", ip) || !takeDaily()) return send(429, { error: "daily reward limit reached for this hour, try later" });
           const job: Job = { status: "pending" };
           dailyJobs.set(player, job);
           void runDaily(player, deadline, signature, job);
@@ -539,7 +556,7 @@ async function main() {
           if (!(await vault.players(player)).exists) return send(404, { error: "claim a daily reward first" });
           await checkSigned(await vault.ACTION_CRATE(), player, deadline, signature);
           // per IP as well: a fresh key would otherwise get a fresh allowance
-          if (!ipLimits.take("crates", ip) || !takeVaultCrateSlot(player)) return send(429, { error: "crate limit reached for this hour" });
+          if (!ipLimits.take("crates", ip) || !takeVaultCrateSlot(player) || !takeVaultOpen()) return send(429, { error: "crate limit reached for this hour" });
           const key = `${player.slice(2, 10)}-${Date.now()}`;
           const job: Job = { status: "pending", key };
           vaultCrateJobs.set(key, job);
@@ -578,6 +595,9 @@ async function main() {
       return send(400, { error: errorText(e) });
     }
   });
+  // a caller that dribbles its request in cannot hold a connection open
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 15_000;
 
   attachRelay(server, ALLOWED_ORIGINS);
   server.listen(PORT, HOST, () => {

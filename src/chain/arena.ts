@@ -1,6 +1,6 @@
 import type { DecryptStep } from '../ui/zamaSteps'
 import { AbiCoder, getBytes, id, keccak256 } from 'ethers'
-import { api, call, post } from './api'
+import { api, call, matchToken, post } from './api'
 import { decryptMine } from './fheDecrypt'
 import { guestPlayer, type Player } from './identity'
 
@@ -86,7 +86,7 @@ export async function openSealedCrate(matchId: string, index: number, onDrawn: (
   const me = guestPlayer()
   const { arena } = await arenaInfo()
   const signature = await sign(me, ACTION_CRATE, ['uint256', 'uint256'], [matchId, index])
-  const started = await post<CrateJob>('/arena/crate', { player: me.address, matchId: Number(matchId), index, signature })
+  const started = await post<CrateJob>('/arena/crate', { player: me.address, matchId: Number(matchId), index, signature, token: matchToken(matchId) })
   try {
     const job = await waitFor(`/arena/crate/${me.address}/${matchId}/${index}`, started)
     if (!job.rollHandle || !job.coinsHandle || !job.tx) throw new Error('crate result is incomplete')
@@ -116,7 +116,7 @@ export async function settleMatch(matchId: string, kills: number, headshots: num
   const k = Math.min(MAX_KILLS, kills)
   const h = Math.min(k, headshots)
   const signature = await sign(me, ACTION_SETTLE, ['uint256', 'uint8', 'uint8', 'uint256'], [matchId, k, h, bountyKills])
-  const body = { player: me.address, matchId: Number(matchId), kills: k, headshots: h, bountyKills: bountyKills.toString(), signature }
+  const body = { player: me.address, matchId: Number(matchId), kills: k, headshots: h, bountyKills: bountyKills.toString(), signature, token: matchToken(matchId) }
   const started = await post<Job>('/arena/settle', body)
   return (await waitFor(`/arena/settle/${me.address}/${matchId}`, started)).tx ?? ''
 }

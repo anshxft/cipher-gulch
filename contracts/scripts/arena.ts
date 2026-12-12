@@ -13,7 +13,7 @@
 import { ethers } from "hardhat";
 
 import type { DustArena } from "../types";
-import { crateRefusal, IpLimits, MatchInfo, settleRefusal } from "./limits";
+import { crateRefusal, IpLimits, MatchInfo, settleRefusal, tokenRefusal } from "./limits";
 
 type Job = { status: "pending" | "done" | "error"; [k: string]: unknown };
 type Reply = { code: number; body: unknown };
@@ -126,6 +126,8 @@ export function createArena(d: ArenaDeps) {
     const matchId = d.intIn(b.matchId, 1, 1e9, "matchId");
     const match = d.matches.get(matchId);
     if (!match) return fail(404, "unknown match");
+    const stranger = tokenRefusal(match, b.token);
+    if (stranger) return fail(403, stranger);
     const index = d.intIn(b.index, 0, match.crates - 1, "index");
     const signature = d.signature(b.signature);
     const key = `${player}/${matchId}/${index}`;
@@ -176,6 +178,8 @@ export function createArena(d: ArenaDeps) {
     const matchId = d.intIn(b.matchId, 1, 1e9, "matchId");
     const match = d.matches.get(matchId);
     if (!match) return fail(404, "unknown match");
+    const stranger = tokenRefusal(match, b.token);
+    if (stranger) return fail(403, stranger);
     const kills = d.intIn(b.kills, 0, 50, "kills");
     const headshots = d.intIn(b.headshots, 0, kills, "headshots");
     const bountyKills = killMap(b.bountyKills, kills);
@@ -220,7 +224,7 @@ export function createArena(d: ArenaDeps) {
     const code = await ethers.provider.getCode(to);
     if (code !== "0x" && !(code.length === 48 && code.startsWith("0xef0100"))) return fail(400, "claim to a normal wallet, not a contract");
     claimTimes = claimTimes.filter((t) => Date.now() - t < 3_600_000);
-    if (claimTimes.length >= MAX_CLAIMS_PER_HOUR) return fail(429, "claim limit reached for this hour, try later");
+    if (claimTimes.length >= MAX_CLAIMS_PER_HOUR || !d.limits.take("claims", d.ip)) return fail(429, "claim limit reached for this hour, try later");
     claimTimes.push(Date.now());
     return start(claimJobs, player, async (job) => {
       job.tx = await d.serial(async () => {
