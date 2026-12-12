@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DOOR_W } from '../map/building'
+import { silverDoors } from '../map/silver'
 import { townDetail } from '../map/detail'
 import { doorDir, doorwayDistance, isDoorOpen, leafPose, nearestDoor, pushDoor, setDoors, toggleDoor } from './doors'
 
@@ -9,7 +10,8 @@ describe('doors', () => {
   it('a shut leaf fills its doorway and swings a quarter turn or so', () => {
     for (const d of doors) {
       const shut = leafPose(d, 0).pos
-      expect(Math.hypot(shut[0] - d.hinge[0], shut[2] - d.hinge[2])).toBeCloseTo((DOOR_W - 0.06) / 2)
+      if (!silverDoors.includes(d)) expect(d.w).toBeCloseTo(DOOR_W - 0.06)
+      expect(Math.hypot(shut[0] - d.hinge[0], shut[2] - d.hinge[2])).toBeCloseTo(d.w / 2)
       // shut means flat in the wall: along x or along z
       expect(Math.min(Math.abs(shut[0] - d.hinge[0]), Math.abs(shut[2] - d.hinge[2]))).toBeLessThan(1e-6)
       expect(Math.abs(d.swing)).toBeCloseTo((92 * Math.PI) / 180)

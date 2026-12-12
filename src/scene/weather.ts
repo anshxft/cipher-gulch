@@ -1,4 +1,5 @@
-import { DISTRICT_BUILDINGS, TOWN_BUILDINGS } from '../map/town'
+import { silverPlots } from '../map/silver'
+import { DISTRICT_BUILDINGS, PROCEDURAL_SHOPS } from '../map/town'
 import { FLOOR_H } from '../map/building'
 
 /**
@@ -30,8 +31,8 @@ export function gustLevel(t: number): number {
 /** Shared by every swaying thing (pine boughs, cloth): clock and gust, written once a frame by Atmosphere. */
 export const windUniforms = { uTime: { value: 0 }, uGust: { value: 0 } }
 
-const ALL_FOOTPRINTS = [...TOWN_BUILDINGS.map((b) => b.def), ...DISTRICT_BUILDINGS]
+const ALL_FOOTPRINTS = [...silverPlots, ...PROCEDURAL_SHOPS.map((b) => b.def), ...DISTRICT_BUILDINGS]
 /** True when the point is inside a building's footprint and under its roof (wind is muffled there). */
 export function isIndoors(x: number, y: number, z: number): boolean {
-  return ALL_FOOTPRINTS.some((d) => Math.abs(x - d.x) < d.w / 2 - 0.15 && Math.abs(z - d.z) < d.d / 2 - 0.15 && y < d.floors * FLOOR_H)
+  return ALL_FOOTPRINTS.some((d) => Math.abs(x - d.x) < d.w / 2 - 0.15 && Math.abs(z - d.z) < d.d / 2 - 0.15 && y < ('height' in d ? d.height : d.floors * FLOOR_H))
 }

@@ -558,6 +558,7 @@ export function TownDetail() {
   const fasciaWood = useSurfaceMaterial('planks', tintOf(POST_TRIM))
   // every roof merged per material: three draw calls for the whole town
   const roofGeo = useMemo(() => {
+    if (!roofs.length) return null
     const parts = roofs.map(buildRoof)
     return {
       tin: mergeGeometries(parts.flatMap((p) => p.tin)),
@@ -587,9 +588,13 @@ export function TownDetail() {
       {[...new Set(boxes.map((b) => b.color))].map((c) => (
         <ColorBatch key={c} color={c} solids={boxes.filter((b) => b.color === c)} decor />
       ))}
-      <mesh geometry={roofGeo.tin} material={roofTin} castShadow receiveShadow raycast={noRay} />
-      <mesh geometry={roofGeo.gable} material={gableWood} castShadow receiveShadow raycast={noRay} />
-      <mesh geometry={roofGeo.fascia} material={fasciaWood} receiveShadow raycast={noRay} />
+      {roofGeo && (
+        <>
+          <mesh geometry={roofGeo.tin} material={roofTin} castShadow receiveShadow raycast={noRay} />
+          <mesh geometry={roofGeo.gable} material={gableWood} castShadow receiveShadow raycast={noRay} />
+          <mesh geometry={roofGeo.fascia} material={fasciaWood} receiveShadow raycast={noRay} />
+        </>
+      )}
       <GrimeLayer items={grime} kind={0} map={grimeMap} />
       <GrimeLayer items={grime} kind={1} map={grimeMap} />
       {signs.map((s) => (

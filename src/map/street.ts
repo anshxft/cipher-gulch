@@ -1,3 +1,4 @@
+import { SNOW } from './theme'
 import type { Solid, Vec3 } from './building'
 import type { KitPiece } from './detail'
 
@@ -17,7 +18,7 @@ export function streetProps(): { boxes: Solid[]; lamps: Vec3[]; pieces: KitPiece
   for (let z = -40; z <= 40; z += LAMP_EVERY) {
     for (const side of [-1, 1]) {
       // stagger the two sides so the street is lit in a zigzag
-      const lz = z + side * 4
+      const lz = SNOW && z === -40 && side < 0 ? -37 : z + side * 4
       const x = side * LAMP_X
       // the post's arm (model +x) reaches over the road
       pieces.push({ kind: 'lamppost', pos: [x, 0, lz], yaw: side > 0 ? Math.PI : 0, sx: 1, sy: 1 })

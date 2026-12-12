@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { chunked } from './chunks'
 import { FLOOR_H } from './building'
 import type { Lean } from './detail'
-import { DISTRICT_BUILDINGS, TOWN_BUILDINGS } from './town'
+import { DISTRICT_BUILDINGS, PROCEDURAL_SHOPS } from './town'
 import { rng } from './snowGround'
 
 /** Icicles in uneven clumps along the porch roof edges and the flat roof eaves. Decoration only. */
@@ -31,7 +31,7 @@ function drips(leans: Lean[]): Drip[] {
     run(cx - Math.abs(oz) * half, cz - Math.abs(ox) * half, cx + Math.abs(oz) * half, cz + Math.abs(ox) * half, l.pos[1] - (Math.sin(l.pitch) * l.depth) / 2 - 0.03)
   }
   // the flat roof slab reaches 0.4 m past each wall (detail.ts modernTop)
-  for (const d of [...TOWN_BUILDINGS.map((b) => b.def), ...DISTRICT_BUILDINGS]) {
+  for (const d of [...PROCEDURAL_SHOPS.map((b) => b.def), ...DISTRICT_BUILDINGS]) {
     const y = d.floors * FLOOR_H + 0.3
     const hw = d.w / 2 + 0.38
     const hd = d.d / 2 + 0.38

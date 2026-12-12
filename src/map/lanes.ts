@@ -1,3 +1,4 @@
+import { silverPlots } from './silver'
 import { overlaps, type Solid, type Vec3 } from './building'
 import { inLandmarkZone } from './zones'
 
@@ -10,7 +11,7 @@ import { inLandmarkZone } from './zones'
 export type Callout = { name: string; x: number; z: number; w: number; d: number; color: string }
 
 /** Named areas, shown on the minimap and in the callout debug view (`?callouts`). */
-export const CALLOUTS: Callout[] = [
+const original: Callout[] = [
   { name: 'Depot Corridor', x: -30, z: 7, w: 20, d: 2, color: '#e8a548' },
   { name: 'Depot Loft', x: -37.5, z: 14.8, w: 4, d: 2.4, color: '#e8a548' },
   { name: 'Depot', x: -30, z: 7, w: 20, d: 18, color: '#c8553d' },
@@ -31,6 +32,11 @@ export const CALLOUTS: Callout[] = [
   { name: 'Boot Hill', x: -22, z: -66, w: 18, d: 18, color: '#9a8fd0' },
   { name: 'Rail Platform', x: 86, z: 0, w: 14, d: 80, color: '#e8a548' },
 ]
+
+export const CALLOUTS: Callout[] = silverPlots.length ? [
+  ...silverPlots.map(({model, x, z, w, d}) => ({name: model, x, z, w, d, color: '#b6644d'})),
+  ...original.filter(c => !['Saloon', 'Sheriff', 'Hotel'].includes(c.name)),
+] : original
 
 export function calloutAt(x: number, z: number): Callout | undefined {
   return CALLOUTS.find((c) => Math.abs(x - c.x) <= c.w / 2 && Math.abs(z - c.z) <= c.d / 2)
