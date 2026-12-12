@@ -810,8 +810,8 @@ def main():
     for key, (build, file) in GUNS.items():
         if ONLY and key not in ONLY:
             continue
-        # public/models/rifle.glb is now the textured AKM built by akm.py: only overwrite it when asked by name
-        if key == 'rifle' and not ONLY:
+        # the game now ships textured downloads (akm.py, guns_textured.py): only overwrite one when asked by name
+        if not ONLY:
             continue
         clear()
         objs, pts = build()

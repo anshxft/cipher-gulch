@@ -9,16 +9,26 @@
 | textures/wood_floor_{diff,nor}.jpg | Poly Haven — Wood Floor | 1k → 512 jpg |
 | textures/rusty_metal_02_{diff,nor,arm}.jpg | Poly Haven — Rusty Metal 02 | 1k → 512 jpg |
 | models/cowboy.glb | Quaternius — Universal Base Characters (Superhero_Male) + Universal Animation Library (UAL1_Standard: Pistol_Idle_Loop, Walk_Loop, Jog_Fwd_Loop, Pistol_Shoot, Death01) | merged in Blender, textures removed, flat western colours |
-| models/revolver.glb | Quaternius — Ultimate Gun Pack (Revolver_1) | FBX → GLB |
-| models/sniper.glb | Quaternius — Ultimate Gun Pack (SniperRifle_1) | FBX → GLB |
-| models/smg.glb | Quaternius — Ultimate Gun Pack (SubmachineGun_1) | FBX → GLB |
-| models/shotgun.glb | Quaternius — Ultimate Gun Pack (Shotgun_1) | FBX → GLB |
-| models/heavypistol.glb | Quaternius — Ultimate Gun Pack (Pistol_1) | FBX → GLB |
-| models/knife.glb | Quaternius — Ultimate Gun Pack (Accessories/Bayonet) | FBX → GLB, used as the knife |
 
 ## Player rifle (public/models/rifle.glb), CC BY 4.0
 - "AKM | Free Lowpoly" by Vlasov Daniil (dan741vlasov), https://sketchfab.com/3d-models/409c8845a8034f92b860fdff752dc2dc, licensed CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
 - Changes: turned and resized, sling removed, textures shrunk to 1k / 512, attachment points added (scripts/blender/akm.py).
+
+## Other guns and the knife (public/models), CC BY 4.0
+All licensed CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+- `revolver.glb`: "Revolver Navy Colt 1851 Silver" by Johan Pindeville, https://sketchfab.com/3d-models/revolver-navy-colt-1851-silver-c254bb8ee01a4d9db9e6bbdc652d6c11
+- `sniper.glb`: "Low Poly Mosin Sniper" by austincford, https://sketchfab.com/3d-models/low-poly-mosin-sniper-5472b7415ce14468bd19443422e30e08
+- `shotgun.glb`: "Remington 870 Shotgun" by Milin Andrei, https://sketchfab.com/3d-models/remington-870-shotgun-6db0ad4764d14eee8f063eea3600071b
+- `m4.glb`: "Classic M4" by Mateusz Woliński, https://sketchfab.com/3d-models/classic-m4-a747ebdbb3d941ecb09b459c62865a75
+- `tommy.glb`: "Thompson submachine gun" by Kirhl, https://sketchfab.com/3d-models/thompson-submachine-gun-914b7507bfc0400192f68a0b32183e02
+- `smg.glb`: "MP5 submachinegun" by Michael Karel, https://sketchfab.com/3d-models/mp5-submachinegun-2a9ce66fe96643fc8f20927401e5054c
+- `lmg.glb`: "PKM Machine Gun" by Li Zheng, https://sketchfab.com/3d-models/pkm-machine-gun-79bc67a78b434e65950f0257fe5f09a5
+- `lever.glb`: "Winchester Model 1873" by Tuuttipingu, https://sketchfab.com/3d-models/winchester-model-1873-f1f57078e79e49289e14f0a551b5b60e
+- `double.glb`: "Double Barrel Shotgun" by Pepego, https://sketchfab.com/3d-models/double-barrel-shotgun-04741a40f2224cffafc343b0236d5bbe
+- `mauser.glb`: "Mauser Gun C96" by Andriy Shekh, https://sketchfab.com/3d-models/mauser-gun-c96-be1e0793a5be47b199e3c97172e371df
+- `heavypistol.glb`: "Desert Eagle" by ELIZION, https://sketchfab.com/3d-models/desert-eagle-cabde59f5cf24effaf80536e35d04e95
+- `knife.glb`: "Fighting Ka-Bar knifes" by vitvitskyi, https://sketchfab.com/3d-models/fighting-ka-bar-knifes-b3c3a8c7c28349268f6631567cf01d8a
+- Changes: turned and resized, display extras removed (slings, loose scopes, holster, spare rounds, scenery, two of three knives), textures shrunk, moving parts and attachment points added (scripts/blender/guns_textured.py).
 
 ## Sounds (public/sounds)
 - `pistol.ogg`, `sniper.ogg`, `shotgun.ogg`, `heavy.ogg`: trimmed from "Gunshot sounds" by Vincent Sevedge, CC-BY 3.0 — https://opengameart.org/content/gunshot-sounds
@@ -41,7 +51,7 @@
 - `reload_clip`: "clipload1.wav" from "Gun Reload Sound Effects" (OpenGameArt, CC0) — https://opengameart.org/content/gun-reload-sound-effects
 
 ## First-person arms
-- "FPS arms (rigged only)" by para — CC0 — https://opengameart.org/content/fps-arms-rigged-only (FBX + skin texture; resized to 512px JPG)
+- `models/hands.glb` — first-person hands, original work by the project owner (made for this game, no third-party licence).
 
 ## Bot rifle stances (public/models/bot_rifle.glb)
 - Original, posed in Blender by scripts/blender/rifle_anims.py on the CC0 Quaternius skeleton (no third-party animation data).

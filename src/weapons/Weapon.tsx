@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { MeshBVH } from 'three-mesh-bvh'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { MOVE } from '../player/movement'
 import { EJECT, moverAngle, RELOAD_CUES, RELOAD_STYLE, reloadPose, type GunParts } from './reloadPose'
 import { registerTracer } from './fxBus'
@@ -90,6 +92,26 @@ type V3 = [number, number, number]
 type GunPoints = { grip: V3; support: V3; muzzle: V3; sight: V3; mag: V3 | null }
 /** guns.py's pt_* points (grip, support hand, muzzle, sight line) in each gun group's space, read when the model loads. */
 const POINTS: Partial<Record<ModelKey, GunPoints>> = {}
+/** Each gun's surface in its group's space, with and without the magazine: the hands are fitted to it. */
+const SOLIDS: Partial<Record<ModelKey, { solid: MeshBVH; bare: MeshBVH }>> = {}
+
+/** One searchable surface from every mesh under `holder` (which has no parent yet, so world = the gun group's space). */
+function solidOf(holder: THREE.Object3D, without?: THREE.Object3D): MeshBVH {
+  const parts: THREE.BufferGeometry[] = []
+  const skip = (o: THREE.Object3D | null): boolean => !!o && (o === without || o.name.startsWith('att_') || skip(o.parent))
+  holder.traverse((o) => {
+    const m = o as THREE.Mesh
+    if (!m.isMesh || skip(m)) return
+    const src = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry
+    const pos = src.attributes.position
+    const out = new Float32Array(pos.count * 3)
+    const p = new THREE.Vector3()
+    for (let i = 0; i < pos.count; i += 1) p.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).toArray(out, i * 3)
+    parts.push(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(out, 3)))
+  })
+  return new MeshBVH(mergeGeometries(parts))
+}
+
 /** The hinged barrel node of break-open guns ('break' in the GLB, origin on the hinge pin). */
 const BREAKS: Partial<Record<ModelKey, THREE.Object3D>> = {}
 /** Detachable box magazine ('mag' in the GLB) and where it sits when seated. */
@@ -99,20 +121,11 @@ const MAGS: Partial<Record<ModelKey, { node: THREE.Object3D; rest: THREE.Vector3
  * Long guns are drawn shorter than life (len) but the arms longer (ViewArms ARM_SCALE), so at true proportions the
  * gun looks thin in the hands: first person draws it chunkier (width, height) so it holds the screen and fills the grip.
  */
+// these models are built in full detail: much wider than this and they look swollen
+const WIDE: [number, number] = [1.15, 1.12]
 const BULK: Record<ModelKey, [number, number]> = {
-  rifle: [1.15, 1.12], // the AKM is modelled in full: much wider and it looks swollen
-  smg: [1.4, 1.3],
-  sniper: [1.4, 1.3],
-  shotgun: [1.4, 1.3],
-  double: [1.4, 1.3],
-  pistol: [1.4, 1.3],
-  heavy: [1.4, 1.3],
-  knife: [1.4, 1.3],
-  m4: [1.4, 1.3],
-  lever: [1.4, 1.3],
-  tommy: [1.4, 1.3],
-  lmg: [1.4, 1.3],
-  mauser: [1.4, 1.3],
+  rifle: WIDE, smg: WIDE, sniper: WIDE, shotgun: WIDE, double: WIDE, pistol: WIDE, heavy: WIDE, knife: WIDE,
+  m4: WIDE, lever: WIDE, tommy: WIDE, lmg: WIDE, mauser: WIDE,
 }
 
 function GunModel({ url, len, modelKey }: { url: string; len: number; modelKey: ModelKey }) {
@@ -144,6 +157,8 @@ function GunModel({ url, len, modelKey }: { url: string; len: number; modelKey: 
     const mag = magNode ? (new THREE.Box3().setFromObject(magNode).getCenter(new THREE.Vector3()).toArray() as V3) : null
     const p: GunPoints = { grip: at('grip'), support: at('support'), muzzle: at('muzzle'), sight: at('sight'), mag }
     POINTS[modelKey] = p
+    const solid = solidOf(holder)
+    SOLIDS[modelKey] = { solid, bare: magNode ? solidOf(holder, magNode) : solid }
     holder.traverse((o) => {
       o.layers.set(VIEWMODEL_LAYER)
       ;(o as THREE.Mesh).raycast = () => {}
@@ -734,6 +749,7 @@ export function Weapon({ player }: Props) {
       vm.scale.setScalar(vmScale)
       // the magazine leaves the gun with the hand at 'mag_out' and is seated again at 'mag_in'
       const mg = modelKey ? MAGS[modelKey] : undefined
+      let carried: typeof mg
       if (mg) {
         mg.node.position.copy(mg.rest)
         const tOut = RELOAD_CUES[style].find((c) => c.sfx === 'mag_out')?.at
@@ -744,6 +760,7 @@ export function Weapon({ player }: Props) {
           vm.updateMatrixWorld(true)
           const at = mg.node.parent.localToWorld(mg.rest.clone()).add(d.applyQuaternion(vm.quaternion).multiplyScalar(vmScale))
           mg.node.position.copy(mg.node.parent.worldToLocal(at))
+          carried = mg
         }
       }
       const breech = modelKey ? POINTS[modelKey]?.grip : undefined
@@ -777,19 +794,29 @@ export function Weapon({ player }: Props) {
         vm.updateMatrixWorld(true)
         const grip = model?.getObjectByName('gripAnchor')
         const support = model?.getObjectByName('supportAnchor')
-        update(
+        const solids = modelKey ? SOLIDS[modelKey] : undefined
+        const at = modelKey ? POINTS[modelKey] : undefined
+        const detour = update(
           camera,
           {
+            gun: modelKey && model && solids && at ? { key: modelKey, space: model, grip: at.grip, support: at.support, ...solids } : null,
+            magOut: pose.magInHand,
             right: grip ? grip.getWorldPosition(new THREE.Vector3()) : null,
             left: support ? support.getWorldPosition(new THREE.Vector3()) : null,
             frame: vm.getWorldQuaternion(new THREE.Quaternion()),
             reach: pose.reach,
             rreach: pose.rreach,
             scale: vmScale,
-            pistol: modelKey === 'pistol' || modelKey === 'heavy' || modelKey === 'mauser',
           },
           !!model && !scoped && !dead && hasStarted(),
         )
+        // a magazine in the hand goes wherever the hand had to go, easing back as it nears its well
+        if (detour && carried && carried.node.parent) {
+          const world = carried.node.parent.localToWorld(carried.node.position.clone())
+          const near = Math.min(1, world.distanceTo(carried.node.parent.localToWorld(carried.rest.clone())) / (0.1 * vmScale))
+          world.addScaledVector(detour, near)
+          carried.node.position.copy(carried.node.parent.worldToLocal(world))
+        }
       }
     }
   })
