@@ -21,7 +21,7 @@ export type Lean = { pos: Vec3; len: number; depth: number; pitch: number; side:
 export type Pane = { pos: Vec3; size: Vec3 }
 /** Grime overlay quad on a wall face: `kind` 0 = dirt band at the base, 1 = streak under a window. */
 /** A door leaf on its hinge (mid height): yaw of its long (x) axis when shut, how far it swings into the room, width. */
-export type DoorLeaf = { hinge: Vec3; shut: number; swing: number; w: number }
+export type DoorLeaf = { hinge: Vec3; shut: number; swing: number; w: number; h?: number }
 export type Grime = { pos: Vec3; yaw: number; w: number; h: number; kind: 0 | 1 }
 
 const YAW: Record<Side, number> = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 }

@@ -15,6 +15,7 @@ describe('Silver Creek', () => {
     expect(silverDoors).toHaveLength(62)
     for (const d of silverDoors) {
       expect(d.w).toBeGreaterThan(0.9)
+      expect(d.h).toBe(2.4)
       const pos = leafPose(d, 0).pos
       expect(
         silverSolids.find((s) => overlaps(s, { pos, size: [0.7, 1.8, 0.7] })),
