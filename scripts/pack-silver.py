@@ -110,6 +110,14 @@ def pack(name,file):
         if key=='00 | Reception':
             wall=(abs(pos[:,2]+4.36)<.16)&(pos[:,0]<-7.95)
             pos[wall,0]=-7.95
+        # Close the unused attic hatch by extending its west ceiling slab.
+        if name=='Strater' and key=='Roof | Snow':
+            if m=='Oak':
+                ladder=(pos[:,0]>.29)&(pos[:,0]<1.57)&(abs(pos[:,2]+1.74)<.06)&(pos[:,1]<16.53)
+                assert ladder[idx].all(axis=1).sum()==15*12
+                idx=idx[~ladder[idx].all(axis=1)]
+            if m=='Cream':
+                pos[np.isclose(pos[:,0],.24),0]=1.62
         xyz=pos[idx]+tr
         edges=xyz[:,1:]-xyz[:,0:1]
         area=np.linalg.norm(np.cross(edges[:,0],edges[:,1]),axis=1)*.5
@@ -155,6 +163,11 @@ def pack(name,file):
         for ids in idx.reshape(-1,36):
             pts=pos[ids]+tr
             lo=pts.min(0);hi=pts.max(0)
+            if name=='Strater':
+                if np.allclose(hi-lo,[.085,4.52,.095],atol=.0001) and abs((hi[2]+lo[2])/2+1.74)<.001:
+                    continue
+                if np.allclose(hi,[.24,16,-1.5],atol=.0001):
+                    hi[0]=1.62
             if name=='Strater' and abs(lo[0]+8.9)<.001 and abs(hi[0]+2.48)<.001:
                 lo[0]=-7.95
             assert np.unique(pts,axis=0).shape[0]==8

@@ -33,6 +33,11 @@ export function leafPose(d: DoorLeaf, t: number, dir = 1): { pos: Vec3; yaw: num
   return { pos: [d.hinge[0] + (Math.cos(yaw) * d.w) / 2, d.hinge[1], d.hinge[2] - (Math.sin(yaw) * d.w) / 2], yaw }
 }
 
+/** Signed progress prevents a door from teleporting across its hinge if it reverses mid-swing. */
+export function advanceDoor(current: number, target: number, step: number) {
+  return current < target ? Math.min(target, current + step) : Math.max(target, current - step)
+}
+
 /** Horizontal distance from `p` to the middle of the doorway; Infinity when `p` is on another floor. */
 export function doorwayDistance(d: DoorLeaf, p: Feet): number {
   if (Math.abs(p.y - (d.hinge[1] - (d.h ?? 2.2) / 2)) > 1.2) return Infinity

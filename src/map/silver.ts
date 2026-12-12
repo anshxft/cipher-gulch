@@ -48,3 +48,23 @@ export const silverDoors: DoorLeaf[] = silverPlots.flatMap((p) =>
     h: 2.4,
   })),
 )
+
+// Gate furnishings by the building and storey, never by the individual chair or room.
+// The stairwell spans adjacent floors. Keep it visible during the whole climb.
+export function silverDetailVisible(
+  plot: Plot,
+  label: string,
+  camera: { x: number; y: number; z: number },
+  wasVisible: boolean,
+  drawDistance: number,
+): boolean {
+  const dx = Math.max(0, Math.abs(camera.x - plot.x) - plot.w / 2)
+  const dz = Math.max(0, Math.abs(camera.z - plot.z) - plot.d / 2)
+  const margin = wasVisible ? 3 : 0
+  const reach = (label === 'Trim' ? (drawDistance > 100 ? 32 : 22) : 10) + margin
+  if (dx * dx + dz * dz > reach * reach) return false
+  if (plot.model !== 'Strater' || label === 'Trim' || label.endsWith('_Vestibule')) return true
+  const floor = Number(label.slice(7, 9))
+  if (!Number.isFinite(floor)) return true
+  return Math.abs(camera.y - (floor * 4 + 2)) <= (wasVisible ? 3.8 : 3.3)
+}

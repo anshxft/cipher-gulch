@@ -4,7 +4,7 @@ import { CuboidCollider, RigidBody, type RapierCollider } from '@react-three/rap
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { livingActors } from '../bots/actors'
-import { doorDir, doorwayDistance, isDoorOpen, leafPose, openDoor, setDoors } from '../game/doors'
+import { advanceDoor, doorDir, doorwayDistance, isDoorOpen, leafPose, openDoor, setDoors } from '../game/doors'
 import { sfx } from '../audio/sfx'
 import type { DoorLeaf } from './detail'
 
@@ -17,10 +17,10 @@ function doorGeometry(): THREE.BufferGeometry {
   const wood = [box(1, 2.2, 0.05, 0, 0, 0)]
   const iron: THREE.BufferGeometry[] = []
   for (const face of [-1, 1]) {
-    for (const y of [-0.82, 0, 0.82]) wood.push(box(0.92, 0.16, 0.025, 0, y, face * 0.036))
-    for (const y of [-0.41, 0.41]) wood.push(box(1.05, 0.11, 0.02, 0, y, face * 0.034, 0.64))
-    iron.push(box(0.07, 0.2, 0.012, 0.36, -0.06, face * 0.055), box(0.05, 0.035, 0.05, 0.36, -0.06, face * 0.08))
-    for (const y of [-0.82, 0.82]) iron.push(box(0.34, 0.045, 0.008, -0.33, y, face * 0.052)) // strap hinges
+    for (const y of [-0.82, 0, 0.82]) wood.push(box(0.92, 0.16, 0.025, 0, y, face * 0.039))
+    for (const y of [-0.41, 0.41]) wood.push(box(1.05, 0.11, 0.02, 0, y, face * 0.031, 0.64))
+    iron.push(box(0.07, 0.2, 0.012, 0.36, -0.06, face * 0.063), box(0.05, 0.035, 0.05, 0.36, -0.06, face * 0.08))
+    for (const y of [-0.82, 0.82]) iron.push(box(0.34, 0.045, 0.008, -0.33, y, face * 0.061)) // strap hinges
   }
   return mergeGeometries([mergeGeometries(wood), mergeGeometries(iron)], true)
 }
@@ -58,16 +58,16 @@ export function Doors({ doors, material }: { doors: DoorLeaf[]; material: THREE.
         const bot = bots.find((p) => doorwayDistance(doors[i], p) < BOT_OPENS)
         if (bot) openDoor(i, bot)
       }
-      const want = isDoorOpen(i) ? 1 : 0
+      const want = isDoorOpen(i) ? doorDir(i) : 0
       const t = swung.current[i]
       if (t === want) continue
-      if (t === 0 || t === 1) {
+      if (t === 0 || Math.abs(t) === 1) {
         // just started moving
         sfx.playAt('switch', doors[i].hinge)
       }
-      swung.current[i] = want > t ? Math.min(1, t + dt / SWING_SEC) : Math.max(0, t - dt / SWING_SEC)
+      swung.current[i] = advanceDoor(t, want, dt / SWING_SEC)
       place(mesh, i, doors[i], swung.current[i])
-      const { pos, yaw } = leafPose(doors[i], swung.current[i], doorDir(i))
+      const { pos, yaw } = leafPose(doors[i], swung.current[i])
       colliders.current[i]?.setTranslation({ x: pos[0], y: pos[1], z: pos[2] })
       colliders.current[i]?.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
       moved = true
@@ -104,6 +104,6 @@ const at = new THREE.Vector3()
 const scale = new THREE.Vector3()
 
 function place(im: THREE.InstancedMesh, i: number, d: DoorLeaf, t: number) {
-  const { pos, yaw } = leafPose(d, t, doorDir(i))
+  const { pos, yaw } = leafPose(d, t)
   im.setMatrixAt(i, matrix.compose(at.set(...pos), quat.setFromAxisAngle(UP, yaw), scale.set(d.w, (d.h ?? 2.2) / 2.2, 1)))
 }
