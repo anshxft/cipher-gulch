@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { buildNavGrid, findPath } from '../bots/navGrid'
 import { leafPose } from '../game/doors'
 import { overlaps } from './building'
-import { silverDoors, silverPlots, silverSolids } from './silver'
+import { silverDetailVisible, silverDoors, silverPlots, silverSolids } from './silver'
 import { LANDMARKS, PROCEDURAL_SHOPS, TOWN_BOUNDS, TOWN_SOLIDS } from './town'
 
 describe('Silver Creek', () => {
@@ -41,5 +41,34 @@ describe('Silver Creek', () => {
       vi.doUnmock('./theme')
       vi.resetModules()
     }
+  })
+})
+
+describe('snow interior visibility', () => {
+  it('keeps the whole occupied floor visible from all corners, even on low quality', () => {
+    for (const plot of silverPlots) {
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) {
+          for (let y = 1.6; y < plot.height; y += 4) {
+            const camera = { x: plot.x + (sx * plot.w) / 2, y, z: plot.z + (sz * plot.d) / 2 }
+            const label = plot.model === 'Strater' ? 'Inside_0' + Math.floor(y / 4) + '_Room_12_1' : 'Inside_04_Interior'
+            expect(silverDetailVisible(plot, label, camera, false, 100)).toBe(true)
+          }
+        }
+    }
+  })
+  it('keeps the staircase visible and avoids toggling at the exterior cutoff', () => {
+    const hotel = silverPlots[0]
+    const camera = { x: 0, y: 13.6, z: -50 }
+    expect(silverDetailVisible(hotel, 'Inside_00_Vestibule', camera, false, 100)).toBe(true)
+    expect(silverDetailVisible(hotel, 'Inside_00_Reception', camera, true, 100)).toBe(false)
+    camera.z = -19
+    expect(silverDetailVisible(hotel, 'Trim', camera, true, 100)).toBe(true)
+    expect(silverDetailVisible(hotel, 'Trim', camera, false, 100)).toBe(false)
+  })
+  it('closes the old attic opening and clears the ladder rails', () => {
+    const occupied = (y: number) => silverSolids.some((s) => overlaps(s, { pos: [0.93, y, -51.74], size: [1.32, 0.06, 0.15] }))
+    expect(occupied(15.9)).toBe(true)
+    expect(occupied(14.3)).toBe(false)
   })
 })

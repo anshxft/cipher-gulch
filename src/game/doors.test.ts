@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DOOR_W } from '../map/building'
 import { silverDoors } from '../map/silver'
 import { townDetail } from '../map/detail'
-import { doorDir, doorwayDistance, isDoorOpen, leafPose, nearestDoor, pushDoor, setDoors, toggleDoor } from './doors'
+import { advanceDoor, doorDir, doorwayDistance, isDoorOpen, leafPose, nearestDoor, pushDoor, setDoors, toggleDoor } from './doors'
 
 describe('doors', () => {
   const { doors } = townDetail()
@@ -50,4 +50,13 @@ describe('doors', () => {
     expect(isDoorOpen(0)).toBe(false)
     expect(doorwayDistance(doors[0], inIt)).toBe(0)
   })
+})
+
+it('reverses a moving door continuously through the closed position', () => {
+  let t = 0.5
+  for (const expected of [0.25, 0, -0.25, -0.5, -0.75, -1, -1]) {
+    t = advanceDoor(t, -1, 0.25)
+    expect(t).toBe(expected)
+  }
+  expect(advanceDoor(-0.1, 0, 0.25)).toBe(0)
 })
