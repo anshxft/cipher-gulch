@@ -107,8 +107,7 @@ void main() {
 }`
 const skyFragment = `
 uniform vec3 haze;
-uniform vec3 mid;
-uniform vec3 zenith;
+uniform sampler2D clouds;
 uniform vec3 sunDir;
 uniform vec3 sunColor;
 uniform float time;
@@ -122,65 +121,58 @@ float vnoise(vec2 p) {
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
-float fbm(vec2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  for (int k = 0; k < 5; k++) {
-    v += a * vnoise(p);
-    p = p * 2.03 + vec2(1.7, 9.2);
-    a *= 0.5;
-  }
-  return v;
-}
 void main() {
   vec3 d = normalize(vDir);
   float h = max(d.y, 0.0);
   // the horizon is the fog's own colour in this direction, so distant land melts into the sky without a seam
-  vec3 col = mix(hazeColor(d, haze), mid, smoothstep(0.02, 0.2, h));
-  col = mix(col, zenith, smoothstep(0.2, 0.75, h));
-  // fair-weather cumulus: puffy white clouds drifting with the wind, bright sunlit tops and soft grey undersides
-  if (d.y > 0.0) {
-    vec2 uv = d.xz / (d.y + 0.12) * 0.7 + vec2(time * 0.004, time * 0.0015);
-    float c = fbm(uv);
-    float cover = smoothstep(0.52, 0.78, c) * smoothstep(0.02, 0.16, d.y) * 0.8;
-    float shade = smoothstep(0.45, 0.85, fbm(uv + sunDir.xz * 0.12));
-    vec3 cloud = mix(vec3(1.05, 1.04, 1.02), vec3(0.66, 0.72, 0.82), shade * 0.7);
-    col = mix(col, cloud, cover);
-  }
+  // a real overcast sky (a photographed cloud layer, brightened and tinted), melting into the fog at the horizon
+  vec2 at = vec2(atan(d.z, d.x) / 6.2831853 + 0.5 + time * 0.0006, asin(min(h, 1.0)) / 1.5707963);
+  float cloud = smoothstep(0.34, 0.78, texture2D(clouds, at).r);
+  // kept well under white, or the tone mapping flattens the cloud shapes away
+  vec3 sky = mix(vec3(0.19, 0.27, 0.43), vec3(0.78, 0.82, 0.88), cloud);
+  vec3 col = mix(hazeColor(d, haze), sky, smoothstep(0.01, 0.2, h));
   if (d.y > ${FAR_LOW.toFixed(3)} && d.y < ${(FAR_LOW + FAR_SPAN).toFixed(3)}) {
     vec4 land = texture2D(far, vec2(atan(d.z, d.x) / 6.2831853 + 0.5, (d.y - ${FAR_LOW.toFixed(3)}) / ${FAR_SPAN.toFixed(3)}));
     col = col * (1.0 - land.a) + land.rgb;
   }
+  // the sun is only a soft bright patch behind the cloud
   float sun = max(dot(d, sunDir), 0.0);
-  // shafts of light fanning out from the sun, slowly shifting
-  if (sun > 0.6) {
-    vec3 right = normalize(cross(sunDir, vec3(0.0, 1.0, 0.0)));
-    float around = atan(dot(d, cross(right, sunDir)), dot(d, right));
-    float shaft = smoothstep(0.42, 0.9, vnoise(vec2(around * 7.0 + time * 0.05, 1.0)) * 0.65 + vnoise(vec2(around * 19.0 - time * 0.08, 5.0)) * 0.35);
-    col += sunColor * shaft * pow(sun, 7.0) * 0.38;
-  }
-  col += sunColor * (pow(sun, 3.0) * 0.12 + pow(sun, 12.0) * 0.5 + pow(sun, 90.0) * 0.7 + pow(sun, 700.0) * 0.8);
+  col += sunColor * (pow(sun, 6.0) * 0.08 + pow(sun, 60.0) * 0.18);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`
 
-/** Clear midday sky: pale blue horizon to deep blue zenith, white cumulus, a bright sun. */
+/** The upper half of Poly Haven's overcast_soil_puresky as grey levels (public/ASSET_CREDITS.md). */
+function useClouds(): THREE.Texture {
+  const texture = useMemo(() => {
+    const t = new THREE.TextureLoader().load('/textures/sky_overcast.jpg')
+    t.wrapS = THREE.RepeatWrapping
+    // no mipmaps: the panorama wraps round, and they would draw a line down the join
+    t.generateMipmaps = false
+    t.minFilter = THREE.LinearFilter
+    return t
+  }, [])
+  useEffect(() => () => texture.dispose(), [texture])
+  return texture
+}
+
+/** A bright winter overcast, with the mountains and forest painted along the horizon. */
 function SkyDome() {
   const gl = useThree((s) => s.gl)
   const far = useMemo(() => bakeFarCountry(gl), [gl])
+  const clouds = useClouds()
   useEffect(() => () => far.dispose(), [far])
   const uniforms = useMemo(
     () => ({
       far: { value: far.texture },
       haze: { value: new THREE.Color(HAZE) },
-      mid: { value: new THREE.Color('#86b4e4') },
-      zenith: { value: new THREE.Color('#2b66b8') },
+      clouds: { value: clouds },
       sunDir: { value: SUN_DIR.clone() },
       sunColor: { value: new THREE.Color('#fff0d2') },
       time: { value: 0 },
     }),
-    [far],
+    [far, clouds],
   )
   // the dome rides with the camera: fixed at the town centre, its far side went past the 500 m far plane near the
   // map edge and was clipped, showing a flat polygon of fog colour where you aimed

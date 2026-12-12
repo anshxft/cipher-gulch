@@ -227,6 +227,8 @@ export function dressGun(root: THREE.Object3D, metresPerUnit: number): void {
     if (!mesh.isMesh) return
     // round parts (barrels, cylinders) shade smooth, hard edges stay crisp
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+    // a model that brings its own painted textures (the AKM) keeps them: the finishes are for the untextured ones
+    if (mats.some((m) => (m as THREE.MeshStandardMaterial).map)) return
     mesh.geometry = finished(mesh.geometry, metresPerUnit, mats[0].name === 'Glass')
     const dressed = mats.map((m) => finish(m.name))
     mesh.material = Array.isArray(mesh.material) ? dressed : dressed[0]

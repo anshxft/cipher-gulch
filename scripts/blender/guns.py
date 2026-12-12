@@ -13,7 +13,7 @@ Every gun also carries named points the game reads instead of hand-tuned numbers
   pt_muzzle   the bore's exit, for the muzzle flash
   pt_sight    the sight line (iron sights, the red dot, the scope's axis), for aiming down sights
 
-Writes public/models/{rifle,revolver,sniper,smg,shotgun,heavypistol,knife}.glb.
+Writes public/models/{revolver,sniper,smg,shotgun,heavypistol,knife}.glb.
 """
 import math
 import os
@@ -809,6 +809,9 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for key, (build, file) in GUNS.items():
         if ONLY and key not in ONLY:
+            continue
+        # public/models/rifle.glb is now the textured AKM built by akm.py: only overwrite it when asked by name
+        if key == 'rifle' and not ONLY:
             continue
         clear()
         objs, pts = build()

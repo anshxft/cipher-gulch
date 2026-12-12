@@ -1,4 +1,4 @@
-# Asset credits (all CC0 1.0, public domain)
+# Asset credits (CC0 1.0 public domain unless a line says otherwise)
 
 | File | Source | Processing |
 |---|---|---|
@@ -10,12 +10,15 @@
 | textures/rusty_metal_02_{diff,nor,arm}.jpg | Poly Haven — Rusty Metal 02 | 1k → 512 jpg |
 | models/cowboy.glb | Quaternius — Universal Base Characters (Superhero_Male) + Universal Animation Library (UAL1_Standard: Pistol_Idle_Loop, Walk_Loop, Jog_Fwd_Loop, Pistol_Shoot, Death01) | merged in Blender, textures removed, flat western colours |
 | models/revolver.glb | Quaternius — Ultimate Gun Pack (Revolver_1) | FBX → GLB |
-| models/rifle.glb | Quaternius — Ultimate Gun Pack (AssaultRifle_1) | FBX → GLB |
 | models/sniper.glb | Quaternius — Ultimate Gun Pack (SniperRifle_1) | FBX → GLB |
 | models/smg.glb | Quaternius — Ultimate Gun Pack (SubmachineGun_1) | FBX → GLB |
 | models/shotgun.glb | Quaternius — Ultimate Gun Pack (Shotgun_1) | FBX → GLB |
 | models/heavypistol.glb | Quaternius — Ultimate Gun Pack (Pistol_1) | FBX → GLB |
 | models/knife.glb | Quaternius — Ultimate Gun Pack (Accessories/Bayonet) | FBX → GLB, used as the knife |
+
+## Player rifle (public/models/rifle.glb), CC BY 4.0
+- "AKM | Free Lowpoly" by Vlasov Daniil (dan741vlasov), https://sketchfab.com/3d-models/409c8845a8034f92b860fdff752dc2dc, licensed CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+- Changes: turned and resized, sling removed, textures shrunk to 1k / 512, attachment points added (scripts/blender/akm.py).
 
 ## Sounds (public/sounds)
 - `pistol.ogg`, `sniper.ogg`, `shotgun.ogg`, `heavy.ogg`: trimmed from "Gunshot sounds" by Vincent Sevedge, CC-BY 3.0 — https://opengameart.org/content/gunshot-sounds
@@ -24,6 +27,9 @@
 ## HDRI (public/hdri)
 - `goegap_1k.hdr`: "Goegap" by Greg Zaal, Poly Haven, CC0 — https://polyhaven.com/a/goegap
 - `*_arm.jpg` (AO/roughness/metal packs) for the same Poly Haven textures, CC0, resized to 512 px.
+
+## Sky (public/textures/sky_overcast.jpg, snow map)
+- "Overcast Soil (Pure Sky)", Poly Haven, CC0, https://polyhaven.com/a/overcast_soil_puresky (tonemapped JPG: upper half, greyscale, 2048x512).
 
 ## Props (public/models/props)
 - Cacti, wagons and the barrel cut from "CC0 ASSET PACK - OLD WEST TOWN" by NaiveGoblin, CC0 — https://naivegoblin.itch.io/old-west-asset-pack (extracted with scripts/extract-props.mjs)

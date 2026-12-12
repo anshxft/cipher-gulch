@@ -30,7 +30,7 @@ export const SCOPE_FITS: Record<GunId, readonly ScopeKind[]> = {
 
 /** Where the scope sits on each gun, in the gun model's own space: [along the barrel, height of the rail]. */
 export const SCOPE_MOUNT: Partial<Record<GunId, [number, number]>> = {
-  rifle: [-0.04, 0.066],
+  rifle: [-0.04, 0.074],
   smg: [0.17, 0.073],
   shotgun: [0.01, 0.045],
   m4: [-0.03, 0.08],

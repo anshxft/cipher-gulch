@@ -6,7 +6,7 @@ import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { VIEWMODEL_LAYER } from './hitscan'
 import { buildSleeve, type ArmAxis } from './armKit'
-import { camoTexture } from '../bots/winterGear'
+import { armCamoTexture } from '../bots/winterGear'
 import { SNOW } from '../map/theme'
 
 /**
@@ -200,11 +200,11 @@ function dressArms(mesh: THREE.SkinnedMesh, tex: KitTextures): THREE.SkinnedMesh
     sheenColor: new THREE.Color('#8f9bb0'),
   })
   if (SNOW) {
-    // the same snow camouflage the enemies wear, over the twill's weave
-    const camo = camoTexture().clone()
-    camo.repeat.set(10, 10)
+    // a winter combat shirt: printed camouflage over the twill's weave
+    const camo = armCamoTexture().clone()
+    camo.repeat.set(6, 6)
     cloth.map = camo
-    cloth.color.set('#aab5bf') // short of white: this close to the camera it would glare
+    cloth.color.set('#c8c8c4') // a touch under full: this close to the camera it would glare
     cloth.sheen = 0.1
   }
   const sleeve = new THREE.SkinnedMesh(buildSleeve(geo, glove, cm, arms, SNOW), cloth)
