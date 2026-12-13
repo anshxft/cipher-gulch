@@ -17,7 +17,7 @@ import { renderBudget } from './renderBudget'
 patchFogChunks()
 
 const WIND = new THREE.Vector3(3.2, 0.15, 1.1) // m/s, blowing east-south-east
-const HAZE = '#bfcedb'
+const HAZE = '#d7caba'
 /** Well inside the camera's 500 m far plane from any viewpoint, since the dome follows the camera. */
 const SKY_RADIUS = 400
 const DUST_HALF = 30
@@ -60,17 +60,19 @@ void main() {
   // the horizon is the fog's own colour in this direction, so distant land melts into the sky without a seam
   vec3 col = mix(hazeColor(d, haze), mid, smoothstep(0.02, 0.2, h));
   col = mix(col, zenith, smoothstep(0.2, 0.75, h));
+  float cover = 0.0;
   // fair-weather cumulus: puffy white clouds drifting with the wind, bright sunlit tops and soft grey undersides
   if (d.y > 0.0) {
     vec2 uv = d.xz / (d.y + 0.12) * 0.7 + vec2(time * 0.004, time * 0.0015);
     float c = fbm(uv);
-    float cover = smoothstep(0.44, 0.66, c) * smoothstep(0.02, 0.16, d.y);
+    cover = smoothstep(0.44, 0.66, c) * smoothstep(0.02, 0.16, d.y);
     float shade = smoothstep(0.45, 0.85, fbm(uv + sunDir.xz * 0.12));
     vec3 cloud = mix(vec3(1.06, 1.05, 1.02), vec3(0.6, 0.65, 0.72), shade * 0.75);
     col = mix(col, cloud, cover);
   }
   float sun = max(dot(d, sunDir), 0.0);
-  col += sunColor * (pow(sun, 8.0) * 0.35 + pow(sun, 400.0) * 1.5);
+  col += sunColor * (0.25 * pow(sun, 10.0) + (1.0 - 0.8 * cover) *
+    (0.94 * pow(sun, 240.0) + 2.8 * smoothstep(0.99993, 0.99998, sun)));
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -108,9 +110,9 @@ function Lights({ shadowMap }: { shadowMap: number }) {
   const sunPos = SUN_DIR.clone().multiplyScalar(170)
   return (
     <>
-      <hemisphereLight args={['#cfe2ff', '#7d6c58', 0.55]} />
-      <ambientLight intensity={0.2} color="#e4eeff" />
-      <directionalLight position={sunPos} intensity={4.6} color="#ffe8c6" castShadow shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.0004} shadow-normalBias={0.03}>
+      <hemisphereLight args={['#cfe2ff', '#a17b56', 0.68]} />
+      <ambientLight intensity={0.14} color="#e4eeff" />
+      <directionalLight position={sunPos} intensity={4.75} color="#ffe3bd" castShadow shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.0002} shadow-normalBias={0.035} shadow-radius={shadowMap < 2048 ? 0.75 : 1.05}>
         <orthographicCamera attach="shadow-camera" args={[-125, 125, 125, -125, 1, 360]} />
       </directionalLight>
     </>

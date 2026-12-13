@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 /**
  * Winter kit for the bot soldier (called by BotModel.tsx): snow camouflage on the uniform, white helmet cover,
- * frosted boots, ski goggles, a thick parka collar and a red armband that marks the enemy.
+ * frosted boots, ski goggles and a red armband that marks the enemy.
  * Everything is generated here (canvas texture and primitive meshes), so there is nothing to credit.
  */
 
@@ -66,16 +66,14 @@ export function winterMaterial(m: THREE.MeshStandardMaterial): void {
 
 const mat = (color: string, roughness = 0.7) => new THREE.MeshStandardMaterial({ color, roughness })
 
-/** Goggles, strap and parka collar in the Head bone's frame (eyes at y 0.077, face front at z 0.12). */
+/** Goggles and strap in the Head bone's frame (eyes at y 0.077, face front at z 0.12). */
 function headGear(): THREE.Mesh[] {
   const frame = new THREE.BoxGeometry(0.15, 0.052, 0.03).translate(0, 0.077, 0.118)
   const strap = new THREE.TorusGeometry(0.1, 0.009, 6, 24).rotateX(Math.PI / 2).scale(1, 1, 1.1).translate(0, 0.077, 0.015)
   const lens = new THREE.BoxGeometry(0.135, 0.04, 0.01).translate(0, 0.077, 0.135)
-  const collar = new THREE.TorusGeometry(0.1, 0.034, 8, 24).rotateX(Math.PI / 2).translate(0, -0.075, 0.01)
   return [
     new THREE.Mesh(mergeGeometries([frame, strap]), mat('#15181a')),
     new THREE.Mesh(lens, new THREE.MeshStandardMaterial({ color: '#e08a2e', roughness: 0.08, metalness: 0.7 })),
-    new THREE.Mesh(collar, mat('#9aa5ae', 0.95)),
   ]
 }
 
@@ -91,7 +89,7 @@ function armband(bone: THREE.Object3D, color: string): THREE.Mesh | null {
   return band
 }
 
-/** Add the goggles, collar and (when `enemy`) the red armband to a cloned soldier. */
+/** Add the goggles and (when `enemy`) the red armband to a cloned soldier. */
 export function wearWinter(root: THREE.Object3D, enemy: boolean): void {
   const head = root.getObjectByName('Head')
   const arm = root.getObjectByName('upperarm_l')

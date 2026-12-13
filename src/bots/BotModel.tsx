@@ -112,7 +112,7 @@ export function BotModel({ look, color, mask, outfit, gun, display = false }: { 
     const root = cloneSkinned(gltf.scene)
     root.scale.setScalar(MODEL_SCALE)
     if (mask) wearMask(root, mask)
-    if (SNOW) wearWinter(root, !display) // goggles, parka collar, red armband on the enemy
+    if (SNOW) wearWinter(root, !display) // goggles, red armband on the enemy
     if (outfit) wearHat(root, outfit)
     const mats: THREE.MeshStandardMaterial[] = []
     root.traverse((o) => {
