@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KEEP_SEC, LEAD_SEC, SLOW_SEC, pushFrame, replayShot, sample, type Frame } from './deathReplay'
+import { KEEP_SEC, LEAD_SEC, PLAY_SEC, SLOW_SEC, pushFrame, replayShot, sample, type Frame } from './deathReplay'
 
 /** Killer stands still at the origin; you walk along x, 10 m down -z, for `sec` seconds. */
 function walk(sec: number): Frame[] {
@@ -34,20 +34,32 @@ describe('death replay', () => {
     expect(replayShot(frames, 'jesse', LEAD_SEC - 0.1)).toBeNull()
     const shot = replayShot(frames, 'jesse', LEAD_SEC)!
     expect(shot.eye).toEqual([0, 1.6, 0])
-    expect(shot.victim[0]).toBeCloseTo(0)
-    expect(shot.yaw).toBeCloseTo(0) // straight down -z
+    expect(shot.victim[0]).toBeCloseTo(3 - PLAY_SEC) // the clip is the last PLAY_SEC seconds
+    expect(shot.yaw).toBeCloseTo(Math.atan2(-(3 - PLAY_SEC), 10)) // turned to where you are, 10 m down -z
     expect(shot.fell).toBe(false)
   })
 
   it('slows down for the last moment and then holds on the fall', () => {
     const frames = walk(3)
-    const beforeSlow = replayShot(frames, 'jesse', LEAD_SEC + 3 - SLOW_SEC)!
+    const fast = PLAY_SEC - SLOW_SEC
+    const beforeSlow = replayShot(frames, 'jesse', LEAD_SEC + fast)!
     expect(beforeSlow.victim[0]).toBeCloseTo(3 - SLOW_SEC)
-    const halfway = replayShot(frames, 'jesse', LEAD_SEC + 3 - SLOW_SEC + SLOW_SEC)!
+    const halfway = replayShot(frames, 'jesse', LEAD_SEC + fast + SLOW_SEC)!
     expect(halfway.victim[0]).toBeCloseTo(3 - SLOW_SEC / 2)
     const end = replayShot(frames, 'jesse', 4.9)!
     expect(end.victim[0]).toBeCloseTo(3)
     expect(end.fell).toBe(true)
+  })
+
+  it('lands the final shot with time to see it before the 5 s respawn', () => {
+    expect(replayShot(walk(3), 'jesse', 3.55)!.fell).toBe(true)
+  })
+
+  it('forgets the past if the clock starts again, instead of freezing on it', () => {
+    const frames = walk(3)
+    pushFrame(frames, { t: 0.1, who: { player: [9, 0, 9, 0, 1.6] } })
+    expect(frames).toHaveLength(1)
+    expect(frames[0].t).toBe(0.1)
   })
 
   it('has nothing to show for an unknown killer or a life too short to replay', () => {

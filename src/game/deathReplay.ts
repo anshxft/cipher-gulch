@@ -11,11 +11,11 @@ export type Frame = { t: number; who: Record<string, Pose> }
 
 /** how much of the past is remembered, and how much of that is played (s) */
 export const KEEP_SEC = 4
-const PLAY_SEC = 3
+export const PLAY_SEC = 2.4
 /** the camera turns to the killer first, then the replay starts */
-export const LEAD_SEC = 0.8
+export const LEAD_SEC = 0.6
 /** the last part of the clip, and the pace it plays at */
-export const SLOW_SEC = 0.6
+export const SLOW_SEC = 0.5
 const SLOW_RATE = 0.5
 const MIN_SEC = 0.5
 const CHEST = 1.1
@@ -34,6 +34,8 @@ export type Shot = {
 }
 
 export function pushFrame(frames: Frame[], frame: Frame): void {
+  // a clock that started again (the game loop restarts it) makes the old frames meaningless
+  if (frames.length && frame.t < frames[frames.length - 1].t) frames.length = 0
   frames.push(frame)
   while (frames.length && frame.t - frames[0].t > KEEP_SEC + 1e-6) frames.shift()
 }

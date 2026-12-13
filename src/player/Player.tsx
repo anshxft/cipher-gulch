@@ -274,6 +274,11 @@ export function Player({ ref, spawn = [0, 2, 8], spawns, sensitivity = 0.0022 }:
         velY.current = 0
         protectedUntil.current = performance.now() + SPAWN_PROTECT_MS
         setHud({ hp: MAX_HP, dead: false, respawnIn: 0, protectedUntil: protectedUntil.current, killedBy: null, replay: null })
+        // the replay's zoom ends with it, not over the first moment of the new life
+        if (camera instanceof THREE.PerspectiveCamera) {
+          camera.fov = BASE_FOV
+          camera.updateProjectionMatrix()
+        }
       }
     }
     const inp = dead ? NEUTRAL : input.current

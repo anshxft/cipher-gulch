@@ -21,9 +21,10 @@ export function ReplayGhost() {
   const wasDead = useRef(false)
   const shown = useRef(false)
 
-  useFrame(({ camera, clock }, rawDt) => {
+  useFrame(({ camera }, rawDt) => {
     const dead = getHud().dead
-    const now = clock.elapsedTime
+    // not the game clock: that starts again from zero after a pause
+    const now = performance.now() / 1000
     if (wasDead.current && !dead) {
       // a new life: forget the last one
       replay.frames.length = 0
