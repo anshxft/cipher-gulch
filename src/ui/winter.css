@@ -253,7 +253,7 @@
   overflow: hidden;
 }
 .winter-options .btn-primary:after {
-  content: '››';
+  content: '';
   position: absolute;
   right: 7%;
   letter-spacing: 0;
@@ -472,11 +472,11 @@
 /* Frame only the hotel, above the lettering on the original poster. */
 .winter-options .group img[src='/Winter-Lobby.webp'] {
   max-width: none;
-  width: 850%;
+  width: 345%;
   height: auto;
-  left: -40%;
+  left: -119%;
   top: 0;
-  translate: 0 -44%;
+  translate: 0 -13%;
 }
 .film-bleed {
   display: none;
@@ -802,16 +802,6 @@
   box-shadow: inset 0 1px #ffe9b7, inset 0 -2px #ac7028;
   color: #18140e;
 }
-.winter-options .btn-primary:after {
-  content: '';
-  right: 5%;
-  top: 34%;
-  height: 32%;
-  width: .65em;
-  border-inline: .15em solid currentColor;
-  transform: skew(-28deg);
-}
-.winter-options .btn-primary:hover:after { transform: translateX(4px) skew(-28deg); }
 .winter-options :is(.group,.btn-primary):focus-visible { outline: 3px solid white; outline-offset: -5px; }
 @media (max-width: 1100px) {
   .winter header nav button { padding-inline: 1.3vw; letter-spacing: .1em; }
@@ -833,4 +823,101 @@
   .winter header nav button { font-size: 11px; }
   .gulch-tools button { width: 26px; }
   .gulch-home img:first-child { width: 28px; }
+}
+
+/* Play panel */
+.winter-options .mode-picker {
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(104deg,#30271a 0%,#17191ced 54%,#101317ed);
+  border-color: #eac27d47;
+  border-left: 3px solid var(--gold);
+}
+.mode-seal {
+  position: absolute;
+  z-index: -1;
+  width: 46%;
+  right: 8%;
+  top: 50%;
+  transform: translateY(-50%) rotate(12deg);
+  color: #e4bd761a;
+  pointer-events: none;
+}
+.mode-index {
+  position: absolute;
+  bottom: 13%;
+  right: 3%;
+  width: calc(clamp(32px, 9cqw, 46px) * 2 + 6px);
+  display: flex;
+  gap: 4px;
+  transform: skewX(-26deg);
+  pointer-events: none;
+}
+.mode-index i { height: 3px; flex: 1; background: #ffffff38; }
+.mode-index .current { background: var(--gold); flex: 2; }
+.winter-options .mode-arrows button { background: #1c1d1f; border-color: #f6cd8159; }
+.winter-options .mode-arrows button:is(:hover,:focus-visible) { background: var(--gold); color: #121418; }
+.winter-options .group {
+  border: 0;
+  isolation: isolate;
+  --rim: #ffffff38;
+}
+.winter-options .group::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--rim);
+  clip-path: polygon(0 0,100% 0,100% 100%,0 100%,0 0,2px 11px,2px calc(100% - 2px),calc(100% - 11px) calc(100% - 2px),calc(100% - 2px) calc(100% - 11px),calc(100% - 2px) 2px,11px 2px,2px 11px);
+}
+.winter-options .group[aria-pressed='true'] { --rim: var(--gold); }
+.winter-options .group[aria-pressed='false']:hover { --rim: var(--paper); }
+.winter-options .group span {
+  background: linear-gradient(transparent,#080a0ee6 75%);
+  letter-spacing: .065em;
+  text-shadow: 0 1px 4px black;
+}
+.winter-options .map-weather {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  width: 22px;
+  color: white;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.winter-options .group[aria-pressed='true'] span { color: #ffdd98; }
+.winter-options .my-3 button[aria-pressed='true'] {
+  background: #f4c166;
+  color: #18150e;
+  box-shadow: inset 0 1px #ffe2a4;
+}
+.winter-options .my-3 button:not([aria-pressed='true']):hover { background: #ffffff14; }
+.winter-options .btn-primary:after {
+  right: 5%;
+  top: 50%;
+  width: .92em;
+  height: .85em;
+  background: currentColor;
+  clip-path: polygon(0 0,29% 0,62% 50%,29% 100%,0 100%,33% 50%,0 0,40% 0,69% 0,100% 50%,69% 100%,40% 100%,72% 50%,40% 0);
+  transform: translateY(-50%);
+}
+.winter-options .btn-primary:hover:after { transform: translate(4px,-50%); }
+.winter-options .friends-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 600;
+  color: var(--paper);
+  background: #15181dc9;
+}
+.friends-link svg { color: var(--gold); }
+.winter-options .friends-link:hover { color: var(--gold); background: #292219; }
+@media (max-height: 620px), (max-width: 480px) {
+  .mode-index { bottom: 7%; }
+  .winter-options .mode-toggle small { max-width: 72%; letter-spacing: .065em; }
+  .winter-options .map-weather { width: 17px; top: 7px; left: 8px; }
+}
+@media (max-width: 360px) {
+  .winter-options .my-3 button[aria-pressed] { font-size: 12px; letter-spacing: 0; clip-path: none; }
 }

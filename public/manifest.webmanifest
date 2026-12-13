@@ -6,5 +6,5 @@
   "orientation": "landscape",
   "background_color": "#1c140e",
   "theme_color": "#1c140e",
-  "icons": [{ "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [{ "src": "/cg-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

@@ -55,7 +55,7 @@ function Segment<T extends string | number>({ label, options, value, onPick }: {
   return (
     <div>
       <Heading>{label}</Heading>
-      <div className="flex gap-1 rounded-md bg-black/40 p-1">
+      <div role="group" aria-label={label} className="flex gap-1 rounded-md bg-black/40 p-1">
         {options.map((o) => (
           <button
             key={String(o)}
@@ -90,6 +90,11 @@ function MapPicker() {
               className={`group relative aspect-[16/10] short:aspect-[2/1] overflow-hidden rounded-[3px] border-2 text-left transition-colors ${on ? 'border-accent' : 'border-white/10 hover:border-white/50'}`}
             >
               <img src={id === 'snow' ? '/Winter-Lobby.webp' : '/Dust.webp'} alt="" className="absolute inset-0 size-full object-cover" />
+              <svg className="map-weather" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                {id === 'snow' ? [0,60,120].map(angle => (
+                  <path key={angle} transform={`rotate(${angle} 12 12)`} d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3" />
+                )) : <><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" /></>}
+              </svg>
               {on && <b className="picked-mark" aria-hidden>✓</b>}
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-2 pb-1 pt-5 text-lg font-bold uppercase leading-tight tracking-wide text-white short:text-sm">{MAPS[id].name}</span>
 
@@ -123,10 +128,18 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
             dialog?.showModal()
             dialog?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()
           }}>
+          <svg className="mode-seal" aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M50 3 62 29 91 26 75 50 91 74 62 71 50 97 38 71 9 74 25 50 9 26 38 29Z" />
+            <circle cx="50" cy="50" r="24"/><circle cx="50" cy="50" r="20" strokeDasharray="2 3"/>
+            <path d="m34 57 13-17 8 10 5-6 8 13H34Zm8-4 5-7 3 4" />
+          </svg>
           <span className="mode-caption">Match mode <em>Change <ChevronIcon open={false} size={15} /></em></span>
           <strong key={lobby.mode} aria-live="polite">{MODES[lobby.mode].label}</strong>
           <small>{MODES[lobby.mode].blurb}</small>
         </button>
+        <div className="mode-index" aria-hidden="true">
+          {soloModes.map(id => <i key={id} className={id === lobby.mode ? 'current' : ''} />)}
+        </div>
         <div className="mode-arrows">
           {[-1,1].map(dir => <button type="button" key={dir} aria-label={dir < 0 ? 'Previous mode' : 'Next mode'} onClick={() => step(dir)}>
             <ChevronIcon open={false} size={20} className={dir < 0 ? 'rotate-90' : '-rotate-90'} />
@@ -170,7 +183,12 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
             Edit controls
           </button>
         )}
-        <button className="friends-link" onClick={() => setLobby({mode:'friends'})}>+ &nbsp; With friends</button>
+        <button className="friends-link" onClick={() => setLobby({mode:'friends'})}>
+          <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a7 5 0 0 1 14 0v2M19 7v6m-3-3h6" />
+          </svg>
+          With friends
+        </button>
         <ChainStatus />
         <details><summary className="cursor-pointer uppercase tracking-wider text-white/80">Missions</summary><MissionList /></details>
         {hint}
