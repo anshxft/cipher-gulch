@@ -13,7 +13,7 @@
 import { ethers } from "hardhat";
 
 import type { DustArena } from "../types";
-import { crateRefusal, IpLimits, MatchInfo, settleRefusal, tokenRefusal } from "./limits";
+import { crateRefusal, everySeatSettled, IpLimits, MatchInfo, matchPlayers, settleRefusal, takeSeat, tokenRefusal } from "./limits";
 
 type Job = { status: "pending" | "done" | "error"; [k: string]: unknown };
 type Reply = { code: number; body: unknown };
@@ -67,7 +67,7 @@ function killMap(v: unknown, kills: number): bigint {
 const PAY_TRIES = 3;
 const PAY_RETRY_MS = 4000;
 
-/** Once a match's targets are revealed, pays its bounty if one is waiting. Returns the transaction hash. */
+/** Once a match's targets are revealed, pays every waiting bounty. Returns the first payment's transaction hash. */
 export async function payBounty(
   arena: DustArena,
   serial: ArenaDeps["serial"],
@@ -75,8 +75,22 @@ export async function payBounty(
   matchId: number,
   retryMs = PAY_RETRY_MS,
 ): Promise<string | undefined> {
-  const player = matches.get(matchId)?.player;
-  if (!player) return undefined;
+  const match = matches.get(matchId);
+  let first: string | undefined;
+  let failed: unknown;
+  for (const player of match ? matchPlayers(match) : []) {
+    try {
+      const tx = await payOne(arena, serial, player, matchId, retryMs);
+      first ??= tx;
+    } catch (e) {
+      failed = e; // one player's payment failing must not cost the others theirs
+    }
+  }
+  if (failed) throw failed;
+  return first;
+}
+
+async function payOne(arena: DustArena, serial: ArenaDeps["serial"], player: string, matchId: number, retryMs: number): Promise<string | undefined> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       if ((await arena.pendingBounty(player, matchId)) === 0n) return undefined;
@@ -113,12 +127,11 @@ export function createArena(d: ArenaDeps) {
   };
 
   const now = d.now ?? Date.now;
-  /** One player per match, so a single match id cannot be farmed with many throw-away keys. */
-  const claimMatch = (match: MatchInfo, player: string) => {
-    if (match.player && match.player !== player) return false;
-    match.player = player;
-    d.saveMatches();
-    return true;
+  /** One player per seat, so a single match id cannot be farmed with many throw-away keys. */
+  const claimSeat = (match: MatchInfo, player: string) => {
+    const seat = takeSeat(match, player);
+    if (seat) d.saveMatches();
+    return seat;
   };
 
   const openCrate = async (b: Record<string, unknown>): Promise<Reply> => {
@@ -134,11 +147,14 @@ export function createArena(d: ArenaDeps) {
     const existing = crateJobs.get(key);
     if (existing && existing.status !== "error") return ok(existing);
     await checkSigned(await arena.ACTION_CRATE(), player, ["uint256", "uint256"], [matchId, index], signature);
-    if (!claimMatch(match, player)) return fail(403, "this match belongs to another player");
-    const tooFast = crateRefusal(match, index, now());
+    const seat = claimSeat(match, player);
+    if (!seat) return fail(403, "this match belongs to another player");
+    // each friend walks to their own crates, so each is paced on their own
+    const asked = (seat.asked ??= new Set());
+    const tooFast = crateRefusal({ ...match, asked }, index, now());
     if (tooFast) return fail(429, tooFast);
     if (!d.limits.take("crates", d.ip)) return fail(429, "crate limit reached for this hour, try later");
-    match.asked!.add(index);
+    asked.add(index);
     return start(crateJobs, key, async (job) => {
       const opened = await d.serial(async () => {
         const tx = await arena.openCrate(player, matchId, index, signature);
@@ -189,15 +205,16 @@ export function createArena(d: ArenaDeps) {
     if (existing && existing.status !== "error") return ok(existing);
     const types = ["uint256", "uint8", "uint8", "uint256"];
     await checkSigned(await arena.ACTION_SETTLE(), player, types, [matchId, kills, headshots, bountyKills], signature);
-    if (!claimMatch(match, player)) return fail(403, "this match belongs to another player");
-    if (match.acceptedKills === undefined || kills > match.acceptedKills) {
+    const seat = claimSeat(match, player);
+    if (!seat) return fail(403, "this match belongs to another player");
+    if (seat.acceptedKills === undefined || kills > seat.acceptedKills) {
       const tooSoon = settleRefusal(match.startedAt, kills, now());
       if (tooSoon) return fail(429, tooSoon);
       if (!d.limits.take("kills", d.ip, kills)) return fail(429, "reward limit reached for this hour, try later");
-      match.acceptedKills = kills;
+      seat.acceptedKills = kills;
       d.saveMatches();
     }
-    return start(settleJobs, key, async (job) => {
+    const reply = start(settleJobs, key, async (job) => {
       job.tx = await d.serial(async () => {
         const tx = await arena.settleMatch(player, matchId, kills, headshots, bountyKills, signature);
         await tx.wait();
@@ -209,6 +226,12 @@ export function createArena(d: ArenaDeps) {
       // the reward is paid; publishing the proofs is a bonus and must not turn a paid match into an error
       await revealCrates(player, matchId, job).catch((e) => console.warn(`crate reveal for match ${matchId}: ${d.errorText(e)}`));
     });
+    // the settle above is already in the transaction queue, so a reveal asked for now runs after it
+    if (match.seats) {
+      seat.settling = true;
+      if (everySeatSettled(match)) d.onBountySettled(matchId);
+    }
+    return reply;
   };
 
   const claim = async (b: Record<string, unknown>): Promise<Reply> => {

@@ -2,7 +2,8 @@
  * Friend rooms: who is in which room and what gets passed to whom. No chain, nothing kept on disk.
  * Whoever opens a room is its host, and only the host starts the match. A host whose page is only reloading keeps the
  * place for a while; one who leaves on purpose, or stays away, hands it to the next player.
- * Matches played here are practice: a relay cannot check a hit, so they are never recorded on-chain.
+ * A relay cannot check a hit, so it takes no part in the chain: it only hands the others the number of the match the
+ * host's browser started with the chain server, so that all of them play that one match.
  */
 import { randomUUID } from "node:crypto";
 
@@ -36,9 +37,24 @@ type Room = {
   emptyAt: number;
   startedAt: number | null;
   deaths: Death[];
+  /** this round's on-chain match as the host's browser announced it, for whoever joins late */
+  chain: ChainMatch | null;
   peers: Map<string, { client: Client; name: string }>;
 };
 type Seat = { room: Room; id: string };
+/** an empty matchId means this round is practice */
+type ChainMatch = { matchId: string; token: string; roster: string[] };
+
+/** The host's announcement, rebuilt field by field; null when anything about it is off. */
+function chainMatch(msg: Record<string, unknown>): ChainMatch | null {
+  const { matchId, token, roster } = msg;
+  if (matchId === "") return { matchId: "", token: "", roster: [] };
+  if (typeof matchId !== "string" || !/^\d{1,9}$/.test(matchId)) return null;
+  if (typeof token !== "string" || !/^[0-9a-f]{32}$/.test(token)) return null;
+  if (!Array.isArray(roster) || roster.length < 2 || roster.length > MAX_PEERS) return null;
+  if (!roster.every((id): id is string => typeof id === "string" && /^net-\d{1,9}$/.test(id))) return null;
+  return { matchId, token, roster: [...roster] };
+}
 
 const num = (v: unknown, limit: number) => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit ? v : null);
 
@@ -57,6 +73,7 @@ export function createRooms({ now = Date.now, rand = Math.random }: { now?: () =
     if (room.startedAt === null) return;
     room.startedAt = null;
     room.deaths = [];
+    room.chain = null;
     all(room, { t: "idle" });
   };
   const elapsed = (room: Room) => {
@@ -97,6 +114,7 @@ export function createRooms({ now = Date.now, rand = Math.random }: { now?: () =
       room.emptyAt = now();
       room.startedAt = null;
       room.deaths = [];
+      room.chain = null;
       return;
     }
     all(room, { t: "left", id });
@@ -118,7 +136,7 @@ export function createRooms({ now = Date.now, rand = Math.random }: { now?: () =
     if (!room) {
       if (rooms.size >= MAX_ROOMS) return refuse("Every room is busy, try again shortly");
       const map = typeof msg.map === "string" && MAPS.includes(msg.map) ? msg.map : "snow";
-      room = { code: newCode(), map, key: randomUUID(), host: "", awaySince: 0, emptyAt: 0, startedAt: null, deaths: [], peers: new Map() };
+      room = { code: newCode(), map, key: randomUUID(), host: "", awaySince: 0, emptyAt: 0, startedAt: null, deaths: [], chain: null, peers: new Map() };
       rooms.set(room.code, room);
     }
     if (room.peers.size >= MAX_PEERS) return refuse("That room is full");
@@ -137,7 +155,7 @@ export function createRooms({ now = Date.now, rand = Math.random }: { now?: () =
     room.peers.set(id, { client, name });
     const seat = { room, id };
     seats.set(client, seat);
-    client.send({ t: "joined", room: room.code, map: room.map, you: id, host: room.host, key: opener ? room.key : "", peers, elapsed: since, deaths: room.deaths });
+    client.send({ t: "joined", room: room.code, map: room.map, you: id, host: room.host, key: opener ? room.key : "", peers, elapsed: since, deaths: room.deaths, ...(room.chain ? { chain: room.chain } : {}) });
     others(seat, { t: "peer", id, name });
     if (returning) others(seat, { t: "host", id });
   };
@@ -157,7 +175,14 @@ export function createRooms({ now = Date.now, rand = Math.random }: { now?: () =
       if (!hosting || elapsed(seat.room) !== null) return;
       seat.room.startedAt = now();
       seat.room.deaths = [];
+      seat.room.chain = null;
       all(seat.room, { t: "go" });
+    } else if (msg.t === "chain") {
+      const match = hosting && elapsed(seat.room) !== null && !seat.room.chain ? chainMatch(msg) : null;
+      if (!match) return;
+      // "practice" is only for those here now: it must not stop a returning host from announcing a real match
+      if (match.matchId) seat.room.chain = match;
+      others(seat, { t: "chain", ...match });
     } else if (msg.t === "sync") {
       const since = elapsed(seat.room);
       if (since !== null) client.send({ t: "clock", elapsed: since });

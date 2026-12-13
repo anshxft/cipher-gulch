@@ -46,6 +46,7 @@ import { deployments, ethers, fhevm, network } from "hardhat";
 import { createArena, payBounty } from "./arena";
 import { createHourCap, createRateLimit, originRefused, publicError, readsChain } from "./guard";
 import {
+  everySeatSettled,
   clientIp,
   crateRefusal,
   createIpLimits,
@@ -55,7 +56,9 @@ import {
   tokenRefusal,
 } from "./limits";
 import { createMarket } from "./market";
+import { createEndGate } from "./endGate";
 import { attachRelay } from "./relay";
+import { MAX_PEERS } from "./rooms";
 
 const env = process.env;
 const PORT = Number(env.PORT ?? env.CHAIN_SERVER_PORT ?? 8787);
@@ -85,6 +88,8 @@ const MIN_SPONSOR_ETH = Number(env.MIN_SPONSOR_ETH ?? 0.002);
 /** A signed vault request may be at most this far in the future (seconds). */
 const MAX_DEADLINE_SEC = 3600;
 const SEND_RETRIES = 3;
+/** how long a room match's reveal waits for a friend's result: they all end at the same moment */
+const ROOM_END_WAIT_MS = 30_000;
 const STATE_FILE = env.STATE_FILE ?? path.join(process.cwd(), ".chain-server-state.json");
 
 type Job = { status: "pending" | "done" | "error"; [k: string]: unknown };
@@ -316,15 +321,16 @@ async function main() {
     }
   };
 
-  /** One end job per match, whether the browser or a settled kill map asks first. */
-  const startEnd = (matchId: number): Job => {
-    const existing = matchJobs.get(String(matchId));
-    if (existing) return existing;
-    const job: Job = { status: "pending" };
-    matchJobs.set(String(matchId), job);
-    void runEnd(matchId, job);
-    return job;
-  };
+  /** One end job per match, whether the browser or a settled kill map asks first. A room's match waits for everyone. */
+  const startEnd = createEndGate({
+    jobs: matchJobs,
+    ready: (matchId) => {
+      const match = ownMatches.get(matchId);
+      return !match?.seats || everySeatSettled(match);
+    },
+    run: (matchId, job) => void runEnd(matchId, job),
+    waitMs: ROOM_END_WAIT_MS,
+  });
 
   const runDaily = async (player: string, deadline: number, signature: string, job: Job) => {
     if (!vault) return;
@@ -428,6 +434,8 @@ async function main() {
         const crates = intIn(b.crates, 1, MAX_CRATES_PER_MATCH, "crates");
         const players = intIn(b.players, 2, 16, "players");
         const rounds = intIn(b.rounds, 0, 10, "rounds");
+        // a friends room says how many of them will sign for this one match; a solo match says nothing
+        const seats = b.seats === undefined ? undefined : intIn(b.seats, 2, Math.min(MAX_PEERS, players), "seats");
         // per IP first, so one caller cannot use up the hour for everyone
         if (!ipLimits.take("matches", ip) || !takeMatchSlot()) return send(429, { error: "match limit reached for this hour, try later" });
         const out = await serial(async () => {
@@ -437,7 +445,7 @@ async function main() {
           return { matchId: String(started?.matchId ?? (await loot.matchCount())), tx: tx.hash };
         });
         const token = randomBytes(16).toString("hex");
-        ownMatches.set(Number(out.matchId), { crates, startedAt: arrivedAt, token });
+        ownMatches.set(Number(out.matchId), { crates, startedAt: arrivedAt, token, ...(seats ? { seats } : {}) });
         saveState(ownMatches);
         return send(200, { ...out, token });
       }

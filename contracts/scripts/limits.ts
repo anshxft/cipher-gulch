@@ -30,7 +30,45 @@ export type MatchInfo = {
   acceptedKills?: number;
   /** crate indices asked for, to pace them (memory only) */
   asked?: Set<number>;
+  /** a friends room's match: how many players it was started for. A solo match has none */
+  seats?: number;
+  /** the friends' own records, by address; a solo match keeps its one player's on the match itself */
+  players?: Record<string, Seat>;
 };
+
+/** What the server keeps about one player of a match. */
+export type Seat = {
+  acceptedKills?: number;
+  asked?: Set<number>;
+  /** this player's result is queued to be written (memory only) */
+  settling?: boolean;
+};
+
+/** The player's place in the match, or null when it has none left for them. */
+export function takeSeat(match: MatchInfo, player: string): Seat | null {
+  if (!match.seats) {
+    if (match.player && match.player !== player) return null;
+    match.player = player;
+    return match as Seat;
+  }
+  const players = (match.players ??= {});
+  if (!players[player]) {
+    if (Object.keys(players).length >= match.seats) return null;
+    players[player] = {};
+  }
+  return players[player];
+}
+
+/** Everyone who has signed something for this match. */
+export function matchPlayers(match: MatchInfo): string[] {
+  if (match.seats) return Object.keys(match.players ?? {});
+  return match.player ? [match.player] : [];
+}
+
+/** A room match where every seat has sent its result: nothing is left to wait for before opening the targets. */
+export function everySeatSettled(match: MatchInfo): boolean {
+  return !!match.seats && Object.values(match.players ?? {}).filter((s) => s.settling).length >= match.seats;
+}
 
 /**
  * Why this caller may not act on the match, or null. Match numbers count up, so anyone can name one: without the
@@ -106,5 +144,9 @@ export function parseMatches(raw: string, now: number): Map<number, MatchInfo> {
 
 export function serializeMatches(matches: Map<number, MatchInfo>): string {
   // keep the newest 200: older matches are long over
-  return JSON.stringify({ matches: [...matches].slice(-200).map(([id, { asked: _, ...info }]) => [id, info]) });
+  const kept = ({ asked: _, players, ...info }: MatchInfo) =>
+    players
+      ? { ...info, players: Object.fromEntries(Object.entries(players).map(([who, { asked: _a, settling: _s, ...seat }]) => [who, seat])) }
+      : info;
+  return JSON.stringify({ matches: [...matches].slice(-200).map(([id, info]) => [id, kept(info)]) });
 }
