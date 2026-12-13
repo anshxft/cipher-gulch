@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { PRIMARIES } from '../game/loadoutPref'
 import { DAILY_KILL_GOAL, dailyKillsOn, dayKey, levelOf, MAX_NAME, rankOf, renameProfile, useProfile, xpOf } from '../game/profile'
 import { GUNS, type GunId } from '../weapons/loadout'
@@ -40,7 +40,9 @@ function DailyMission() {
       <div className="mt-2">
         <Progress value={kills} max={DAILY_KILL_GOAL} />
       </div>
-      <p className="mt-1.5 text-base text-ink/85">{kills >= DAILY_KILL_GOAL ? 'Complete. A new mission starts tomorrow.' : 'Counts finished matches played today.'}</p>
+      <p className="mt-1.5 text-base text-ink/85">
+        {kills >= DAILY_KILL_GOAL ? 'Complete. A new mission starts tomorrow.' : 'Counts finished matches played today.'}
+      </p>
     </Card>
   )
 }
@@ -97,7 +99,7 @@ function News() {
 /** The stacked cards down the left side; hidden on short screens where they would not fit. */
 export function LeftCards({ onOpenLoadout }: { onOpenLoadout: () => void }) {
   return (
-    <div className="stagger hidden min-h-0 flex-col gap-3 overflow-y-auto [@media(min-height:600px)]:flex">
+    <div className="record-extra">
       <DailyMission />
       <FeaturedWeapon onOpen={onOpenLoadout} />
       <News />
@@ -105,37 +107,69 @@ export function LeftCards({ onOpenLoadout }: { onOpenLoadout: () => void }) {
   )
 }
 
-/** Player card under the soldier: name, level, XP towards the next one, rank and total kills, all from saved matches. */
 export function NameCard() {
   const profile = useProfile()
+  const input = useRef<HTMLInputElement>(null)
   const { level, into, span } = levelOf(xpOf(profile))
+  const stats = [
+    ['Matches', profile.matches],
+    ['Wins', profile.wins],
+    ['Kills', profile.kills],
+    ['K / D', profile.deaths ? (profile.kills / profile.deaths).toFixed(2) : '—'],
+  ]
   return (
-    <div className="glass pointer-events-auto flex animate-[rise_0.35s_var(--ease-out)_backwards] w-[min(92vw,22rem)] items-center gap-3 px-3 py-1.5">
-      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-accent text-xl font-bold leading-none text-on-accent" title="Level">
-        {level}
+    <div className="identity">
+      <div className="eyeline">Player profile</div>
+      <div className="player-id">
+        <span className="portrait" aria-hidden="true" />
+        <div className="min-w-0">
+          <div className="callsign">
+            <input
+              ref={input}
+              aria-label="Player name"
+              maxLength={MAX_NAME}
+              defaultValue={profile.name}
+              onBlur={(e) => {
+                renameProfile(e.currentTarget.value)
+                e.currentTarget.value = e.currentTarget.value.trim() || 'Player'
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') e.currentTarget.value = profile.name
+                if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+              }}
+            />
+            <button
+              aria-label="Edit name"
+              onClick={() => {
+                input.current?.focus()
+                input.current?.select()
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4" />
+              </svg>
+            </button>
+          </div>
+          <div className="rank-line">
+            Level {level} <span>◆</span> {rankOf(level)}
+          </div>
+        </div>
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <input
-            aria-label="Player name"
-            defaultValue={profile.name}
-            maxLength={MAX_NAME}
-            onBlur={(e) => renameProfile(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            className="w-full min-w-0 bg-transparent text-lg font-bold uppercase leading-tight tracking-wide outline-none focus-visible:underline"
-          />
-          <span className="shrink-0 text-sm font-semibold uppercase tracking-widest text-accent">{rankOf(level)}</span>
-        </div>
-        <div className="mt-1">
-          <Progress value={into} max={span} />
-        </div>
-        <div className="mt-0.5 flex justify-between text-sm leading-tight uppercase tracking-wider text-ink/80">
-          <span>
-            {into} / {span} XP
-          </span>
-          <span>{profile.kills} kills</span>
-        </div>
+      <div className="xp-line">
+        <span>{xpOf(profile)} total XP</span>
+        <span>
+          {into} / {span} XP
+        </span>
       </div>
+      <Progress value={into} max={span} />
+      <dl className="record-stats">
+        {stats.map(([key, value]) => (
+          <div key={key}>
+            <dt>{key}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   )
 }

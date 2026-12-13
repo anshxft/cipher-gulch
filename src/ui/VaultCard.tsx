@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useChain } from '../chain/chainStore'
 import { BlackMarket } from './BlackMarket'
-import { ChevronIcon, LockIcon } from './icons'
+import { ChevronIcon } from './icons'
 import { RewardsVault } from './RewardsVault'
 import { VaultPanel } from './VaultPanel'
 
@@ -32,11 +32,9 @@ export function VaultCard({ open, onOpen }: { open: boolean; onOpen: (open: bool
   return (
     <section data-vault={open ? 'open' : 'closed'} className={`glass flex animate-[rise_0.35s_var(--ease-out)_backwards] min-h-0 flex-col self-end overflow-hidden ${open ? 'w-full' : 'shrink-0'}`}>
       <button type="button" aria-expanded={open} onClick={toggle} className="group flex w-full shrink-0 items-center gap-2 px-3 py-2 text-left text-base font-bold uppercase tracking-wide hover:bg-white/5">
-        <LockIcon size={18} className="text-fhe transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-125" />
-        <span className="flex-1">
-          Zama vault <span className="block text-xs font-semibold normal-case tracking-normal text-white/55">Sealed rewards and black market</span>
-        </span>
-        <span className="rounded-sm bg-fhe px-1.5 text-xs font-extrabold text-on-accent">FHE</span>
+        <img src="/Seal.webp" alt="" width="58" height="58"/>
+        <span className="vault-heading">Zama vault <small>Encrypted data · Sepolia testnet</small></span>
+        <span className="vault-state">{live === 'true' ? 'Online' : 'Not connected'}</span>
         <ChevronIcon open={open} size={18} className="text-white/60" />
       </button>
       {used && (
