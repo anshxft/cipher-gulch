@@ -4,20 +4,27 @@ import { getSettings } from '../ui/settings'
 /** Procedural placeholder sounds (WebAudio). Self-made, no asset files. Replace with recorded CC0 sounds in polish. */
 export type SfxName = 'shot' | 'shot_pistol' | 'shot_heavy' | 'shot_sniper' | 'shot_smg' | 'shot_shotgun' | 'tail' | 'hit' | 'headshot' | 'kill' | 'reload' | 'step' | 'switch' | 'boom' | 'pop' | 'wind' | 'mag_out' | 'mag_in' | 'bolt' | 'clip' | 'pump' | 'animal' | 'ui_hover' | 'ui_click'
 
+type XYZ = { x: number; y: number; z: number }
+
 let ctx: AudioContext | null = null
 let noise: AudioBuffer | null = null
+let output: GainNode | null = null
 let vol = 1
 const outVol = (v: number) => { const s = getSettings(); return v * s.master * s.sfx }
 
 function audio(): AudioContext | null {
-  if (typeof window === 'undefined') return null
+  if (typeof window === 'undefined' || !window.AudioContext || document.hidden) return null
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return null
   if (!ctx) {
     ctx = new AudioContext()
+    output = ctx.createGain()
+    output.gain.value = outVol(1)
+    output.connect(ctx.destination)
     noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate)
     const data = noise.getChannelData(0)
     for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1
   }
-  if (ctx.state === 'suspended') void ctx.resume()
+  if (ctx.state === 'suspended' && navigator.userActivation?.isActive !== false) void ctx.resume().catch(() => {})
   return ctx
 }
 
@@ -235,7 +242,7 @@ function startWind(a: AudioContext) {
   windFilter.type = 'lowpass'
   windGain = a.createGain()
   windGain.gain.value = 0
-  src.connect(windFilter).connect(windGain).connect(a.destination)
+  src.connect(windFilter).connect(windGain).connect(output!)
   src.start()
   // thin whistle past corners: a narrow band of the same noise
   const whistle = a.createBufferSource()
@@ -247,7 +254,7 @@ function startWind(a: AudioContext) {
   band.Q.value = 14
   whistleGain = a.createGain()
   whistleGain.gain.value = 0
-  whistle.connect(band).connect(whistleGain).connect(a.destination)
+  whistle.connect(band).connect(whistleGain).connect(output!)
   whistle.start()
 }
 
@@ -269,52 +276,54 @@ function timberCreak(a: AudioContext, volume: number) {
   gain.gain.setValueAtTime(0, t)
   gain.gain.linearRampToValueAtTime(volume * .018, t + .13)
   gain.gain.exponentialRampToValueAtTime(.00001, t + .62)
-  osc.connect(gain).connect(a.destination)
+  osc.connect(gain).connect(output!)
   osc.onended = () => { osc.disconnect(); gain.disconnect() }
   osc.start(t)
   osc.stop(t + .65)
 }
 
 export const sfx = {
+  setOutput(value: number) {
+    if (ctx && output) output.gain.setTargetAtTime(value, ctx.currentTime, 0.012)
+  },
+  stopWind() {
+    if (!ctx) return
+    windGain?.gain.setTargetAtTime(0, ctx.currentTime, 0.04)
+    whistleGain?.gain.setTargetAtTime(0, ctx.currentTime, 0.04)
+  },
   /** `level` 0..1 is how strong the wind is right now; `muffle` 0..1 is how much a wall is in the way (indoors). */
   setWind(level: number, muffle = 0, winter = false): void {
-    const v = outVol(1)
-    if (v <= .01) {
-      if (ctx) {
-        windGain?.gain.setTargetAtTime(0,ctx.currentTime,.04)
-        whistleGain?.gain.setTargetAtTime(0,ctx.currentTime,.04)
-      }
-      return
-    }
+    if (outVol(1) <= .01) return
     const a = audio()
     if (!a) return
     if (winter && muffle > .5) {
-      timberCreak(a, v)
+      timberCreak(a, 1)
       if (a.currentTime > nextCrackle) {
         nextCrackle = a.currentTime + 2 + Math.random() * 6
-        burst(a, a.destination, a.currentTime, .07, 1100 + Math.random() * 550, v * .009, 'bandpass')
+        vol = 1
+        burst(a, output!, a.currentTime, .07, 1100 + Math.random() * 550, .009, 'bandpass')
       }
     }
     if (!windGain) startWind(a)
     const t = a.currentTime
     const open = 1 - 0.8 * muffle
     windFilter?.frequency.setTargetAtTime(220 + 700 * level * open, t, 0.3)
-    windGain?.gain.setTargetAtTime(v * (0.05 + 0.3 * level) * open, t, 0.3)
-    whistleGain?.gain.setTargetAtTime(v * 0.035 * Math.max(0, level - 0.4) * open, t, 0.4)
+    windGain?.gain.setTargetAtTime((0.05 + 0.3 * level) * open, t, 0.3)
+    whistleGain?.gain.setTargetAtTime(0.035 * Math.max(0, level - 0.4) * open, t, 0.4)
   },
   play(name: SfxName, volume = 1): void {
     if (outVol(volume) <= 0.01) return
     const a = audio()
     if (!a) return
-    vol = outVol(volume)
-    render(a, a.destination, name)
+    vol = volume
+    render(a, output!, name)
   },
   /** Plays a sound from a world position (panned + distance-attenuated relative to the listener). */
   playAt(name: SfxName, pos: [number, number, number], volume = 1): void {
     if (outVol(volume) <= 0.01) return
     const a = audio()
     if (!a) return
-    vol = outVol(volume)
+    vol = volume
     const p = a.createPanner()
     p.panningModel = 'HRTF'
     p.distanceModel = 'inverse'
@@ -324,28 +333,28 @@ export const sfx = {
     p.positionX.value = pos[0]
     p.positionY.value = pos[1]
     p.positionZ.value = pos[2]
-    p.connect(a.destination)
+    p.connect(output!)
     render(a, p, name)
     setTimeout(() => p.disconnect(), 3000)
   },
   /** Moves the WebAudio listener to the camera. `fwd` is the unit look direction. */
-  setListener(pos: [number, number, number], fwd: [number, number, number]): void {
+  setListener(pos: XYZ, fwd: XYZ): void {
     if (!ctx) return
     const l = ctx.listener
     if (l.positionX) {
-      l.positionX.value = pos[0]
-      l.positionY.value = pos[1]
-      l.positionZ.value = pos[2]
-      l.forwardX.value = fwd[0]
-      l.forwardY.value = fwd[1]
-      l.forwardZ.value = fwd[2]
+      l.positionX.value = pos.x
+      l.positionY.value = pos.y
+      l.positionZ.value = pos.z
+      l.forwardX.value = fwd.x
+      l.forwardY.value = fwd.y
+      l.forwardZ.value = fwd.z
       l.upX.value = 0
       l.upY.value = 1
       l.upZ.value = 0
     } else {
       // Firefox < 133 fallback
-      l.setPosition(...pos)
-      l.setOrientation(...fwd, 0, 1, 0)
+      l.setPosition(pos.x, pos.y, pos.z)
+      l.setOrientation(fwd.x, fwd.y, fwd.z, 0, 1, 0)
     }
   },
 }

@@ -15,13 +15,14 @@ const SMOOTH_MS = 55
  */
 export function DeployScreen() {
   const waiting = useMatch((m) => hasStarted() && !isMatchLive() && !m.over)
-  const [progress, setProgress] = useState(0)
+  const [pct, setPct] = useState(0)
   useEffect(() => {
     if (!waiting) return
     const from = performance.now()
     let prev = from
     let smooth = 0
     let id = 0
+    let previous = -1
     const loop = (now: number) => {
       smooth = now - prev < SMOOTH_MS ? smooth + 1 : 0
       prev = now
@@ -32,7 +33,11 @@ export function DeployScreen() {
         return
       }
       // eases towards full without reaching it: how long it takes depends on the PC
-      setProgress(Math.min(0.95, 1 - Math.exp(-elapsed / DEPLOY_MIN_MS)))
+      const next = Math.round(100 * Math.min(0.95, 1 - Math.exp(-elapsed / DEPLOY_MIN_MS)))
+      if (next !== previous) {
+        previous = next
+        setPct(next)
+      }
       id = requestAnimationFrame(loop)
     }
     id = requestAnimationFrame(loop)
@@ -41,7 +46,7 @@ export function DeployScreen() {
   if (!waiting) return null
   return (
     <div role="status" aria-label="Deploying" className="absolute inset-0 z-50 font-ui text-ink">
-      <LoadScreen mode={MODES[getLobby().mode].label} stage="Deploying" pct={Math.round(progress * 100)} />
+      <LoadScreen mode={MODES[getLobby().mode].label} stage="Deploying" pct={pct} />
     </div>
   )
 }

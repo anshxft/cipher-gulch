@@ -14,7 +14,13 @@ export function pickQuality(env: { isMobile: boolean; cores: number; gpu?: strin
 }
 
 /** The graphics card's name as the browser reports it ('' if it won't say). */
+let rendererName: string | undefined
 export function gpuName(): string {
+  // Multiple settings consumers share one hardware probe per page.
+  return rendererName ??= readGpuName()
+}
+
+function readGpuName(): string {
   if (typeof document === 'undefined') return ''
   try {
     const gl = document.createElement('canvas').getContext('webgl2')

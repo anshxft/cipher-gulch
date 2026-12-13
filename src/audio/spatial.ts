@@ -15,7 +15,9 @@ export function trackStep(t: StepTracker, id: string, x: number, z: number): boo
   const d = Math.hypot(x - prev.x, z - prev.z)
   const acc = d > MAX_STEP_JUMP ? 0 : prev.acc + d
   const due = acc >= BOT_STEP_DISTANCE
-  t.set(id, { x, z, acc: due ? 0 : acc })
+  prev.x = x
+  prev.z = z
+  prev.acc = due ? 0 : acc
   return due
 }
 

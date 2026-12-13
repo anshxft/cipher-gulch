@@ -9,7 +9,7 @@ const FULL_DRAW_FRAME = 8
 const READY_FRAME = FULL_DRAW_FRAME + 2
 
 /** Lives inside the Suspense boundary: mounts only when every model and texture has loaded. */
-export function WorldWarmup() {
+export function WorldWarmup({ onMounted }: { onMounted: (ready: boolean) => void }) {
   const { gl, scene, camera } = useThree()
   const frames = useRef(-1)
   useEffect(() => {
@@ -23,7 +23,8 @@ export function WorldWarmup() {
       gl.toneMapping = toneMapping
     }
     frames.current = 0
-  }, [gl, scene, camera])
+    onMounted(true)
+  }, [gl, scene, camera, onMounted])
   useFrame(() => {
     if (frames.current < 0) return
     frames.current += 1

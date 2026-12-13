@@ -20,7 +20,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'controls', label: 'Controls' },
 ]
 const TITLES: Record<Tab, string> = { loadout: 'Loadout', play: 'Play', zama: 'Zama', controls: 'Controls' }
-const DEFAULT_VOLUME = 0.8
+
 
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
@@ -50,6 +50,7 @@ function useFullscreen() {
 
 function TopBar({ tab, onTab, onSettings }: { tab: Tab | null; onTab: (t: Tab | null) => void; onSettings: () => void }) {
   const fullscreen = useFullscreen()
+  const lastVolume = useSettings((s) => s.lastVolume)
   const muted = useSettings((s) => s.master) === 0
   return (
     <header className="absolute inset-x-0 top-0 z-20 grid animate-[drop_0.4s_var(--ease-out)_backwards] h-[calc(3.5rem+var(--sat))] grid-cols-[1fr_auto_1fr] border-b pl-[var(--sal)] pr-[var(--sar)] pt-[var(--sat)] short:h-[calc(2.75rem+var(--sat))] border-white/10 bg-gradient-to-b from-black/80 to-black/45 backdrop-blur-md">
@@ -63,7 +64,7 @@ function TopBar({ tab, onTab, onSettings }: { tab: Tab | null; onTab: (t: Tab | 
         <IconButton label={fullscreen.on ? 'Exit full screen' : 'Full screen'} onClick={fullscreen.toggle}>
           {fullscreen.on ? <ExitFullscreenIcon /> : <FullscreenIcon />}
         </IconButton>
-        <IconButton label={muted ? 'Sound on' : 'Sound off'} onClick={() => updateSettings({ master: muted ? DEFAULT_VOLUME : 0 })}>
+        <IconButton label={muted ? 'Sound on' : 'Sound off'} onClick={() => updateSettings({ master: muted ? lastVolume : 0 })}>
           {muted ? <SoundOffIcon /> : <SoundOnIcon />}
         </IconButton>
       </div>

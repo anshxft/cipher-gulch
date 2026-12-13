@@ -18,8 +18,13 @@ export function SpatialAudio() {
   useFrame(({ camera }) => {
     camera.getWorldDirection(fwd)
     const flat = Math.hypot(fwd.x, fwd.z) || 1
-    Object.assign(listenerPose, { x: camera.position.x, y: camera.position.y, z: camera.position.z, fx: fwd.x / flat, fz: fwd.z / flat })
-    sfx.setListener(camera.position.toArray() as [number, number, number], fwd.toArray() as [number, number, number])
+    const p = camera.position
+    listenerPose.x = p.x
+    listenerPose.y = p.y
+    listenerPose.z = p.z
+    listenerPose.fx = fwd.x / flat
+    listenerPose.fz = fwd.z / flat
+    sfx.setListener(p, fwd)
     for (const s of shotsSince(lastShot.current)) {
       lastShot.current = s.at
       if (s.shooter !== 'player') {
