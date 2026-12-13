@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useLobby } from '../game/boot'
 import { FriendsScreen } from './FriendsScreen'
 import { updateSettings, useSettings } from './settings'
-import { ExitFullscreenIcon, FullscreenIcon, HomeIcon, SettingsIcon, SoundOffIcon, SoundOnIcon } from './icons'
+import { ExitFullscreenIcon, FullscreenIcon, SettingsIcon, SoundOffIcon, SoundOnIcon } from './icons'
 import { LeftCards, NameCard } from './LobbyCards'
 import { ControlsPanel, LoadoutPanel, PlayPanel, ZamaPanel } from './LobbyPanels'
 import { uiSound } from './uiSound'
@@ -54,20 +54,10 @@ function TopBar({ tab, onTab, onSettings }: { tab: Tab | null; onTab: (t: Tab | 
   const muted = useSettings((s) => s.master) === 0
   return (
     <header className="absolute inset-x-0 top-0 z-20 grid animate-[drop_0.4s_var(--ease-out)_backwards] h-[calc(3.5rem+var(--sat))] grid-cols-[1fr_auto_1fr] border-b pl-[var(--sal)] pr-[var(--sar)] pt-[var(--sat)] short:h-[calc(2.75rem+var(--sat))] border-white/10 bg-gradient-to-b from-black/80 to-black/45 backdrop-blur-md">
-      <div className="flex items-stretch">
-        <IconButton label="Home" onClick={() => onTab(tab ? null : 'play')}>
-          <HomeIcon />
-        </IconButton>
-        <IconButton label="Settings" onClick={onSettings}>
-          <SettingsIcon />
-        </IconButton>
-        <IconButton label={fullscreen.on ? 'Exit full screen' : 'Full screen'} onClick={fullscreen.toggle}>
-          {fullscreen.on ? <ExitFullscreenIcon /> : <FullscreenIcon />}
-        </IconButton>
-        <IconButton label={muted ? 'Sound on' : 'Sound off'} onClick={() => updateSettings({ master: muted ? lastVolume : 0 })}>
-          {muted ? <SoundOffIcon /> : <SoundOnIcon />}
-        </IconButton>
-      </div>
+      <button className="gulch-home cursor-pointer" type="button" aria-label="Cipher Gulch home" title="Home" onClick={() => onTab(tab ? null : 'play')}>
+        <img src="/logo.svg" alt="" width="52" height="52" />
+        <img src="/cipher-gulch.svg" alt="" width="194" height="24" />
+      </button>
       <nav className="flex items-stretch gap-0.5" aria-label="Menu">
         {TABS.map(({ id, label }) => (
           <button
@@ -81,9 +71,16 @@ function TopBar({ tab, onTab, onSettings }: { tab: Tab | null; onTab: (t: Tab | 
           </button>
         ))}
       </nav>
-      <div className="flex items-center justify-end pr-5 font-display text-2xl font-extrabold uppercase tracking-[0.12em] text-white max-lg:hidden">
-        <img src="/logo.svg" alt="" className="mr-3 h-9 w-9" />
-        Cipher<span className="ml-2 text-accent">Gulch</span>
+      <div className="gulch-tools flex items-stretch justify-end">
+        <IconButton label="Settings" onClick={onSettings}>
+          <SettingsIcon />
+        </IconButton>
+        <IconButton label={fullscreen.on ? 'Exit full screen' : 'Full screen'} onClick={fullscreen.toggle}>
+          {fullscreen.on ? <ExitFullscreenIcon /> : <FullscreenIcon />}
+        </IconButton>
+        <IconButton label={muted ? 'Sound on' : 'Sound off'} onClick={() => updateSettings({ master: muted ? lastVolume : 0 })}>
+          {muted ? <SoundOffIcon /> : <SoundOnIcon />}
+        </IconButton>
       </div>
     </header>
   )

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 138" fill="#fff3db" role="img" aria-label="Cipher Gulch">
+ <defs>
+  <path id="c" d="M0 21 21 0H103L88 29H29V80H88L103 109H21L0 88Z"/>
+  <path id="h" d="M0 0H29V40H74V0H103V109H74V69H29V109H0Z"/>
+ </defs>
+ <use href="#c"/>
+ <path d="M114 0H143V109H114Z"/>
+ <path fill-rule="evenodd" d="M153 0H235L255 20V51L237 69H182V109H153ZM182 29V41H226V29Z"/>
+ <use href="#h" x="263"/>
+ <path d="M375 0H464L480 28H404V41H468L454 68H404V81H464L480 109H375Z"/>
+ <path fill-rule="evenodd" d="M487 0H568L588 20V51L570 69H546L587 137 532 109 516 82V109H487ZM516 29V41H559V29Z"/>
+ <g transform="translate(24 0)">
+ <path d="M610 20 630 0H721L705 29H639V80H683V68H659L674 41H712V89L692 109H630L610 89Z"/>
+ <path d="M722 0H751V80H792V0H821V89L801 109H742L722 89Z"/>
+ <path d="M829 0H858V80H892L908 109H829Z"/>
+ <use href="#c" x="912"/>
+ <use href="#h" x="1023"/>
+ </g>
+</svg>
