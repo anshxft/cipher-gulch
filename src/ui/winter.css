@@ -1,16 +1,522 @@
-/* Crop the painted navigation and setup controls out of the approved film. */
-.winter-film{position:absolute;right:0;top:0;height:100%;width:auto;max-width:none;clip-path:inset(7% 0 0 37%);mask-image:linear-gradient(90deg,transparent 37%,black 55%)}
-.winter-shade{background:linear-gradient(90deg,#0d0e11 0%,rgba(13,14,17,.87) 26%,transparent 62%)}
-.winter-panel{position:absolute;top:calc(3.6rem + var(--sat));bottom:var(--sab);left:max(3.6vw,var(--sal));width:clamp(380px,33vw,550px);overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;padding:2vh 6px 2vh 0}
-.winter-options{margin-top:auto}
-.winter-panel>button{margin-bottom:auto;text-align:left}
-.winter-options select{font-size:clamp(36px, min(4.5vw,7vh),68px)}
-.winter-options .btn-primary{background:#edb74d;color:#15120d;border-radius:1px}
-.winter-options .btn-primary:hover{background:#ffd277}
-@media(max-aspect-ratio: 13/10){.winter-shade{background:linear-gradient(90deg,#08090cee, #08090caa 47%,transparent)}}
-@media(max-height:620px){.winter-panel{top:calc(2.9rem + var(--sat));width:min(54vw,430px)}.winter-options .group{aspect-ratio:3}.winter-options select{font-size:30px}}
-@media(max-width:650px){.winter-panel{width:92vw}.winter-shade{background:#08090cba}.winter header{display:flex;overflow:auto}.winter header nav{margin:auto}.winter header nav button{font-size:12px;padding-inline:4px}.winter-options select{font-size:34px}}
-.winter-options .btn-primary{width:100%;padding-inline:12px}
-@media(min-aspect-ratio:19/10){.winter-film{height:100%;width:auto;top:0;right:3%;mask-image:linear-gradient(90deg,transparent 37%,black 56%,black 93%,transparent)}}
-@media(max-height:620px){.winter-shade{background:linear-gradient(90deg,#0d0e11 18%,#0d0e11cc 48%,transparent 72%)}}
-@media(max-aspect-ratio:1/1){.winter-film{right:-25vh}}
+@import 'animate.css/source/fading_entrances/fadeIn.css';
+@import 'animate.css/source/fading_entrances/fadeInUp.css';
+@import 'animate.css/source/fading_entrances/fadeInDown.css';
+
+.loading-film,
+.dust-film,
+.winter-film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.dust-film {
+  object-position: 76% 12%;
+  top: var(--bar);
+  height: calc(100% - var(--bar));
+}
+.winter-film {
+  top: var(--bar);
+  height: calc(100% - var(--bar));
+  object-position: 80% 13%;
+  mask-image: linear-gradient(90deg, transparent 37%, black 55%);
+  clip-path: inset(0 0 0 37%);
+  object-fit: fill;
+}
+.winter {
+  --bar: calc(3.5rem + var(--sat));
+  --gold: #ffca69;
+  --line: #ffffff30;
+  --paper: #fffaf0;
+}
+.winter-film {
+  top: calc(var(--bar) - 7.6%);
+  height: calc(107.6% - var(--bar));
+  clip-path: inset(7.2% 0 0 37%);
+}
+.winter header {
+  background: #0c0e10f7;
+  height: var(--bar);
+  border-bottom: 1px solid #ffe0a330;
+}
+.winter header nav button {
+  position: relative;
+  border: 0;
+  color: #c7c6c2;
+}
+.winter header nav button:after {
+  content: '';
+  position: absolute;
+  inset: auto 12% 0;
+  height: 3px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transition: transform 0.26s;
+}
+.winter header nav button[aria-pressed='true'] {
+  color: var(--gold);
+  background: linear-gradient(transparent, #efb55316);
+}
+.winter header nav button[aria-pressed='true']:after,
+.winter header nav button:hover:after {
+  transform: scaleX(1);
+}
+.winter-shade {
+  background: linear-gradient(90deg, #090c10f7 0%, #0a0d10db 24%, transparent 61%), linear-gradient(transparent 73%, #08090987);
+  pointer-events: none;
+}
+.winter-panel {
+  position: absolute;
+  inset: var(--bar) auto var(--sab) max(4vw, var(--sal));
+  width: clamp(374px, 31vw, 560px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  padding: 2.6vh 8px 2.6vh 0;
+  color: var(--paper);
+}
+.winter-options {
+  margin-top: auto;
+}
+.winter-panel > button {
+  margin-bottom: auto;
+  text-align: left;
+}
+.winter-panel button,
+.winter-panel summary {
+  cursor: pointer;
+}
+.winter-panel button {
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+.winter-panel button:active {
+  transform: scale(0.98);
+}
+.eyeline,
+.winter-options h3,
+.back-play {
+  font-weight: 600;
+  color: var(--gold);
+  letter-spacing: 0.21em;
+  font-size: clamp(13px, 1.5vh, 17px);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.eyeline:after,
+.winter-options h3:after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.mode-toggle {
+  display: block;
+  position: relative;
+  width: 100%;
+  text-align: left;
+  text-transform: uppercase;
+  margin-bottom: clamp(12px, 2.4vh, 30px);
+}
+.mode-toggle strong,
+.field-menu h2 {
+  display: block;
+  line-height: 1;
+  font-size: clamp(42px, min(4.5vw, 7vh), 78px);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+.mode-toggle small,
+.mode-row small {
+  display: block;
+  font-size: clamp(14px, 1.8vh, 19px);
+  letter-spacing: 0.12em;
+  color: #d0d0ce;
+  margin-top: 7px;
+  font-weight: 500;
+}
+.mode-toggle i {
+  position: absolute;
+  right: 0;
+  top: 36%;
+  width: 42px;
+  height: 38px;
+  line-height: 25px;
+  text-align: center;
+  border: 1px solid #f3ca7466;
+  background: #eeb95611;
+  font: normal 24px/25px sans-serif;
+  color: var(--gold);
+}
+.mode-toggle:hover i {
+  color: black;
+  background: var(--gold);
+}
+.mode-list {
+  margin: auto;
+  width: min(92vw, 510px);
+  max-height: 88dvh;
+  border: 1px solid #ffdd954d;
+  background: #111418;
+  color: white;
+  box-shadow: 0 20px 70px #0009;
+}
+.mode-list::backdrop {
+  background: #040608ab;
+  backdrop-filter: blur(7px);
+}
+.mode-list > div {
+  padding: 24px;
+}
+.mode-list h2 {
+  font-size: 25px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.mode-row {
+  border-top: 1px solid var(--line);
+  width: 100%;
+  display: grid;
+  grid-template-columns: 42px 1fr 25px;
+  text-align: left;
+  align-items: center;
+  padding: 12px;
+  font-size: 23px;
+  text-transform: uppercase;
+}
+.mode-row small {
+  font-size: 14px;
+  margin-top: 0;
+  letter-spacing: 0.06em;
+}
+.mode-row span {
+  font-size: 17px;
+  color: var(--gold);
+}
+.mode-row:hover,
+.mode-row[aria-pressed='true'] {
+  background: #efb55319;
+  box-shadow: inset 3px 0 var(--gold);
+  color: var(--gold);
+}
+.winter-options .group {
+  aspect-ratio: 1.85;
+  border-radius: 0;
+  background: #10141a;
+}
+.winter-options .group img {
+  transition:
+    transform 0.55s,
+    filter 0.4s;
+}
+.winter-options .group[aria-pressed='false'] img {
+  filter: grayscale(0.45) brightness(0.68);
+}
+.winter-options .group:hover img {
+  transform: scale(1.07);
+  filter: none;
+}
+.winter-options .group span {
+  padding: 32px 12px 9px;
+  font-size: clamp(17px, 2.1vh, 23px);
+}
+.picked-mark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--gold);
+  color: #0a0c0e;
+  padding: 1px 6px;
+  font-size: 15px;
+}
+.winter-options .my-3 {
+  margin-block: clamp(12px, 2vh, 24px);
+}
+.winter-options .my-3 .flex {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 3px;
+  background: #16191dc9;
+}
+.winter-options .my-3 button {
+  border-radius: 0;
+  padding: 6px 2px;
+  letter-spacing: 0.04em;
+}
+.winter-options .my-3 button[aria-pressed='true'] {
+  background: #f7ce8121;
+  color: var(--gold);
+  box-shadow: inset 0 -2px var(--gold);
+}
+.winter-options .btn-primary {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(110deg, #fbd184, #edaf43);
+  border-radius: 0;
+  color: #17130c;
+  font-size: clamp(19px, 2.6vh, 30px);
+  padding: 1.5vh 20px;
+  letter-spacing: 0.12em;
+  overflow: hidden;
+}
+.winter-options .btn-primary:after {
+  content: '››';
+  position: absolute;
+  right: 7%;
+  letter-spacing: 0;
+  transition: transform 0.25s;
+}
+.winter-options .btn-primary:hover:after {
+  transform: translateX(7px);
+}
+.winter-options .btn-primary:hover {
+  filter: brightness(1.09);
+}
+.friends-link {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid var(--line);
+  margin: 9px 0 14px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  background: #10131788;
+}
+.friends-link:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.field-menu {
+  padding: 22px;
+  background: #0a0c10dd;
+  border-top: 2px solid var(--gold);
+}
+.field-menu h2 {
+  margin: 20px 0;
+}
+.dust-title {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  text-transform: uppercase;
+  font-weight: 900;
+  font-size: 10vw;
+  line-height: 1;
+  background: #130d073b;
+  color: white;
+  text-shadow: 0 5px 35px #22130299;
+}
+.dust-title small {
+  font-size: 2vw;
+  letter-spacing: 0.55em;
+  margin-top: 1rem;
+}
+.film-progress {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 9vh 5vw max(4vh, var(--sab));
+  background: linear-gradient(transparent, #050608ea);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: white;
+}
+.film-progress strong {
+  font-size: 26px;
+}
+.track {
+  height: 3px;
+  background: #ffffff42;
+  margin-top: 9px;
+}
+.track i {
+  display: block;
+  height: 100%;
+  background: #ffca69;
+  box-shadow: 0 0 12px #ffc04f99;
+}
+.film-progress p {
+  margin-top: 10px;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  opacity: 0.78;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .winter-panel,
+  .dust-film,
+  .winter-film,
+  .mode-list[open] {
+    animation: fadeIn 0.32s ease-out both;
+  }
+  .mode-toggle strong,
+  .picked-mark,
+  .mode-row,
+  .film-progress > div:first-child {
+    animation: fadeInUp 0.32s cubic-bezier(0.2, 0.78, 0.25, 1) backwards;
+  }
+  .mode-row:nth-child(3) {
+    animation-delay: 40ms;
+  }
+  .mode-row:nth-child(4) {
+    animation-delay: 80ms;
+  }
+  .mode-row:nth-child(5) {
+    animation-delay: 120ms;
+  }
+  .mode-row:nth-child(6) {
+    animation-delay: 160ms;
+  }
+  .winter header nav,
+  .dust-title small {
+    animation: fadeInDown 0.42s ease-out backwards;
+  }
+  .winter-options .group,
+  .winter-options .btn-primary {
+    animation: arrive 0.46s ease-out 0.09s backwards;
+  }
+  .winter-options .btn-primary {
+    animation-delay: 0.16s;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      translate: -20px 0;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+@media (max-aspect-ratio: 3/2) {
+  .winter-film {
+    width: 155vh;
+    max-width: none;
+    left: auto;
+    right: -9vh;
+  }
+  .winter-shade {
+    background: linear-gradient(90deg, #07090df5, #090c10b3 41%, transparent 80%);
+  }
+}
+@media (max-height: 620px) {
+  .winter {
+    --bar: calc(2.75rem + var(--sat));
+  }
+  .winter-panel {
+    width: min(51vw, 420px);
+    padding-block: 9px;
+  }
+  .winter-options .group {
+    aspect-ratio: 3;
+  }
+  .mode-toggle strong {
+    font-size: 32px;
+  }
+  .mode-toggle {
+    margin-bottom: 6px;
+  }
+  .mode-toggle small,
+  .eyeline,
+  .winter-options h3 {
+    margin: 0;
+  }
+  .winter-options .my-3 {
+    margin-block: 6px;
+  }
+  .winter-options .my-3 button {
+    padding: 2px;
+  }
+  .film-progress p {
+    display: none;
+  }
+  .mode-row {
+    padding: 5px;
+  }
+  .mode-list > div {
+    padding: 12px;
+  }
+}
+@media (max-width: 680px) {
+  .winter-panel {
+    width: 92vw;
+  }
+  .winter-shade {
+    background: #08090cb5;
+  }
+  .winter header {
+    display: flex;
+    overflow: auto;
+  }
+  .winter header nav {
+    margin: auto;
+  }
+  .winter header nav button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .mode-toggle strong {
+    font-size: 34px;
+  }
+  .winter-options .my-3 button {
+    font-size: 14px;
+  }
+  .winter-film {
+    right: -20vh;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  .loading-film {
+    object-fit: fill;
+    height: 60vw;
+    top: calc(50% - 30vw);
+  }
+  .film-progress p {
+    display: none;
+  }
+}
+/* Frame only the hotel, above the lettering on the original poster. */
+.winter-options .group img[src='/Winter-Lobby.webp'] {
+  max-width: none;
+  width: 850%;
+  height: auto;
+  left: -40%;
+  top: 0;
+  translate: 0 -44%;
+}
+.film-bleed {
+  display: none;
+}
+@media (max-aspect-ratio: 6/5) {
+  .film-bleed {
+    display: block;
+    position: absolute;
+    inset: -12%;
+    background-size: cover;
+    background-position: center;
+    filter: blur(42px) brightness(0.65);
+  }
+  .loading-film {
+    height: 88vw;
+    top: calc(50% - 44vw);
+    mask-image: linear-gradient(transparent, black 23%, black 77%, transparent);
+  }
+}
+@media (min-aspect-ratio: 19/10) {
+  .winter-film {
+    width: 178vh;
+    left: auto;
+    right: 0;
+  }
+}

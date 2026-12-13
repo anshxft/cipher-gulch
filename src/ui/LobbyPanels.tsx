@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useRef, type ReactNode } from 'react'
 import { useChain } from '../chain/chainStore'
 import { ChainStatus } from './ChainStatus'
 import { MissionList } from './Missions'
@@ -89,7 +89,8 @@ function MapPicker() {
               onClick={() => pickMap(id)}
               className={`group relative aspect-[16/10] short:aspect-[2/1] overflow-hidden rounded-[3px] border-2 text-left transition-colors ${on ? 'border-accent' : 'border-white/10 hover:border-white/50'}`}
             >
-              {id === "snow" ? <span className="absolute inset-0 bg-[url(/Winter-Lobby.webp)]" style={{backgroundSize:"660% auto",backgroundPosition:"4.55% 51.3%"}} /> : <img src={MAPS[id].image} alt="" className={`absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-110 ${on ? '' : 'brightness-[0.6] group-hover:brightness-90'}`} />}
+              <img src={id === 'snow' ? '/Winter-Lobby.webp' : '/Dust.webp'} alt="" className="absolute inset-0 size-full object-cover" />
+              {on && <b className="picked-mark" aria-hidden>✓</b>}
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-2 pb-1 pt-5 text-lg font-bold uppercase leading-tight tracking-wide text-white short:text-sm">{MAPS[id].name}</span>
 
             </button>
@@ -102,6 +103,7 @@ function MapPicker() {
 
 export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactNode }) {
   // mode, skill and count apply in place (game/boot.ts); only another map needs a load, done once on Start
+  const modeDialog = useRef<HTMLDialogElement>(null)
   const lobby = useLobby()
   const picked = usePickedMap()
   const worldReady = useWorldReady()
@@ -109,16 +111,28 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
   const live = useChain((s) => s.mode === 'online')
   return (
     <div className="winter-options">
-      <label className="block text-sm uppercase tracking-[.22em] text-[#ebd2a2]">Match setup
-        <span className="relative block">
-          <select aria-label="Mode" value={lobby.mode} onChange={e => setLobby({mode:e.target.value as ModeId})}
-            className="w-full cursor-pointer appearance-none bg-transparent font-bold uppercase leading-tight tracking-normal text-white">
-            {(Object.keys(MODES) as ModeId[]).map(id => <option key={id} className="bg-black text-base" value={id}>{MODES[id].label}</option>)}
-          </select>
-          <span className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-3xl text-accent">›</span>
-        </span>
-      </label>
-      <p className="mb-3 uppercase tracking-widest">{MODES[lobby.mode].blurb}</p>
+      <button className="mode-toggle" aria-haspopup="dialog" onClick={() => modeDialog.current?.showModal()}>
+        <span className="eyeline">Match mode</span>
+        <strong key={lobby.mode}>{MODES[lobby.mode].label}</strong>
+        <small>{MODES[lobby.mode].blurb}</small><i aria-hidden>⌄</i>
+      </button>
+      <dialog className="mode-list" aria-label="Choose mode" ref={modeDialog} onClick={e => {
+        if (e.target === e.currentTarget) modeDialog.current?.close()
+      }}>
+        <div>
+          <div className="flex items-center justify-between"><h2>Choose mode</h2><button aria-label="Close modes" onClick={()=>modeDialog.current?.close()}>✕</button></div>
+          {(Object.keys(MODES) as ModeId[]).map((id,index) => (
+            <button className="mode-row" key={id} aria-pressed={lobby.mode===id} onClick={()=>{
+              modeDialog.current?.close()
+              setLobby({mode:id})
+            }}>
+              <span>0{index+1}</span><strong>{MODES[id].label}<small>{MODES[id].blurb}</small></strong>
+              <span aria-hidden>{id===lobby.mode?'✓':'›'}</span>
+            </button>
+          ))}
+        </div>
+      </dialog>
+      <div className="eyeline">Location</div>
       <MapPicker />
       <div className="my-3 grid grid-cols-2 gap-3">
         <Segment label="Bots" options={BOT_COUNTS} value={lobby.bots as (typeof BOT_COUNTS)[number]} onPick={(v) => setLobby({ bots: v })} />
@@ -133,7 +147,7 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
             Edit controls
           </button>
         )}
-        <button className="my-2 block text-lg font-semibold uppercase tracking-widest hover:text-accent" onClick={() => setLobby({mode:'friends'})}>With friends</button>
+        <button className="friends-link" onClick={() => setLobby({mode:'friends'})}>+ &nbsp; With friends</button>
         <ChainStatus />
         <details><summary className="cursor-pointer uppercase tracking-wider text-white/80">Missions</summary><MissionList /></details>
         {hint}

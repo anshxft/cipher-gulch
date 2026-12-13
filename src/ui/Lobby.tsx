@@ -46,7 +46,7 @@ function TopBar({ tab, onTab, onSettings }: { tab: Tab | null; onTab: (t: Tab | 
   return (
     <header className="absolute inset-x-0 top-0 z-20 grid animate-[drop_0.4s_var(--ease-out)_backwards] h-[calc(3.5rem+var(--sat))] grid-cols-[1fr_auto_1fr] border-b pl-[var(--sal)] pr-[var(--sar)] pt-[var(--sat)] short:h-[calc(2.75rem+var(--sat))] border-white/10 bg-gradient-to-b from-black/80 to-black/45 backdrop-blur-md">
       <div className="flex items-stretch">
-        <IconButton label="Home" onClick={() => onTab(null)}>
+        <IconButton label="Home" onClick={() => onTab(tab ? null : "play")}>
           <HomeIcon />
         </IconButton>
         <IconButton label="Settings" onClick={onSettings}>
@@ -66,7 +66,7 @@ function TopBar({ tab, onTab, onSettings }: { tab: Tab | null; onTab: (t: Tab | 
               key={id}
               type="button"
               aria-pressed={tab === id}
-              onClick={() => onTab(tab === id ? null : id)}
+              onClick={() => onTab(id)}
               className={`border-b-[3px] px-1.5 text-sm font-bold uppercase tracking-[0.04em] transition-colors sm:px-6 sm:text-lg sm:tracking-[0.18em] ${tab === id ? 'border-accent bg-white/[0.06] text-white' : 'border-transparent text-ink/60 hover:bg-white/5 hover:text-white'}`}
             >
               {label}
@@ -117,14 +117,20 @@ export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSe
     }
   }, [])
   if (friends) return <FriendsScreen onStart={onStart} onSettings={onSettings} hint={hint} />
-  if (tab === 'play') return (
+  if (tab) return (
     <div {...uiSound} className="winter absolute inset-0 overflow-hidden bg-[#101114] font-ui text-ink">
-      {picked === 'snow' ? <WinterFilm scene="Lobby" /> : <img src="/maps/sand.jpg" alt="" className="absolute inset-0 size-full object-cover" />}
+      <WinterFilm key={picked} scene="Lobby" sand={picked === "sand"} />
       <div className="winter-shade absolute inset-0" />
       <TopBar tab={tab} onTab={showTab} onSettings={onSettings} />
-      <section className="winter-panel">
+      <section key={tab} className="winter-panel">
+        {tab === "play" ? <>
         <PlayPanel onStart={onStart} hint={hint} />
         <button className="mt-2 text-sm uppercase tracking-widest text-white/80 hover:text-accent" onClick={() => showTab(null)}>Profile &amp; Vault</button>
+        </> : <div className="field-menu">
+          <button className="back-play" onClick={() => showTab('play')}>‹ Back to play</button>
+          <h2>{TITLES[tab]}</h2>
+          {tab === 'controls' ? <ControlsPanel /> : tab === 'zama' ? <ZamaPanel /> : <LoadoutPanel />}
+        </div>}
       </section>
     </div>
   )
@@ -139,15 +145,6 @@ export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSe
         </div>
         <aside className="flex min-h-0 flex-col gap-2.5 max-md:absolute max-md:inset-x-2 max-md:bottom-[max(0.5rem,var(--sab))] max-md:max-h-[82%] md:col-start-3 md:row-start-1 short:static short:col-start-2 short:row-start-1 short:max-h-none short:gap-1.5">
           <VaultCard open={vaultOpen} onOpen={setVaultOpen} />
-          {/* no room for both: the open vault takes the column until it is closed */}
-          {tab && (
-            <section key={tab} className="glass min-h-0 animate-[lobby-drift_0.25s_ease-out_both] overflow-y-auto p-3 short:p-2 [[data-vault=open]~&]:hidden">
-              <h2 className="mb-3 text-2xl font-bold uppercase tracking-wide short:hidden">{TITLES[tab]}</h2>
-              {tab === 'loadout' && <LoadoutPanel />}
-              {tab === 'zama' && <ZamaPanel />}
-              {tab === 'controls' && <ControlsPanel />}
-            </section>
-          )}
         </aside>
       </div>
       <div className={`absolute bottom-2 left-1/2 -translate-x-1/2 ${tab || vaultOpen ? 'max-lg:hidden' : ''}`}>
