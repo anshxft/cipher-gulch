@@ -7,6 +7,8 @@ import { buildBuilding, FLOOR_H, type Solid } from './building'
 import { DISTRICT_BUILDINGS, DISTRICT_NAMED, PROCEDURAL_SHOPS } from './town'
 import { SNOW } from './theme'
 
+if (SNOW && typeof window !== 'undefined') useGLTF.preload('/models/heritage.glb')
+
 const paint = {
   Bank: '#8a5a44', Barber: '#679688', Exchange: '#5c7586',
   Post: '#a45744', Barn: '#a45744', Cabin: '#976843',

@@ -87,18 +87,28 @@ function applyBoxUv(mat: THREE.MeshStandardMaterial, tile: number) {
   mat.customProgramCacheKey = () => `boxuv-${tile}`
 }
 
+function surfaceFiles(surface: Surface) {
+  const base = `/textures/${FILES[surface]}`
+  return LOW_QUALITY ? [`${base}_diff.ktx2`] : [`${base}_diff.jpg`, `${base}_nor.jpg`, `${base}_arm.jpg`]
+}
+
+// Use the same ordered cache keys as useLoader. Start before Rapier resolves,
+// instead of suspending once for every successive material hook in TownDetail.
+export function preloadSurfaces(gl: THREE.WebGLRenderer) {
+  const surfaces: Surface[] = ['sand', 'planks', 'metal', 'brick', 'plaster', 'rock', 'lumber', 'iron', 'floor']
+  if (SNOW) surfaces.unshift('snow', 'slush', 'facade')
+  for (const surface of surfaces) {
+    useLoader.preload(SurfaceLoader, surfaceFiles(surface), loader => { if (LOW_QUALITY) loader.setup(gl) })
+  }
+}
+
 /**
  * Textured surface. With `boxUv` (default) the texture is projected from world position, so any box keeps a constant
  * texel density; without it the geometry's own UVs are used, in tiles (a roof's corrugations must run down its slope).
  */
 export function useSurfaceMaterial(surface: Surface, tint = '#ffffff', roughness = 0.95, boxUv = true): THREE.MeshStandardMaterial {
-  const base = `/textures/${FILES[surface]}`
-  // ARM = Poly Haven packed map: R ambient occlusion, G roughness (B metal, unused)
   const gl = useThree(state => state.gl)
-  const native = LOW_QUALITY
-  const [diff, nor, arm] = useLoader(SurfaceLoader, LOW_QUALITY
-    ? [`${base}_diff.${native ? 'ktx2' : 'jpg'}`]
-    : [`${base}_diff.jpg`, `${base}_nor.jpg`, `${base}_arm.jpg`], loader => { if (native) loader.setup(gl) })
+  const [diff, nor, arm] = useLoader(SurfaceLoader, surfaceFiles(surface), loader => { if (LOW_QUALITY) loader.setup(gl) })
   return useMemo(() => {
     for (const t of [diff, nor, arm]) {
       if (!t) continue

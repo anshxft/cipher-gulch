@@ -1,3 +1,4 @@
+import { SNOW } from './theme'
 import { useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
@@ -121,4 +122,4 @@ export function Modern() {
   )
 }
 
-TREE_MODELS.forEach((u) => useGLTF.preload(u))
+if (SNOW) TREE_MODELS.forEach((u) => useGLTF.preload(u))

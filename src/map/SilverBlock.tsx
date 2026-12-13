@@ -9,6 +9,11 @@ import { renderBudget } from '../scene/renderBudget'
 const path = '/models/silver/'
 const urls = silverPlots.map(({ model }) => path + model + '.glb')
 
+if (urls.length) {
+  useGLTF.preload(urls)
+  useTexture.preload(path + 'surfaces.webp')
+}
+
 /** Static shells, distance-limited trim and storey-based furnishings.
  * Change parent visibility so DrawDistance can still control the child mesh. */
 export function SilverBlock() {

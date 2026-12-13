@@ -9,7 +9,7 @@ export function WinterFilm({ scene, sand = false }: { scene: 'Lobby' | 'Loading'
     const video = ref.current!
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const sync = () => {
-      if (document.hidden || reduced.matches) video.pause()
+      if (!visible || document.hidden || reduced.matches) video.pause()
       else {
         if (video.getAttribute('src') !== video.dataset.film) video.src = video.dataset.film!
         if (visible) void video.play().catch(() => {})

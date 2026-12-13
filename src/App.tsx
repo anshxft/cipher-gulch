@@ -36,6 +36,7 @@ import { SpatialAudio } from './audio/SpatialAudio'
 import { Radar } from './ui/Radar'
 import { ParticleLayer } from './weapons/ParticleLayer'
 import { Weapon } from './weapons/Weapon'
+import { preloadSurfaces } from './map/materials'
 import { Loader } from './ui/Loader'
 import { Countdown } from './ui/Countdown'
 import { DeployScreen } from './ui/DeployScreen'
@@ -174,7 +175,7 @@ export default function App() {
     )}
     <div ref={host} className={`absolute inset-0 ${idle ? 'invisible' : ''}`}>
     {/* offsetSize: measure the layout box, never a CSS-transformed one, or the gun sights sit off the crosshair */}
-    <Canvas resize={{ offsetSize: true }} shadows="percentage" dpr={QUALITY[level].dpr} frameloop={idle ? 'never' : mounted ? 'always' : 'demand'} camera={{ fov: 75, near: 0.05, far: 500 }} gl={{ toneMapping: THREE.CustomToneMapping, antialias: QUALITY_LEVEL !== 'low' }}>
+    <Canvas onCreated={({ gl }) => preloadSurfaces(gl)} resize={{ offsetSize: true }} shadows="percentage" dpr={QUALITY[level].dpr} frameloop={idle ? 'never' : mounted ? 'always' : 'demand'} camera={{ fov: 75, near: 0.05, far: 500 }} gl={{ toneMapping: THREE.CustomToneMapping, antialias: QUALITY_LEVEL !== 'low' }}>
       {/* auto only: a setting the player picked stays as picked */}
       {BENCH && <Bench setFx={setFx} />}
       {!BENCH && choice === 'auto' && lower && (
@@ -208,7 +209,7 @@ export default function App() {
           <Pickups player={player} />
           <GroundGuns />
         </group>
-        <WorldWarmup onMounted={setMounted} />
+        <WorldWarmup low={QUALITY_LEVEL === 'low'} onMounted={setMounted} />
       </Suspense>
     </Canvas>
     </div>

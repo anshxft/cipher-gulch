@@ -1,3 +1,4 @@
+import { SNOW as winterMap } from './theme'
 import { MINIMUM_QUALITY } from './materials'
 import { useMemo } from 'react'
 import * as THREE from 'three'
@@ -18,6 +19,7 @@ import { CRATE_SPOTS } from '../game/crateSpots'
  */
 
 const noRay = () => {}
+if (winterMap) useTexture.preload(FIR_TEXTURES)
 const SNOW = new THREE.Color('#eef4fa')
 /** Ring of forest outside the play area: from this many metres past the edge to this many (the storm wall hides what is further). */
 const FOREST_FROM = 9
