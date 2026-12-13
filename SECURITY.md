@@ -31,7 +31,7 @@ still has to be trusted.
   and market that point at it.
 - The server keeps its limits in memory, so they reset when it restarts.
 - Friend matches are recorded on-chain like solo ones. The relay cannot check a hit, so friends who agree to die for
-  each other earn coins and leaderboard kills, within the same caps. Everyone in a room holds that match's token.
+  each other earn coins and leaderboard kills, within the same caps. Everyone who was in the room at the start holds that match's token.
 
 ## Reporting a problem
 

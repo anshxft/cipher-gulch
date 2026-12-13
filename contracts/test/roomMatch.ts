@@ -167,14 +167,24 @@ describe("room match hand-out", function () {
     return { rooms, host, guest, code, chain };
   };
 
-  it("passes the host's match to the others and to whoever joins later", function () {
+  it("passes the host's match to the players, and keeps its token from whoever joins later", function () {
     const { rooms, host, guest, code, chain } = setup();
     rooms.handle(host, { t: "begin" });
     rooms.handle(host, { ...chain, extra: "dropped" });
     expect(guest.of("chain")).to.deep.eq([chain]);
     const late = client();
     rooms.handle(late, { t: "join", room: code, name: "Cy" });
-    expect(late.got[0].chain).to.deep.eq({ matchId: "12", token: chain.token, roster: chain.roster });
+    expect(late.got[0].chain).to.deep.eq({ matchId: "12", token: "", roster: chain.roster });
+  });
+
+  it("keeps the token from someone who joined before the announcement but is not playing", function () {
+    const { rooms, host, guest, code, chain } = setup();
+    rooms.handle(host, { t: "begin" });
+    const late = client();
+    rooms.handle(late, { t: "join", room: code, name: "Cy" });
+    rooms.handle(host, chain);
+    expect(guest.of("chain")).to.deep.eq([chain]);
+    expect(late.of("chain")).to.deep.eq([{ ...chain, token: "" }]);
   });
 
   it("takes it only from the host, once, during a round, and well formed", function () {

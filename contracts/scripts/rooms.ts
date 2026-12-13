@@ -44,6 +44,8 @@ type Room = {
 type Seat = { room: Room; id: string };
 /** an empty matchId means this round is practice */
 type ChainMatch = { matchId: string; token: string; roster: string[] };
+/** what someone outside the roster gets: enough to know they are not in it, nothing that acts on the match */
+const withoutToken = (match: ChainMatch): ChainMatch => ({ ...match, token: "" });
 
 /** The host's announcement, rebuilt field by field; null when anything about it is off. */
 function chainMatch(msg: Record<string, unknown>): ChainMatch | null {
@@ -155,7 +157,7 @@ export function createRooms({ now = Date.now, rand = Math.random }: { now?: () =
     room.peers.set(id, { client, name });
     const seat = { room, id };
     seats.set(client, seat);
-    client.send({ t: "joined", room: room.code, map: room.map, you: id, host: room.host, key: opener ? room.key : "", peers, elapsed: since, deaths: room.deaths, ...(room.chain ? { chain: room.chain } : {}) });
+    client.send({ t: "joined", room: room.code, map: room.map, you: id, host: room.host, key: opener ? room.key : "", peers, elapsed: since, deaths: room.deaths, ...(room.chain ? { chain: withoutToken(room.chain) } : {}) });
     others(seat, { t: "peer", id, name });
     if (returning) others(seat, { t: "host", id });
   };
@@ -182,7 +184,9 @@ export function createRooms({ now = Date.now, rand = Math.random }: { now?: () =
       if (!match) return;
       // "practice" is only for those here now: it must not stop a returning host from announcing a real match
       if (match.matchId) seat.room.chain = match;
-      others(seat, { t: "chain", ...match });
+      for (const [id, p] of seat.room.peers) {
+        if (id !== from) p.client.send({ t: "chain", ...(match.roster.includes(id) ? match : withoutToken(match)) });
+      }
     } else if (msg.t === "sync") {
       const since = elapsed(seat.room);
       if (since !== null) client.send({ t: "clock", elapsed: since });
