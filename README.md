@@ -8,6 +8,8 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Live demo:** https://dust-deathmatch.vercel.app
 
+![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
+
 **Would it break if the state were public?** Yes. A loot crate here is a mystery box with published odds and a private result: on a transparent chain anyone would read what you drew. Each round's bounty target stays sealed until your kill counts are signed, so you cannot farm the marked player.
 
 ## For judges: five things to try
@@ -21,6 +23,30 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 | Vault, **Black market**, send a sealed offer | An encrypted offer meets an encrypted price; only sold or not sold goes public. |
 
 With a friend: choose **With Friends**, share the room code and start. You both play one on-chain match, and neither can see who the marked player is. Use two devices, or a normal and a private window: two tabs of one browser share the same guest key.
+
+## See it in play
+
+### A sealed crate, start to finish
+
+![Opening a sealed crate: drawn on-chain, decrypted only for the player, then the loot drops](docs/media/sealed-crate.webp)
+
+Press F at a glowing chest. The contract draws the loot as a ciphertext, your browser alone decrypts it, and only then does it drop.
+
+![A Rare crate revealed, with the Zama FHE log showing the draw and the decryption times](docs/media/loot-revealed.jpg)
+
+The log on the right shows the real steps: the draw with `FHE.randEuint8`, then the decryption for you only.
+
+### Take the high ground
+
+![Climbing the windmill and sniping from the top](docs/media/windmill-sniper.webp)
+
+### Two towns
+
+| Silver Creek | Dust Gulch |
+|---|---|
+| ![Silver Creek seen from a balcony](docs/media/silver-creek.jpg) | ![A sniper scope on the Dust Gulch main street](docs/media/dust-gulch-scope.jpg) |
+| **Zama's telegraph poster** | **The result screen** |
+| ![A period Zama Private Telegraph poster on a Silver Creek wall](docs/media/zama-poster.jpg) | ![Victory screen with the match reward being sealed on-chain and the fairness proof links](docs/media/victory-proof.jpg) |
 
 ## Why FHE matters
 
