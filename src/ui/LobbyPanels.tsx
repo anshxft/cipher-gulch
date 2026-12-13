@@ -10,7 +10,7 @@ import { useWorldReady } from '../game/worldReady'
 import { isIosBrowserTab, isTouchDevice } from '../input/touch'
 import { setEditingLayout } from '../input/touchLayout'
 import { GUNS, type GunId } from '../weapons/loadout'
-import { ChevronIcon, LockIcon, UnlockIcon } from './icons'
+import { ChevronIcon } from './icons'
 import { loadPickedMap, MAP, MAPS, pickMap, usePickedMap, type MapId } from '../map/theme'
 
 const CONTROLS: Array<[string, string]> = [
@@ -101,6 +101,8 @@ function MapPicker() {
   )
 }
 
+const soloModes: ModeId[] = (Object.keys(MODES) as ModeId[]).filter(id => id !== 'friends')
+
 export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactNode }) {
   // mode, skill and count apply in place (game/boot.ts); only another map needs a load, done once on Start
   const modeDialog = useRef<HTMLDialogElement>(null)
@@ -109,14 +111,35 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
   const worldReady = useWorldReady()
   // a match started before the server answers is never recorded, so the button says so
   const live = useChain((s) => s.mode === 'online')
+  const step = (direction: number) => {
+    const index = (soloModes.indexOf(lobby.mode) + direction + soloModes.length) % soloModes.length
+    setLobby({ mode: soloModes[index] })
+  }
   return (
     <div className="winter-options">
-      <button className="mode-toggle" aria-haspopup="dialog" onClick={() => modeDialog.current?.showModal()}>
-        <span className="eyeline">Match mode</span>
-        <strong key={lobby.mode}>{MODES[lobby.mode].label}</strong>
-        <small>{MODES[lobby.mode].blurb}</small><i aria-hidden>⌄</i>
-      </button>
-      <dialog className="mode-list" aria-label="Choose mode" ref={modeDialog} onClick={e => {
+      <div className="mode-picker">
+        <button type="button" className="mode-toggle" aria-haspopup="dialog" onClick={() => {
+            const dialog = modeDialog.current
+            dialog?.showModal()
+            dialog?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()
+          }}>
+          <span className="mode-caption">Match mode <em>Change <ChevronIcon open={false} size={15} /></em></span>
+          <strong key={lobby.mode} aria-live="polite">{MODES[lobby.mode].label}</strong>
+          <small>{MODES[lobby.mode].blurb}</small>
+        </button>
+        <div className="mode-arrows">
+          {[-1,1].map(dir => <button type="button" key={dir} aria-label={dir < 0 ? 'Previous mode' : 'Next mode'} onClick={() => step(dir)}>
+            <ChevronIcon open={false} size={20} className={dir < 0 ? 'rotate-90' : '-rotate-90'} />
+          </button>)}
+        </div>
+      </div>
+      <dialog className="mode-list" aria-label="Choose mode" ref={modeDialog} onKeyDown={e => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+        e.preventDefault()
+        const rows = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('.mode-row'))
+        const index = rows.findIndex(row => row === document.activeElement)
+        rows[(index + (e.key === 'ArrowUp' ? -1 : 1) + rows.length) % rows.length]?.focus()
+      }} onClick={e => {
         if (e.target === e.currentTarget) modeDialog.current?.close()
       }}>
         <div>
@@ -248,23 +271,19 @@ function Fold({ title, children, open = false }: { title: string; children: Reac
 }
 
 const FLOW = [
-  { title: 'Locked', body: 'Numbers are drawn or sent already encrypted' },
-  { title: 'Used locked', body: 'Contracts add and compare them without opening' },
-  { title: 'Yours', body: 'Only the allowed key can open the result' },
+  { icon: 'Seal', title: 'Encrypt', body: 'Game data is encrypted.' },
+  { icon: 'Compute', title: 'Compute', body: 'Contracts work on encrypted values.' },
+  { icon: 'Key', title: 'Reveal', body: 'An authorized key reveals the result.' },
 ]
 
-/** The whole idea in one picture: three stops, filled in order when the panel opens. */
 function ZamaFlow() {
   return (
-    <ol className="mb-3 grid grid-cols-3 text-center">
-      {FLOW.map((s, i) => (
-        <li key={s.title} className="relative animate-[rise_0.4s_var(--ease-out)_backwards] px-1" style={{ animationDelay: `${i * 220}ms` }}>
-          {i > 0 && (
-            <span aria-hidden className="absolute right-[calc(50%+1.25rem)] top-[1.1rem] h-0.5 w-[calc(100%-2.5rem)] origin-left animate-[fill_0.3s_ease-out_backwards] bg-fhe" style={{ animationDelay: `${i * 220}ms` }} />
-          )}
-          <span className="mx-auto grid h-9 w-9 place-items-center rounded-full border border-fhe/60 bg-fhe/10 text-fhe">{i === 2 ? <UnlockIcon size={18} /> : <LockIcon size={18} />}</span>
-          <span className="mt-1 block text-sm font-bold uppercase leading-tight tracking-wide text-ink">{s.title}</span>
-          <span className="block text-xs leading-snug text-white/60">{s.body}</span>
+    <ol className="privacy-flow">
+      {FLOW.map(s => (
+        <li key={s.icon}>
+          <img src={`/${s.icon}.webp`} alt="" width={86} height={86} />
+          <strong>{s.title}</strong>
+          <span>{s.body}</span>
         </li>
       ))}
     </ol>
@@ -273,16 +292,12 @@ function ZamaFlow() {
 
 export function ZamaPanel() {
   return (
-    <div className="text-base">
-      <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-fhe">Built with Zama FHEVM</p>
+    <div className="privacy-panel">
+      <p className="eyeline">Powered by Zama FHEVM</p>
       <ZamaFlow />
-      <p className="text-lg font-bold text-ink">Why is everything locked?</p>
-      <ul className="mt-1 space-y-1 text-ink/80">
-        <li>Without encryption, every player could see what is inside a crate before opening it.</li>
-        <li>Without encryption, everyone would know who the bounty is and hunt them at once.</li>
-        <li>Without encryption, anyone could read how many coins you have.</li>
-      </ul>
-      <div className="mt-2">
+      <h3>What stays private?</h3>
+      <p>Other players can’t see your coin balance, peek inside unopened crates or identify the bounty target during a match.</p>
+      <div className="privacy-topics">
         <Fold title="Crates">Drawn with Zama's on-chain randomness. Only you can open the result during the match, and anyone can verify it afterwards.</Fold>
         <Fold title="Bounty">One player is marked each round, revealed after the match. Each kill you made on the mark pays 10 to 25 sealed GULCH.</Fold>
         <Fold title="Coins">Only your own key can decrypt your balance. The leaderboard shows kills, never coins.</Fold>
