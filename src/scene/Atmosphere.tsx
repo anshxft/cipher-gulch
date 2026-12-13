@@ -1,3 +1,4 @@
+import { StaticShadows } from './StaticShadows'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, N8AO, SMAA, ToneMapping } from '@react-three/postprocessing'
@@ -16,7 +17,7 @@ import { renderBudget } from './renderBudget'
 patchFogChunks()
 
 const WIND = new THREE.Vector3(3.2, -0.9, 1.1) // m/s, blowing east-south-east
-const HAZE = '#b9cede'
+const HAZE = '#aec5da'
 /** Well inside the camera's 500 m far plane from any viewpoint, since the dome follows the camera. */
 const SKY_RADIUS = 400
 
@@ -138,13 +139,15 @@ void main() {
   // kept well under white, or the tone mapping flattens the cloud shapes away
   vec3 sky = mix(vec3(0.19, 0.27, 0.43), vec3(0.78, 0.82, 0.88), cloud);
   vec3 col = mix(hazeColor(d, haze), sky, smoothstep(0.01, 0.2, h));
+  // Drift the veil across the sun before compositing the opaque ridgeline.
+  float sun = max(dot(d, sunDir), 0.0);
+  float veil = mix(1.0, 0.32, cloud);
+  col += sunColor * (0.12 * pow(sun, 9.0) + veil *
+    (0.52 * pow(sun, 96.0) + 1.35 * smoothstep(0.99955, 0.99998, sun)));
   if (d.y > ${FAR_LOW.toFixed(3)} && d.y < ${(FAR_LOW + FAR_SPAN).toFixed(3)}) {
     vec4 land = texture2D(far, vec2(atan(d.z, d.x) / 6.2831853 + 0.5, (d.y - ${FAR_LOW.toFixed(3)}) / ${FAR_SPAN.toFixed(3)}));
     col = col * (1.0 - land.a) + land.rgb;
   }
-  // the sun is only a soft bright patch behind the cloud
-  float sun = max(dot(d, sunDir), 0.0);
-  col += sunColor * (pow(sun, 6.0) * 0.08 + pow(sun, 60.0) * 0.18);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -196,7 +199,6 @@ function SkyDome() {
   )
 }
 
-/** The town never moves, so the sun's shadow map is rendered once: until the world has loaded, plus 90 frames. */
 /** What the scene is lit and reflected by: steel-blue overhead, pale haze at the horizon, and a bright blue-white
  * floor (the snow bouncing the sky back up), so shadows stay blue and never go black. */
 function SkyLight() {
@@ -212,30 +214,14 @@ function SkyLight() {
   )
 }
 
-const SHADOW_FRAMES = 3
-
-function StaticShadows() {
-  const gl = useThree((s) => s.gl)
-  const scene = useThree((s) => s.scene)
-  const frames = useRef(0)
-  useFrame(() => {
-    if (frames.current > SHADOW_FRAMES) return
-    // counted once the town has mounted; this all happens behind the loading screen (WorldWarmup)
-    if (scene.getObjectByName('world')) frames.current += 1
-    gl.shadowMap.autoUpdate = false
-    gl.shadowMap.needsUpdate = true
-  })
-  return null
-}
-
 function Lights({ shadowMap }: { shadowMap: number }) {
   const sunPos = SUN_DIR.clone().multiplyScalar(170)
   return (
     <>
       {/* cold blue fill against a pale sun: shadows read blue-grey, and sunlit snow keeps its detail */}
-      <hemisphereLight args={['#aecbf0', '#adc2da', 0.76]} />
+      <hemisphereLight args={['#a9c8f3', '#adc2da', 0.82]} />
       <ambientLight intensity={0.085} color="#d3e2ff" />
-      <directionalLight position={sunPos} intensity={4.15} color="#ffe9cc" castShadow shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.0004} shadow-normalBias={0.022} shadow-radius={1.6}>
+      <directionalLight position={sunPos} intensity={4.35} color="#ffe5c4" castShadow shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.00022} shadow-normalBias={0.035} shadow-radius={shadowMap < 2048 ? 0.9 : 1.35}>
         <orthographicCamera attach="shadow-camera" args={[-125, 125, 125, -125, 1, 360]} />
       </directionalLight>
     </>
@@ -380,12 +366,14 @@ function Dust({ layer }: { layer: Layer }) {
     // a gust pushes the snow sideways in streaks and lifts it a little; the weather config sets how much falls
     const gust = gustLevel(t)
     const push = weather.wind * layer.speed * (1 + 2.6 * gust)
-    pts.geometry.setDrawRange(0, Math.round(count * Math.min(1, weather.snowfall)))
+    const active = Math.round(count * Math.min(1, weather.snowfall))
+    pts.geometry.setDrawRange(0, active)
+    if (!active) return
     const attr = pts.geometry.getAttribute('position') as THREE.BufferAttribute
     const arr = attr.array as Float32Array
     const cx = camera.position.x
     const cz = camera.position.z
-    for (let i = 0; i < count; i += 1) {
+    for (let i = 0; i < active; i += 1) {
       const k = speeds[i]
       const sway = Math.sin(t * 0.7 + i * 0.13)
       arr[i * 3] = wrapAround(arr[i * 3] + (WIND.x * k * push + sway * 0.4) * dt, cx, half)

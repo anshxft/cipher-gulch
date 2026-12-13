@@ -14,7 +14,7 @@ import { BUDGET, renderBudget } from '../scene/renderBudget'
  * Level of detail: heavy decor chunks farther than LOD_M swap to a simplified copy of their mesh. Only meshes that
  * ignore raycasts are swapped, so nothing a bullet or a bot's line of sight can hit ever changes shape.
  */
-const START_FRAME = 20 // frames after the town mounts: the shadow map is baked in the first 10 (Atmosphere's StaticShadows)
+const START_FRAME = 4 // after the two shadow frames, before the full GPU warm-up
 const EVERY = 4 // frames between checks: walking 100 m takes seconds, so this is plenty
 const ALWAYS = new Set(['ground'])
 const HUGE_M = 80 // bounding radius above which a mesh is drawn regardless (sky-wide or town-wide things)
@@ -112,10 +112,15 @@ export function DrawDistance() {
     const max = renderBudget.drawDistance
     const p = camera.position
     for (const it of s.items) {
-      const d = it.centre.distanceTo(p) - it.radius
+      const distanceSq = it.centre.distanceToSquared(p)
       const reach = max < BUDGET.high.drawDistance ? it.reach : max // high quality draws everything
-      it.obj.visible = d < Math.min(max, reach, it.obj.userData.maxDist ?? max) // small clutter sets a shorter range
-      if (it.far) it.obj.geometry = d > LOD_M ? it.far : it.near
+      const limit = Math.min(max, reach, it.obj.userData.maxDist ?? max) + it.radius
+      it.obj.visible = distanceSq < limit * limit // small clutter sets a shorter range
+      if (it.far && it.obj.visible) {
+        const lod = LOD_M + it.radius
+        const geometry = distanceSq > lod * lod ? it.far : it.near
+        if (it.obj.geometry !== geometry) it.obj.geometry = geometry
+      }
     }
   })
   return null

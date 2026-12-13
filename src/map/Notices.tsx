@@ -1,3 +1,4 @@
+import { telegraphPrint } from './telegraphPrint'
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -25,24 +26,28 @@ export function Notices() {
     const sheets = prints.map(({ title, line, foot, at, yaw }, i) => {
       ink.save()
       ink.translate(256 * i, 0)
-      ink.fillStyle = ['#cfb17a', '#dfc79b', '#c9a77a', '#deb883', '#f1c331', '#ceb392'][i]
-      ink.fillRect(0, 0, 256, 384)
-      ink.strokeStyle = ink.fillStyle = '#432f21'
-      ink.lineWidth = 4
-      ink.strokeRect(11, 11, 234, 362)
-      ink.textAlign = 'center'
-      ink.font = 'bold 52px Georgia, serif'
-      ink.fillText(title, 128, 83, 205)
-      ink.fillRect(26, 102, 204, 3)
-      ink.font = 'bold 27px Georgia, serif'
-      ink.fillText(line, 128, 147, 206)
-      ink.font = '92px serif'
-      ink.fillText('★', 128, 255)
-      ink.fillRect(26, 285, 204, 3)
-      ink.font = 'bold 22px Georgia, serif'
-      ink.fillText(foot, 128, 336, 204)
-      ink.fillStyle = 'rgba(87,48,22,.1)'
-      for (let j = 0; j < 850; j++) ink.fillRect((j * 137) % 251, (j * 109) % 383, 1 + j % 5, 2)
+      if (title === 'ZAMA') {
+        telegraphPrint(ink)
+      } else {
+        ink.fillStyle = ['#cfb17a', '#dfc79b', '#c9a77a', '#deb883', '#f1c331', '#ceb392'][i]
+        ink.fillRect(0, 0, 256, 384)
+        ink.strokeStyle = ink.fillStyle = '#432f21'
+        ink.lineWidth = 4
+        ink.strokeRect(11, 11, 234, 362)
+        ink.textAlign = 'center'
+        ink.font = 'bold 52px Georgia, serif'
+        ink.fillText(title, 128, 83, 205)
+        ink.fillRect(26, 102, 204, 3)
+        ink.font = 'bold 27px Georgia, serif'
+        ink.fillText(line, 128, 147, 206)
+        ink.font = '92px serif'
+        ink.fillText('★', 128, 255)
+        ink.fillRect(26, 285, 204, 3)
+        ink.font = 'bold 22px Georgia, serif'
+        ink.fillText(foot, 128, 336, 204)
+        ink.fillStyle = 'rgba(87,48,22,.1)'
+        for (let j = 0; j < 850; j++) ink.fillRect((j * 137) % 251, (j * 109) % 383, 1 + j % 5, 2)
+      }
       ink.restore()
       const plane = new THREE.PlaneGeometry(.56, .84)
       const uv = plane.getAttribute('uv')
