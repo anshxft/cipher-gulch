@@ -86,7 +86,7 @@ export function RewardsVault() {
 
   const claim = () =>
     run('claim', async () => {
-      const w = wallet ?? (await connectWallet())
+      const w = wallet ?? (await connectWallet(false)) // only its address is used here, so any network will do
       setWallet(w)
       const tx = await claimToWallet(w.address)
       setCoins(null)

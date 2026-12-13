@@ -9,7 +9,7 @@ function fakeWallet(chain: string, kind: 'wallet' | 'guest' = 'wallet') {
     request: vi.fn(async ({ method }: { method: string }) => {
       if (method === 'wallet_switchEthereumChain') throw new Error('User rejected the request.')
       if (method === 'eth_chainId') return chain
-      return []
+      return method === 'eth_accounts' || method === 'eth_requestAccounts' ? ['0x1111111111111111111111111111111111111111'] : []
     }),
     on: (event: string, fn: (...args: unknown[]) => void) => void listeners.set(event, fn),
     removeListener: (event: string) => void listeners.delete(event),
@@ -25,6 +25,11 @@ describe('browser wallet', () => {
     fakeWallet('0x1')
     const failure = await connectWallet().catch((e: unknown) => e)
     expect(vaultError(failure)).toBe('Switch your wallet to the Sepolia test network, then try again.')
+  })
+
+  it('keeps a remembered wallet on another network, instead of quietly turning it into a guest', async () => {
+    fakeWallet('0x1')
+    await expect(connectWallet(false)).resolves.toMatchObject({ kind: 'wallet' })
   })
 
   it('tells the game when the player changes account in the wallet, until it stops listening', () => {
@@ -50,5 +55,8 @@ describe('browser wallet', () => {
     expect(vaultError({ message: 'Request of type wallet_requestPermissions already pending', code: -32002 })).toBe('Your wallet already has a request open. Open the wallet to answer it.')
     expect(vaultError(new Error('fetch failed'))).toBe('The chain server or Zama relayer did not answer. Try again in a moment.')
     expect(vaultError(new Error('user rejected action'))).toBe('The request was cancelled.')
+    // what ethers really sends when a permit is refused: the signed payload, chain id and all, is in the message
+    const refused = 'user rejected action (action="signTypedData", reason="rejected", info={ "payload": { "method": "eth_signTypedData_v4", "params": [ "{\\"domain\\":{\\"chainId\\":\\"11155111\\"}}" ] } }, code=ACTION_REJECTED)'
+    expect(vaultError(new Error(refused))).toBe('The request was cancelled.')
   })
 })

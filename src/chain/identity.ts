@@ -49,8 +49,11 @@ export function guestPlayer(): Player {
   return { kind: 'guest', address: wallet.address, signer: wallet }
 }
 
-/** Ask the wallet for an account and switch it to Sepolia (it refuses to sign typed data for another chain). */
-export async function connectWallet(): Promise<Player> {
+/**
+ * Ask the wallet for an account and switch it to Sepolia (it refuses to sign typed data for another chain). `strict`
+ * (the player pressed Connect) says so when it stays elsewhere; a remembered wallet is kept either way.
+ */
+export async function connectWallet(strict = true): Promise<Player> {
   const eth = injected()
   if (!eth) throw new Error('No browser wallet found. Install MetaMask, or keep playing as a guest.')
   await eth.request({ method: 'eth_requestAccounts' })
@@ -59,7 +62,7 @@ export async function connectWallet(): Promise<Player> {
   } catch {
     // the wallet may not know Sepolia yet or the user said no; the check below says so in words
   }
-  if (Number(await eth.request({ method: 'eth_chainId' })) !== SEPOLIA_CHAIN_ID) throw new Error('wrong chain: Sepolia needed')
+  if (strict && Number(await eth.request({ method: 'eth_chainId' })) !== SEPOLIA_CHAIN_ID) throw new Error('wrong chain: Sepolia needed')
   const signer = await new BrowserProvider(eth).getSigner()
   return { kind: 'wallet', address: await signer.getAddress(), signer }
 }
@@ -74,7 +77,7 @@ export async function getPlayer(): Promise<Player> {
       const eth = injected()
       const accounts = (await eth?.request({ method: 'eth_accounts' })) as string[] | undefined
       if (accounts?.length) {
-        current = await connectWallet()
+        current = await connectWallet(false)
         return current
       }
     } catch {
