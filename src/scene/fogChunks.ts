@@ -16,7 +16,7 @@ export const FOG_FALLOFF = 0.028
 /** Haze tint away from the sun (times the fog colour) and the warm glow toward it. */
 const AWAY_TINT = [0.96, 0.98, 1.02]
 const SUN_GLOW = SNOW ? [1.0, 0.93, 0.8] : [1.0, 0.96, 0.88]
-const SUN_GLOW_MIX = SNOW ? 0.55 : 0.35
+const SUN_GLOW_MIX = SNOW ? 0.37 : 0.35
 const SUN_POWER = 5
 
 /**
@@ -34,7 +34,7 @@ const v3 = (a: number[]) => `vec3(${a.map((x) => x.toFixed(3)).join(', ')})`
 
 /** The film grade, shared by the post chain (high) and the tone mapper (below high). */
 export const GRADE = SNOW
-  ? { saturation: -0.14, brightness: 0.005, contrast: 0.15 } // winter: drained browns, deeper shadows, snow short of white
+  ? { saturation: -0.095, brightness: -0.004, contrast: 0.135 } // winter: drained browns, deeper shadows, snow short of white
   : { saturation: 0.08, brightness: 0.04, contrast: 0.12 }
 
 let patched = false

@@ -1,3 +1,5 @@
+import { Notices } from './Notices'
+import { LanternLight } from './LanternLight'
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { WINDMILL_HUB, WINDMILL_YAW } from './windmill'
@@ -13,7 +15,7 @@ import { SNOW } from './theme'
 import { useGLTF } from '@react-three/drei'
 import { WAGON_SIZE } from './districts'
 import { ColorBatch } from './TownMap'
-import { useSurfaceMaterial } from './materials'
+import { LOW_QUALITY, useSurfaceMaterial } from './materials'
 import { buildRoof } from './roofGeometry'
 import { chunked, chunkedIfHeavy } from './chunks'
 import { Icicles } from './Icicles'
@@ -198,6 +200,9 @@ function KitSet({ pieces }: { pieces: KitPiece[] }) {
       })
     })
   }, [scene, trim, shutter, iron, brick, concrete, crateWood, troughWood, stone, roofWood, lumber, special, pieces])
+  useFrame(({ clock }) => {
+    if (SNOW) special.glow.emissiveIntensity = 2.1 + .13 * Math.sin(clock.elapsedTime * 8.7) + .08 * Math.cos(clock.elapsedTime * 14)
+  })
   return (
     <>
       {parts.map((m, i) => (
@@ -283,6 +288,13 @@ function signTexture(text: string): THREE.CanvasTexture {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(text, 256, 68, 470)
+    if (SNOW) {
+      // Fine horizontal pigment loss on the painted timber, baked once per board.
+      for (let i = 0; i < 180; i++) {
+        ctx.fillStyle = i % 3 ? 'rgba(34,21,12,.15)' : 'rgba(238,187,124,.09)'
+        ctx.fillRect((i * 137) % 512, (i * 51) % 128, 4 + i % 53, 1)
+      }
+    }
   }
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
@@ -508,6 +520,18 @@ function LampSet({ lamps }: { lamps: Vec3[] }) {
 function PaneSet({ panes }: { panes: Pane[] }) {
   const mesh = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({ color: '#2c3a40', roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.55, envMapIntensity: 1.4 })
+    if (SNOW) {
+      mat.roughness = 0.28
+      mat.metalness = 0.08
+      mat.onBeforeCompile = shader => {
+        shader.vertexShader = 'varying vec2 paneUv;\n' + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n paneUv = uv;')
+        shader.fragmentShader = 'varying vec2 paneUv;\n' + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+          vec2 edgeDist = abs(paneUv - 0.5) * 2.0;
+          float ice = smoothstep(0.68, 1.04, max(edgeDist.x, edgeDist.y) + 0.06 * sin(paneUv.x * 82.0 + sin(paneUv.y * 56.0)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60,0.72,0.84), ice * 0.72);
+          diffuseColor.a += ice * 0.28;`)
+      }
+    }
     const im = new THREE.InstancedMesh(UNIT, mat, panes.length)
     const m = new THREE.Matrix4()
     const q = new THREE.Quaternion()
@@ -613,6 +637,8 @@ export function TownDetail() {
       {SNOW && <FacadeSet pieces={facade} />}
       <PaneSet panes={panes} />
       <LampSet lamps={lamps} />
+      {SNOW && <Notices />}
+      {SNOW && !LOW_QUALITY && <LanternLight lamps={lamps} />}
       <GroundScatter />
       {WAGON_MODELS.map((url, k) => (
         <PropSet key={url} url={url} at={wagonsAt.filter((_, i) => i % WAGON_MODELS.length === k)} />

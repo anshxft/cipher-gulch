@@ -27,6 +27,7 @@ export function SettingsMenu({ onClose }: { onClose: () => void }) {
         <span>Quality (on reload)</span>
         <select value={s.quality} onChange={(e) => updateSettings({ quality: e.target.value as QualitySetting })} className="rounded-[3px] border border-white/15 bg-[#171a20] px-3 py-1 uppercase text-white">
           <option value="auto">auto</option>
+          <option value="ultra">ultra</option>
           <option value="high">high</option>
           <option value="medium">medium</option>
           <option value="low">low</option>

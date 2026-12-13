@@ -168,7 +168,7 @@ export default function App() {
       {!BENCH && SAVED_QUALITY !== 'low' && lower && (
         // keyed by level: each step gets a fresh measurement before it may step down again
         // high steps down below 55 fps or on stutter; medium only below 30 (low is a last resort)
-        <FrameRateGuard key={level} onSlow={() => setLevel(lower)} minFps={STEP_DOWN_BELOW[level]} hitches={level === 'high'} />
+        <FrameRateGuard key={level} onSlow={() => setLevel(lower)} minFps={STEP_DOWN_BELOW[level]} hitches={level === 'high' || level === 'ultra'} />
       )}
       {import.meta.env.DEV && <DevProbe />}
       <PerfProbe quality={level} />

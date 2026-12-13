@@ -1,3 +1,5 @@
+import { useFrame } from '@react-three/fiber'
+import { LOW_QUALITY } from './materials'
 import { useGLTF } from '@react-three/drei'
 import { useMemo } from 'react'
 import * as THREE from 'three'
@@ -41,6 +43,53 @@ if (SNOW) {
 
 export const historicPaint = (solid: Solid) => SNOW ? walls.get(key(solid)) : undefined
 
+// Local chimney tips match scripts/heritage.py. One transparent draw for all plumes.
+function ChimneyMist() {
+  const { points, ages } = useMemo(() => {
+    const points: number[] = [], ages: number[] = []
+    for (const [style, matrices] of transforms) {
+      matrices.forEach((m, index) => {
+        if (index % 3 !== 0) return
+        const tip = new THREE.Vector3(style === 'Cabin' || style === 'Barn' ? -3 : 3, 3, -2).applyMatrix4(m)
+        for (let i = 0; i < 9; i++) {
+          points.push(...tip.toArray())
+          ages.push(i / 9 + tip.x * .17)
+        }
+      })
+    }
+    return { points: new Float32Array(points), ages: new Float32Array(ages) }
+  }, [])
+  const uniforms = useMemo(() => ({ time: { value: 0 } }), [])
+  useFrame(({ clock }) => { uniforms.time.value = clock.elapsedTime })
+  return <points raycast={() => {}}>
+    <bufferGeometry>
+      <bufferAttribute attach="attributes-position" args={[points, 3]} />
+      <bufferAttribute attach="attributes-age" args={[ages, 1]} />
+    </bufferGeometry>
+    <shaderMaterial transparent depthWrite={false} uniforms={uniforms}
+      vertexShader={`
+        uniform float time;
+        attribute float age;
+        varying float opacity;
+        void main() {
+          float f = fract(age + time * 0.17);
+          vec3 p = position + vec3(f*f*3.5, f*3.8, f*(0.7 + 0.34*sin(time+age)));
+          vec4 mv = modelViewMatrix * vec4(p, 1.);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp((280. + f*970.) / max(1.,-mv.z), 1., 96.);
+          opacity = 0.135 * sin(f*3.14159) * (1.-smoothstep(38.,74.,-mv.z));
+        }`}
+      fragmentShader={`
+        varying float opacity;
+        void main() {
+          float r = length(gl_PointCoord-.5);
+          gl_FragColor = vec4(.33,.35,.37,opacity*(1.-smoothstep(.03,.5,r)));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`} />
+  </points>
+}
+
 export function Heritage() {
   const { nodes } = useGLTF('/models/heritage.glb')
   const batches = useMemo(() => {
@@ -53,5 +102,5 @@ export function Heritage() {
       return mesh
     })
   }, [nodes])
-  return <>{batches.map(mesh => <primitive key={mesh.uuid} object={mesh} />)}</>
+  return <>{!LOW_QUALITY && <ChimneyMist />}{batches.map(mesh => <primitive key={mesh.uuid} object={mesh} />)}</>
 }

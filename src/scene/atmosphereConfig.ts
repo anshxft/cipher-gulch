@@ -1,4 +1,4 @@
-export type Quality = 'high' | 'medium' | 'low'
+export type Quality = 'ultra' | 'high' | 'medium' | 'low'
 
 /** GPUs built into the CPU (laptops, office PCs): they run this game's high setting at ~20 fps. */
 const INTEGRATED_GPU = /Intel|UHD|Iris|Radeon\(TM\) Graphics|Radeon Graphics|Vega \d|Microsoft Basic|SwiftShader|llvmpipe|Mali|Adreno|PowerVR/i
@@ -44,7 +44,7 @@ export function wrapAround(v: number, center: number, half: number): number {
 export function detectQuality(): Quality {
   if (typeof window === 'undefined') return 'high'
   const param = new URLSearchParams(window.location.search).get('quality')
-  const override = param === 'high' || param === 'medium' || param === 'low' ? param : null
+  const override = param === 'ultra' || param === 'high' || param === 'medium' || param === 'low' ? param : null
   const isMobile =
     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.matchMedia('(pointer: coarse)').matches
   return pickQuality({ isMobile, cores: navigator.hardwareConcurrency ?? 8, gpu: gpuName(), override })
@@ -58,16 +58,17 @@ export function detectQuality(): Quality {
 export const QUALITY = {
   // dpr is a fixed render scale: a [min, max] range would just clamp the screen's own ratio, which is 1 on most PCs,
   // so medium and low would never render fewer pixels
+  ultra: { dust: 1850, tumbleweeds: 8, shadowMap: 4096, postFx: true, dpr: 1.15 },
   high: { dust: 1400, tumbleweeds: 8, shadowMap: 2048, postFx: true, dpr: 1 },
   medium: { dust: 900, tumbleweeds: 5, shadowMap: 2048, postFx: false, dpr: 0.85 },
   low: { dust: 400, tumbleweeds: 3, shadowMap: 2048, postFx: false, dpr: 0.75 },
 } as const
 
 /** Where auto quality steps down to when the frame rate sags (one step at a time), or null at the bottom. */
-export const STEP_DOWN: Record<Quality, Quality | null> = { high: 'medium', medium: 'low', low: null }
+export const STEP_DOWN: Record<Quality, Quality | null> = { ultra: 'high', high: 'medium', medium: 'low', low: null }
 
 /** Step down from this level when it holds less than this (fps): low is a last resort, only for a really slow PC. */
-export const STEP_DOWN_BELOW: Record<Quality, number> = { high: 55, medium: 30, low: 0 }
+export const STEP_DOWN_BELOW: Record<Quality, number> = { ultra: 55, high: 55, medium: 30, low: 0 }
 
 /** Fog density for a camera `edgeDist` metres inside the map edge: base far away, much thicker in the storm's reach. */
 export function stormFogDensity(edgeDist: number, base = 0.0075, extra = 0.045, reach = 30): number {

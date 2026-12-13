@@ -7,9 +7,10 @@ const memStore = () => {
 }
 
 describe('settings', () => {
+  it('accepts the opt-in ultra preset', () => expect(sanitize({ quality: 'ultra' }).quality).toBe('ultra'))
   it('falls back to defaults for garbage', () => {
     expect(sanitize(null)).toEqual(DEFAULT_SETTINGS)
-    expect(sanitize({ master: 'loud', quality: 'ultra', crosshairColor: 'red' })).toEqual(DEFAULT_SETTINGS)
+    expect(sanitize({ master: 'loud', quality: 'unsupported', crosshairColor: 'red' })).toEqual(DEFAULT_SETTINGS)
   })
 
   it('clamps numbers into range', () => {

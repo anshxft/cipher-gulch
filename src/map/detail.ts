@@ -374,6 +374,24 @@ export function townDetail(): TownDetailParts {
   const shopFront = (def: BuildingDef, name: string, front: Side, i: number, rise: number) => {
     solid(porch(def, front, leans, posts, pieces))
     if (SNOW) {
+      // Draw-only carpentry. Keep projections outside doorway and balcony clearances.
+      const timber = '#7a6248'
+      // Span the top storey only, clear of the stairwell below.
+      for (let z = -def.d / 2 + 1.3; z < def.d / 2 - .5; z += 2.5) {
+        boxes.push({ pos: [def.x, def.floors * FLOOR_H - .1, def.z + z], size: [def.w - .4, .19, .18], color: timber })
+      }
+      for (const w of def.windows ?? []) {
+        if (w.tall) continue
+        const y = w.floor * FLOOR_H + WIN_SILL
+        boxes.push({ pos: onSide(def, w.side, w.at, .27, y - .045), size: sized(w.side, 1.54, .24, .065), color: SNOW_CAP })
+        if (w.side !== front || i % 2) continue
+        for (const sign of [-1, 1]) {
+          const at = w.at + sign * 1.04
+          if (def.doors.some(d => d.side === w.side && Math.abs(d.at - at) < 1.2)) continue
+          boxes.push({ pos: onSide(def, w.side, at, .21, y + .51), size: sized(w.side, .39, .085, 1.24), color: timber })
+          for (const dy of [.13, .88]) boxes.push({ pos: onSide(def, w.side, at, .27, y + dy), size: sized(w.side, .42, .05, .065), color: '#3a3632' })
+        }
+      }
       const depth = alongX(front) ? def.d : def.w
       const barn = ['STABLE', 'LIVERY', 'CHAPEL', 'SCHOOL'].includes(name)
       const y = def.floors * FLOOR_H + (barn ? 1.08 : name === 'BARBER' || name === 'DOCTOR' ? 1.14 : 1.27)

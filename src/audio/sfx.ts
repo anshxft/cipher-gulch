@@ -251,13 +251,37 @@ function startWind(a: AudioContext) {
   whistle.start()
 }
 
+let nextCreak = 0
+
+// Short, irregular timber resonance, only while sheltered in the winter town.
+function timberCreak(a: AudioContext, volume: number) {
+  const t = a.currentTime
+  if (t < nextCreak) return
+  nextCreak = t + 13 + Math.random() * 27
+  const osc = a.createOscillator()
+  const gain = a.createGain()
+  osc.type = 'triangle'
+  const pitch = 100 + Math.random() * 65
+  osc.frequency.setValueAtTime(pitch, t)
+  osc.frequency.exponentialRampToValueAtTime(pitch * 1.28, t + .18)
+  osc.frequency.exponentialRampToValueAtTime(pitch * .8, t + .6)
+  gain.gain.setValueAtTime(0, t)
+  gain.gain.linearRampToValueAtTime(volume * .018, t + .13)
+  gain.gain.exponentialRampToValueAtTime(.00001, t + .62)
+  osc.connect(gain).connect(a.destination)
+  osc.onended = () => { osc.disconnect(); gain.disconnect() }
+  osc.start(t)
+  osc.stop(t + .65)
+}
+
 export const sfx = {
   /** `level` 0..1 is how strong the wind is right now; `muffle` 0..1 is how much a wall is in the way (indoors). */
-  setWind(level: number, muffle = 0): void {
+  setWind(level: number, muffle = 0, winter = false): void {
     const v = outVol(1)
     if (v <= 0.01) return
     const a = audio()
     if (!a) return
+    if (winter && muffle > .5) timberCreak(a, v)
     if (!windGain) startWind(a)
     const t = a.currentTime
     const open = 1 - 0.8 * muffle

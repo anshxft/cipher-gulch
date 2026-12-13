@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, N8AO, Noise, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, N8AO, SMAA, ToneMapping } from '@react-three/postprocessing'
 import { Environment } from '@react-three/drei'
-import { BlendFunction, ToneMappingMode } from 'postprocessing'
+import { ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import { FX_LAYER } from '../weapons/hitscan'
 import { sfx } from '../audio/sfx'
@@ -16,7 +16,7 @@ import { renderBudget } from './renderBudget'
 patchFogChunks()
 
 const WIND = new THREE.Vector3(3.2, -0.9, 1.1) // m/s, blowing east-south-east
-const HAZE = '#cfe0ef'
+const HAZE = '#b9cede'
 /** Well inside the camera's 500 m far plane from any viewpoint, since the dome follows the camera. */
 const SKY_RADIUS = 400
 
@@ -46,7 +46,13 @@ vec4 farCountry(vec3 d, vec3 air) {
   vec4 col = vec4(0.0); // premultiplied: alpha is how much of the sky is hidden
   vec2 c = normalize(d.xz);
   float az = atan(c.y, c.x);
-  float peak = 0.12 + pow(skyline(c, 3.1, 11.0), 2.0) * 0.4;
+  float peak = 0.115 + pow(skyline(c, 3.1, 11.0), 1.7) * 0.36
+    + (0.5 - abs(vnoise(c * 42.) - .5)) * .042 + vnoise(c * 155.) * .009;
+  float farPeak = .17 + skyline(c, 5.7, 92.) * .21 + vnoise(c * 100.) * .014;
+  if (d.y < farPeak) {
+    float veil = 1.0 - smoothstep(farPeak - .004, farPeak, d.y);
+    col = vec4(mix(vec3(.41,.51,.66), air, .66),1.) * veil;
+  }
   if (d.y < peak) {
     // snow on the upper slopes, bare rock in gullies that run downhill
     float gully = vnoise(vec2(az * 38.0 + vnoise(vec2(az * 11.0, d.y * 24.0)) * 3.0, d.y * 20.0));
@@ -54,8 +60,9 @@ vec4 farCountry(vec3 d, vec3 air) {
     float lit = 0.5 + 0.5 * smoothstep(0.35, 0.65, vnoise(vec2(az * 17.0 - d.y * 40.0, 3.0)));
     vec3 rock = mix(vec3(0.17, 0.24, 0.36), vec3(0.28, 0.36, 0.48), lit);
     vec3 mountain = mix(rock, mix(vec3(0.55, 0.66, 0.84), vec3(0.98, 0.98, 1.0), lit), snow);
-    float edge = smoothstep(peak, peak - 0.003, d.y);
-    col = vec4(mix(mountain, air, 0.14 + 0.62 * smoothstep(0.21, 0.08, d.y)), 1.0) * edge;
+    float edge = 1. - smoothstep(peak - 0.003, peak, d.y);
+    mountain *= .87 + .19 * vnoise(vec2(az*185. + gully*4., d.y*124.));
+    col = mix(col, vec4(mix(mountain, air, 0.14 + 0.62 * (1.-smoothstep(.08,.21,d.y))),1.),edge);
   }
   for (int k = 0; k < 2; k++) {
     float near = float(k);
@@ -66,7 +73,7 @@ vec4 farCountry(vec3 d, vec3 air) {
     if (d.y < top) {
       vec3 pine = mix(vec3(0.17, 0.26, 0.35), vec3(0.07, 0.12, 0.15), near);
       pine = mix(pine, vec3(0.62, 0.71, 0.83), step(0.72, vnoise(vec2(az * 260.0, d.y * 330.0))) * 0.6); // snow caught in the boughs
-      col = vec4(mix(pine, air, 0.32 - near * 0.16 + 0.45 * smoothstep(0.1, 0.02, d.y)), 1.0);
+      col = vec4(mix(pine, air, 0.32 - near * 0.16 + 0.45 * (1.-smoothstep(.02,.1,d.y))), 1.0);
     }
   }
   return col;
@@ -226,9 +233,9 @@ function Lights({ shadowMap }: { shadowMap: number }) {
   return (
     <>
       {/* cold blue fill against a pale sun: shadows read blue-grey, and sunlit snow keeps its detail */}
-      <hemisphereLight args={['#98bdee', '#c3d3ea', 0.85]} />
-      <ambientLight intensity={0.12} color="#d3e2ff" />
-      <directionalLight position={sunPos} intensity={4.7} color="#fff1de" castShadow shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.0004} shadow-normalBias={0.03}>
+      <hemisphereLight args={['#aecbf0', '#adc2da', 0.76]} />
+      <ambientLight intensity={0.085} color="#d3e2ff" />
+      <directionalLight position={sunPos} intensity={4.15} color="#ffe9cc" castShadow shadow-mapSize={[shadowMap, shadowMap]} shadow-bias={-0.0004} shadow-normalBias={0.022} shadow-radius={1.6}>
         <orthographicCamera attach="shadow-camera" args={[-125, 125, 125, -125, 1, 360]} />
       </directionalLight>
     </>
@@ -413,7 +420,7 @@ function WindDriver({ calm }: { calm: boolean }) {
     const fog = scene.fog as THREE.FogExp2 | null
     if (calm && fog && 'density' in fog) fog.density = renderBudget.fog * windFog(t) // outside the lobby DustStorm sets it, with the same factor
     const p = camera.position
-    sfx.setWind(Math.min(1, weather.wind * (0.3 + 0.7 * gust)) * (calm ? 0.45 : 1), isIndoors(p.x, p.y, p.z) ? 1 : 0)
+    sfx.setWind(Math.min(1, weather.wind * (0.3 + 0.7 * gust)) * (calm ? 0.45 : 1), isIndoors(p.x, p.y, p.z) ? 1 : 0, !calm)
   })
   return null
 }
@@ -557,15 +564,13 @@ function PostFx() {
   return (
     <EffectComposer multisampling={0}>
       {/* contact shadows in corners and where walls meet the ground */}
-      <N8AO aoRadius={1.6} distanceFalloff={1.2} intensity={2.2} color="#15181d" halfRes quality="performance" aoSamples={4} denoiseSamples={2} />
+      <N8AO aoRadius={1.05} distanceFalloff={0.95} intensity={1.65} color="#15181d" halfRes quality="performance" aoSamples={4} denoiseSamples={2} />
       {/* only the brightest things glow: lamp glass, sun glints on metal, muzzle flashes */}
-      <Bloom mipmapBlur luminanceThreshold={0.9} luminanceSmoothing={0.2} intensity={0.45} />
+      <Bloom mipmapBlur luminanceThreshold={1.05} luminanceSmoothing={0.24} intensity={0.21} />
       {/* filmic highlights instead of clipped whites (the composer turns the renderer's tone mapping off) */}
       <ToneMapping mode={ToneMappingMode.AGX} />
       <HueSaturation saturation={GRADE.saturation} hue={0} />
       <BrightnessContrast brightness={GRADE.brightness} contrast={GRADE.contrast} />
-      <Vignette offset={0.32} darkness={0.55} />
-      <Noise opacity={0.06} blendFunction={BlendFunction.SOFT_LIGHT} />
       {/* smooth edges: the composer renders without MSAA */}
       <SMAA />
     </EffectComposer>
@@ -581,8 +586,8 @@ export function Atmosphere({ quality, shadowQuality = quality, fx = true, calm =
       <color attach="background" args={[HAZE]} />
       <fogExp2 attach="fog" args={[HAZE, 0.0058]} />
       <SkyDome />
-      {/* real desert sky light for ambient + reflections (Poly Haven 'Goegap', CC0); not shown as background */}
-      <Environment resolution={64} environmentIntensity={0.55}>
+      {/* procedural winter sky and reflected snow */}
+      <Environment resolution={64} environmentIntensity={0.44}>
         <SkyLight />
       </Environment>
       <Lights shadowMap={QUALITY[shadowQuality].shadowMap} />

@@ -143,12 +143,23 @@ export function dressSnow(mat: THREE.MeshStandardMaterial, tex: THREE.DataTextur
   vec4 snowD = texture2D(uSnowMap, (vSnowW.xz - vec2(${TOWN_BOUNDS.minX.toFixed(1)}, ${TOWN_BOUNDS.minZ.toFixed(1)})) / ${SPAN.toFixed(1)});
   vec2 snowSlope = (snowD.rg * 255.0 - 128.0) / 127.0 * ${MAX_SLOPE.toFixed(2)};
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.58, 0.72), snowD.b);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.095, 0.065) * (0.6 + diffuseColor.g), snowD.a * 0.85);`,
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.095, 0.065) * (0.6 + diffuseColor.g), snowD.a * 0.85);
+  // Thaw collects in packed hollows. Use the same mask on both road layers.
+  float pool = smoothstep(0.48, 0.82, snowD.a + snowD.b * 0.53)
+    * (1.0 - smoothstep(0.015, 0.095, length(snowSlope)));
+  float glaze = pool * smoothstep(-0.4, 0.58, sin(vSnowW.x * 1.7 + sin(vSnowW.z)) + cos(vSnowW.z * 2.3));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18,0.235,0.27), glaze * 0.6);`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+  roughnessFactor = mix(roughnessFactor, 0.39, pool);
+  roughnessFactor = mix(roughnessFactor, 0.21, glaze);`,
         )
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
-  normal = normalize(normal + (viewMatrix * vec4(-snowSlope.x, 0.0, -snowSlope.y, 0.0)).xyz);`,
+  normal = normalize(mix(normal, normalize(vNormal), glaze * 0.86) + (viewMatrix * vec4(-snowSlope.x, 0.0, -snowSlope.y, 0.0)).xyz);`,
         )
         .replace(
           '#include <emissivemap_fragment>',
@@ -158,7 +169,7 @@ export function dressSnow(mat: THREE.MeshStandardMaterial, tex: THREE.DataTextur
     vec2 cell = floor(vSnowW.xz * 45.0);
     float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
     float twinkle = fract(h * 91.7 + dot(normalize(vViewPosition), vec3(11.0, 7.0, 5.0)));
-    totalEmissiveRadiance += step(0.994, h) * step(0.8, twinkle) * (1.0 - snowD.b) * (1.0 - snowD.a) * smoothstep(22.0, 4.0, length(vViewPosition)) * vec3(1.6, 1.8, 2.2);
+    totalEmissiveRadiance += step(0.994, h) * step(0.8, twinkle) * (1.0 - snowD.b) * (1.0 - snowD.a) * (1.0 - smoothstep(4.0, 22.0, length(vViewPosition))) * vec3(1.6, 1.8, 2.2);
   }`,
         )
   }

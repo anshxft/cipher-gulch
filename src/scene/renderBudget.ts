@@ -7,6 +7,7 @@ import { SNOW } from '../map/theme'
  * The bots are always drawn.
  */
 export const BUDGET: Record<Quality, { drawDistance: number; fog: number }> = {
+  ultra: { drawDistance: 200, fog: SNOW ? 0.0058 : 0.0075 },
   high: { drawDistance: 200, fog: SNOW ? 0.0058 : 0.0075 },
   medium: { drawDistance: 100, fog: SNOW ? 0.011 : 0.013 },
   low: { drawDistance: 100, fog: 0.0135 },

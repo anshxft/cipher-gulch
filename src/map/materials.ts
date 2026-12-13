@@ -1,3 +1,4 @@
+import { getSettings } from '../ui/settings'
 import { useMemo } from 'react'
 import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
@@ -25,7 +26,9 @@ const FILES: Record<Surface, string> = {
 /** World metres covered by one texture tile. */
 const TILE_M: Record<Surface, number> = { planks: 2, plaster: 3, sand: 4, gravel: 3, rock: 4, iron: 2, floor: 2, metal: 1.5, brick: 1, lumber: 1, snow: 4, slush: 3, facade: 3 }
 /** Weaker GPUs (start-up quality below high) skip the normal and roughness/AO maps: one texture read a pixel, not three. */
-export const LOW_QUALITY = detectQuality() !== 'high'
+const saved = getSettings().quality
+const preset = saved === 'auto' ? detectQuality() : saved
+export const LOW_QUALITY = preset === 'medium' || preset === 'low'
 /** Surfaces whose ARM map carries real metalness (blue channel). */
 const METALS = new Set<Surface>(['metal', 'iron'])
 
@@ -72,7 +75,11 @@ function applyBoxUv(mat: THREE.MeshStandardMaterial, tile: number) {
         '#include <map_fragment>',
         `#include <map_fragment>
         float worn = sin(vBoxW.x * 0.83 + sin(vBoxW.z * 1.31) * 1.7) * sin(vBoxW.y * 1.17 + vBoxW.z * 0.47 + sin(vBoxW.x * 0.39) * 2.0);
-        diffuseColor.rgb *= 0.93 + 0.11 * worn;`,
+        float streak = sin(dot(vBoxW.xz, vec2(4.73, 5.3)) + worn * 4.0);
+        float baseStain = 1.0 - smoothstep(0.0, 0.62 + 0.18 * streak, vBoxW.y);
+        diffuseColor.rgb *= mix(vec3(0.97 + 0.08 * worn), vec3(0.64, 0.59, 0.56), baseStain);
+        float rimIce = smoothstep(0.64, 0.97, worn + streak * 0.15) * smoothstep(0.7, 1.0, (vec4(normalize(vNormal), 0.0) * viewMatrix).y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.69,0.76,0.84), rimIce * 0.24);`,
       )
   }
   mat.customProgramCacheKey = () => `boxuv-${tile}`
@@ -85,9 +92,12 @@ function applyBoxUv(mat: THREE.MeshStandardMaterial, tile: number) {
 export function useSurfaceMaterial(surface: Surface, tint = '#ffffff', roughness = 0.95, boxUv = true): THREE.MeshStandardMaterial {
   const base = `/textures/${FILES[surface]}`
   // ARM = Poly Haven packed map: R ambient occlusion, G roughness (B metal, unused)
-  const [diff, nor, arm] = useTexture([`${base}_diff.jpg`, `${base}_nor.jpg`, `${base}_arm.jpg`])
+  const [diff, nor, arm] = useTexture(LOW_QUALITY
+    ? [`${base}_diff.jpg`]
+    : [`${base}_diff.jpg`, `${base}_nor.jpg`, `${base}_arm.jpg`])
   return useMemo(() => {
     for (const t of [diff, nor, arm]) {
+      if (!t) continue
       t.wrapS = t.wrapT = THREE.RepeatWrapping
       t.anisotropy = LOW_QUALITY ? 1 : 8
     }
@@ -95,7 +105,7 @@ export function useSurfaceMaterial(surface: Surface, tint = '#ffffff', roughness
     const mat = new THREE.MeshStandardMaterial({
       map: diff,
       normalMap: LOW_QUALITY ? null : nor,
-      normalScale: new THREE.Vector2(0.8, 0.8),
+      normalScale: new THREE.Vector2().setScalar(SNOW ? (surface === 'snow' ? 0.46 : 0.67) : 0.8),
       roughnessMap: LOW_QUALITY ? null : arm,
       aoMap: LOW_QUALITY ? null : arm,
       aoMapIntensity: 0.8,
