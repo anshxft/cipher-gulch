@@ -1,0 +1,19 @@
+# The chain server runs on a free host that sleeps when idle, and takes minutes to wake. A visitor who starts a match
+# meanwhile plays without the chain. This asks for its health page often enough that it stays awake.
+# GitHub can run scheduled jobs late, so this makes a cold start rare, not impossible.
+name: Keep the chain server awake
+
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Ask for the health page
+        run: curl --fail --silent --show-error --output /dev/null --max-time 90 --retry 4 --retry-delay 30 --retry-all-errors https://dust-chain-server.onrender.com/health

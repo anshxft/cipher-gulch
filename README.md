@@ -31,6 +31,36 @@ A game on a public blockchain has no secrets: every value is readable by everyon
 | Anyone could read your coin balance. | Balances are an ERC-7984 confidential token. Only you can decrypt yours. |
 | Whoever runs the server could pick the outcomes. | Randomness is generated on-chain (`FHE.randEuint8`). The server cannot choose or preview it. |
 
+## Who can see what, and when
+
+| Value | While the match runs | Afterwards |
+|---|---|---|
+| What your match crate held | Only you | The roll and its tier become public, so anyone can check the draw |
+| The coins in that crate | Only you | Only you |
+| Your match reward | Not minted yet | Only you |
+| Your coin balance (ERC-7984) | Only you | Only you |
+| Who the bounty target is | Nobody, not even the server | Public, with a KMS proof the contract checks |
+| Your bounty bonus | Not paid yet | The amount is yours alone; how many hits it paid for is public |
+| Daily claim amount | Only you | Only you |
+| Black market offer and the dealer's price | Your offer is yours alone; the dealer's price is drawn sealed as it arrives | Only you can read the dealer's price; everyone learns sold or not sold |
+| A lobby vault crate (not a match crate) | Public as soon as it is revealed | Public |
+
+### Why not commit-reveal
+
+Commit-reveal hides a value that somebody already knows, until that somebody comes back to reveal it. Here the crate contents and the bounty target are drawn by the contract and known to nobody, so there is no one who could leak them or walk away. The contract also computes on them while they stay sealed: it turns a crate's roll into coins, multiplies a bounty bonus by the number of hits, and compares your black market offer with the dealer's price.
+
+### A real run on Sepolia
+
+A two-player friends match on 13 December 2026. The transactions are real; the kills in this test run were set by a test script instead of being shot.
+
+| Step | Transaction |
+|---|---|
+| Match started, bounty targets drawn sealed | [0xb2bff9b5…](https://sepolia.etherscan.io/tx/0xb2bff9b590ecd9e526086f48e4b03a6c94c9f5c44619991243cb29d1c38d38a0) |
+| Each player opens their own sealed crate | [0xc9a7c9e0…](https://sepolia.etherscan.io/tx/0xc9a7c9e03b879342d5f92a757b963210068ab7eb7bcb110b31d50bb2978f1610), [0x80a22845…](https://sepolia.etherscan.io/tx/0x80a22845682388b2333aba696480e725af8eb8ab4a963010b3e5ed3e7400cf71) |
+| Both results recorded, rewards minted encrypted | [0xe384049e…](https://sepolia.etherscan.io/tx/0xe384049e16b9e45c1d02379d07e85a8e00d4d5f6b8f6e45a090abf22df55a955), [0x9a477381…](https://sepolia.etherscan.io/tx/0x9a477381e27829cec825060f1d16ff6168fa7d58fd62883426cd03da7d41210f) |
+| Targets opened, then revealed with proof | [0x116a1f99…](https://sepolia.etherscan.io/tx/0x116a1f99d053e26010eb2b06c44f6b4abf85045510bca36e6e4018070aa65814), [0xf612acc7…](https://sepolia.etherscan.io/tx/0xf612acc7a8fc42095650b1d33affe3253dec1e903bf67f59a185e1013c9ef45d) |
+| Bounty bonus paid | [0x36e46285…](https://sepolia.etherscan.io/tx/0x36e46285ed1e71d95bf358b69017d7ecfa0cf55617dff36f85c5d2e9e8666c30) |
+
 ## Features
 
 - **Sealed loot crates.** Open a crate in a match and the contract draws its contents with encrypted randomness: a loot tier (guns, sight, ammo, armor vest, damage tonic) plus a hidden number of coins. Your browser decrypts it; nobody else can.
@@ -131,7 +161,7 @@ Source: [contracts/contracts](contracts/contracts). Function reference: [contrac
 
 ### Play
 
-1. Open the demo and press **Start match**. WASD to move, mouse to aim and shoot, F to open a crate. Touch controls appear on phones.
+1. Open the demo, wait for the **Zama FHE · Sepolia live** badge, then press **Start match**. (The chain server sleeps on its free host; if it is waking, give it a minute or two. A match started before the badge is green is practice only.) WASD to move, mouse to aim and shoot, F to open a crate. Touch controls appear on phones.
 2. Walk up to a glowing crate and press F. The panel on the right shows each step: sealed, drawn, decrypted for you.
 3. Finish the match and press **Decrypt my reward**.
 
