@@ -26,6 +26,12 @@ export const silverPlots: Plot[] = SNOW
     ]
   : []
 
+/**
+ * How far the drawn buildings are lifted. Their floors are modelled at height 0, under the street's layer (1 cm) that
+ * runs through the hotel, so snow and road showed indoors. Looks only: the colliders stay where they are.
+ */
+export const SILVER_LIFT = 0.03
+
 function world(p: Plot, x: number, y: number, z: number): Vec3 {
   return p.turn ? [p.x + z * p.turn, y, p.z - x * p.turn] : [p.x + x, y, p.z + z]
 }

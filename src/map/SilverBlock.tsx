@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
-import { silverDetailVisible, silverPlots } from './silver'
+import { SILVER_LIFT, silverDetailVisible, silverPlots } from './silver'
 import { renderBudget } from '../scene/renderBudget'
 
 const path = '/models/silver/'
@@ -24,7 +24,7 @@ export function SilverBlock() {
     const parts: { node: THREE.Object3D; plot: (typeof silverPlots)[number] }[] = []
     silverPlots.forEach((plot, i) => {
       const building = models[i].scene.clone()
-      building.position.set(plot.x, 0, plot.z)
+      building.position.set(plot.x, SILVER_LIFT, plot.z)
       building.rotation.y = (plot.turn * Math.PI) / 2
       root.add(building)
       building.updateMatrixWorld(true)

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { buildNavGrid, findPath } from '../bots/navGrid'
 import { leafPose } from '../game/doors'
 import { overlaps } from './building'
-import { silverDetailVisible, silverDoors, silverPlots, silverSolids } from './silver'
+import { silverDetailVisible, silverDoors, silverPlots, silverSolids, SILVER_LIFT } from './silver'
 import { LANDMARKS, PROCEDURAL_SHOPS, TOWN_BOUNDS, TOWN_SOLIDS } from './town'
 
 describe('Silver Creek', () => {
@@ -71,4 +71,10 @@ describe('snow interior visibility', () => {
     expect(occupied(15.9)).toBe(true)
     expect(occupied(14.3)).toBe(false)
   })
+})
+
+/** The road is drawn 1 cm above the ground and runs through the hotel; its floor was modelled at height 0. */
+it('draws the floors of the western block above the street, so no snow or road shows indoors', () => {
+  expect(SILVER_LIFT).toBeGreaterThan(0.01)
+  expect(SILVER_LIFT).toBeLessThanOrEqual(0.03) // no higher than the plank floors of the other houses
 })
