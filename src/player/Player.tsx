@@ -20,11 +20,10 @@ import { resetBackpack, spendItem, type Consumable } from '../game/backpack'
 import { PICKUP_INFO, pickupEffect } from '../game/pickupRules'
 import { consumePerk } from '../chain/vault'
 import { perkEffect, startingHp } from '../game/perks'
-import { beginChainMatch } from '../chain/chainStore'
+import { beginChainMatch, beginRoomMatch } from '../chain/chainStore'
 import { farthestSpawn, livingActors, registerActor } from '../bots/actors'
 import { getLobby } from '../game/boot'
 import { getNet, sendNet } from '../net/netStore'
-import { practiceOnly } from '../chain/chainStore'
 import { DEATH_ROLL_MAX, DEATH_TURN_RATE, easeAngle, lookAt } from './deathCam'
 import type { Vec3 } from '../map/building'
 import { findVault, VAULT_SEC } from '../map/vaults'
@@ -136,9 +135,12 @@ export function Player({ ref, spawn = [0, 2, 8], spawns, sensitivity = 0.0022 }:
         setHud({ protectedUntil: protectedUntil.current })
         markStarted()
         if (getLobby().mode === 'friends') {
-          practiceOnly('friends match')
+          const net = getNet()
+          // every browser gets the same order from the host: it is who the hidden bounty is drawn over
+          const roster = [net.you, ...net.peers.map((p) => p.id)].sort((a, b) => Number(a.split('-')[1]) - Number(b.split('-')[1]))
+          beginRoomMatch({ you: net.you, hosting: net.host === net.you, roster, announce: (match) => sendNet({ t: 'chain', ...match }) })
           // everyone would otherwise start on the same spot
-          const seat = Number(getNet().you.split('-')[1]) || 0
+          const seat = Number(net.you.split('-')[1]) || 0
           if (spawns?.length) pendingTeleport.current = new THREE.Vector3(...spawns[seat % Math.min(9, spawns.length)].pos)
         } else beginChainMatch()
         // a perk won from a lobby vault crate applies once, at the start of this match

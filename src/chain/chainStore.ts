@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { spillCrate } from '../game/crateLoot'
 import { CRATE_SPOTS } from '../game/crateSpots'
-import { api } from './api'
+import { api, matchToken, setMatchToken } from './api'
 import { openSealedCrate, SealedPending, settleMatch } from './arena'
 import { waitForServer } from './connect'
 import { preloadFhe } from './fheDecrypt'
@@ -42,6 +42,8 @@ export type ChainState = {
   contract?: string
   matchId?: string
   startTx?: string
+  /** a friends match: the players in the order the bounty is drawn over, yourself as 'player' */
+  roster?: string[]
   crates: CrateState[]
   end: EndState
   /** the server has DustArena: sealed crates and confidential match rewards */
@@ -55,6 +57,10 @@ export type ChainState = {
 
 const POLL_MS = 2000
 const POLL_MAX_MS = 120000
+/** a room match ends with one result per player, all queued behind each other */
+const ROOM_END_POLL_MAX_MS = 300000
+/** how long a guest waits for the host's match before playing practice (the host's own start may take 90 s) */
+const ROOM_WAIT_MS = 120000
 const OFFLINE_OPEN_MS = 1200
 
 let state: ChainState = { mode: 'checking', crates: [], end: { status: 'idle', verified: false }, arena: false, reward: { status: 'idle' }, toast: null, nearCrate: null, crateDistance: null }
@@ -115,7 +121,7 @@ async function connect(): Promise<void> {
 }
 
 /** Draw every crate and bounty roll on-chain (encrypted) as the match starts. */
-/** For matches the server cannot check (friends rooms): no on-chain match, and the badge says why. */
+/** No on-chain match this round, and the badge says why. */
 export function practiceOnly(reason: string): void {
   matchIdPromise = Promise.resolve(null)
   set({ mode: 'offline', waking: false, offlineReason: reason })
@@ -138,6 +144,87 @@ export function beginChainMatch(): void {
       toast(`Practice mode: ${reason}`, '#ffb35a')
       return null
     })
+}
+
+/** A friends room's one on-chain match, as its host announces it. An empty matchId means practice. */
+export type RoomMatch = { matchId: string; token: string; roster: string[] }
+const PRACTICE: RoomMatch = { matchId: '', token: '', roster: [] }
+let announced: RoomMatch | null = null
+let awaited: ((match: RoomMatch) => void) | null = null
+
+/** The host's match has reached this browser, possibly before this player has entered the game. */
+export function roomAnnounced(match: RoomMatch): void {
+  announced = match
+  awaited?.(match)
+}
+
+/** A new round: what was announced for the last one is over. */
+export function roomReset(): void {
+  announced = null
+}
+
+/** Take this player's place in the announced match; returns its id, or null for practice. */
+function joinRoomMatch(match: RoomMatch, you: string): string | null {
+  if (!match.matchId) {
+    practiceOnly('friends match could not be recorded')
+    return null
+  }
+  if (!match.roster.includes(you)) {
+    practiceOnly('round started before you joined')
+    return null
+  }
+  setMatchToken(match.matchId, match.token)
+  preloadFhe()
+  set({ matchId: match.matchId, roster: match.roster.map((id) => (id === you ? 'player' : id)) })
+  return match.matchId
+}
+
+/**
+ * The friends version of {beginChainMatch}: the host starts one match with a seat for everyone in the room and
+ * announces it; the others wait for that. Anything that goes wrong leaves the round as practice.
+ */
+export function beginRoomMatch({ you, hosting, roster, announce }: { you: string; hosting: boolean; roster: string[]; announce: (match: RoomMatch) => void }): void {
+  if (state.mode === 'checking') set({ mode: 'offline', waking: false, offlineReason: 'match started before the chain server woke' })
+  const ready = state.mode === 'online' && state.arena
+  if (announced) {
+    matchIdPromise = Promise.resolve(ready ? joinRoomMatch(announced, you) : null)
+    return
+  }
+  if (hosting) {
+    if (!ready || roster.length < 2) {
+      announce(PRACTICE)
+      if (ready) practiceOnly('room has no one else in it')
+      return
+    }
+    preloadFhe()
+    matchIdPromise = api
+      .startMatch(state.crates.length, roster.length, BOUNTY_ROUNDS, roster.length)
+      .then((r) => {
+        const match = { matchId: r.matchId, token: matchToken(r.matchId) ?? '', roster }
+        announce(match)
+        set({ startTx: r.tx })
+        return joinRoomMatch(match, you)
+      })
+      .catch(() => {
+        announce(PRACTICE)
+        practiceOnly('friends match could not be recorded')
+        return null
+      })
+    return
+  }
+  if (!ready) return
+  matchIdPromise = new Promise((resolve) => {
+    const giveUp = setTimeout(() => {
+      awaited = null
+      practiceOnly('friends match could not be recorded')
+      resolve(null)
+    }, ROOM_WAIT_MS)
+    awaited = (match) => {
+      clearTimeout(giveUp)
+      awaited = null
+      resolve(joinRoomMatch(match, you))
+    }
+  })
 }
 
 /** Records when reveal step `n` started (first time only). */
@@ -252,7 +339,7 @@ export async function endChainMatch(): Promise<void> {
   if (matchId) {
     try {
       let job = await api.endMatch(matchId)
-      const deadline = Date.now() + POLL_MAX_MS
+      const deadline = Date.now() + (state.roster ? ROOM_END_POLL_MAX_MS : POLL_MAX_MS)
       while (job.status === 'pending' && Date.now() < deadline) {
         await sleep(POLL_MS)
         job = await api.result(matchId)

@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { api, CHAIN_API } from '../chain/api'
 import { waitForServer } from '../chain/connect'
-import { toast } from '../chain/chainStore'
+import { roomAnnounced, roomReset, toast, type RoomMatch } from '../chain/chainStore'
 import { addPlayer, dropIdlePlayer, matchKill, setTimeLeft } from '../game/matchStore'
 import { MAP } from '../map/theme'
 import { inviteLink, relayUrl } from './relayUrl'
 
 /**
  * The friends room: one WebSocket to the chain server's relay. Locally you are always 'player'; the room's ids are
- * translated here, at the edge. These matches are practice: the relay cannot check hits, so nothing goes on-chain.
+ * translated here, at the edge. The relay cannot check hits; on-chain it only passes on which match the host started.
  *
  * Whoever opens a room is its host and alone can start the match. The room is remembered for this tab, so a reload
  * (another map, "back to room" after a match) comes back to it.
@@ -29,7 +29,8 @@ export type NetEvent = { t: 'hit'; from: string; dmg: number; head: boolean } | 
 
 type Death = { from: string; by: string; head: boolean }
 type ServerMsg =
-  | { t: 'joined'; room: string; map: string; you: string; host: string; key: string; peers: Peer[]; elapsed: number | null; deaths: Death[] }
+  | { t: 'joined'; room: string; map: string; you: string; host: string; key: string; peers: Peer[]; elapsed: number | null; deaths: Death[]; chain?: RoomMatch }
+  | ({ t: 'chain' } & RoomMatch)
   | { t: 'host'; id: string }
   | { t: 'go' }
   | { t: 'idle' }
@@ -110,6 +111,7 @@ function receive(m: ServerMsg): void {
       return
     }
     for (const p of m.peers) addPlayer(p)
+    if (m.chain) roomAnnounced(m.chain)
     set({ status: 'joined', message: '', room: m.room, you: m.you, host: m.host, peers: m.peers, running: m.elapsed !== null })
     for (const d of m.deaths) matchKill(mine(d.by), mine(d.from), d.head)
     if (m.elapsed !== null) setTimeLeft(duration - m.elapsed)
@@ -121,7 +123,10 @@ function receive(m: ServerMsg): void {
     dropIdlePlayer(m.id)
     set({ peers: net.peers.filter((p) => p.id !== m.id) })
   } else if (m.t === 'host') set({ host: m.id })
-  else if (m.t === 'go') set({ running: true })
+  else if (m.t === 'go') {
+    roomReset()
+    set({ running: true })
+  } else if (m.t === 'chain') roomAnnounced({ matchId: m.matchId, token: m.token, roster: m.roster })
   else if (m.t === 'idle') set({ running: false })
   else if (m.t === 'error') {
     leaveRoom()

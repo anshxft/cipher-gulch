@@ -110,7 +110,7 @@ function RoomDetails({ room }: { room: string }) {
           <div className="text-sm text-ink/80 short:hidden">First to {MODES.friends.kills} kills, {MODES.friends.sec / 60} minutes. For another map, leave and create a new room.</div>
         </div>
       </div>
-      <p className="text-sm text-ink/60 short:hidden">Friends matches are for fun: nothing is recorded on-chain.</p>
+      <p className="text-sm text-ink/60 short:hidden">With two or more players the match is recorded on-chain: sealed crates, sealed rewards and a hidden bounty.</p>
     </div>
   )
 }

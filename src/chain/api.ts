@@ -41,11 +41,14 @@ export const post = <T>(path: string, body: unknown, timeoutMs?: number) => call
 /** The secret each match's start returned: the server only takes crate, settle and end requests that carry it. */
 const matchTokens = new Map<string, string>()
 export const matchToken = (matchId: string): string | undefined => matchTokens.get(matchId)
+/** A friends room hands its match's secret to the guests, who did not start it themselves. */
+export const setMatchToken = (matchId: string, token: string): void => void matchTokens.set(matchId, token)
 
 export const api = {
   health: () => call<Health>('/health', undefined, 20000),
-  startMatch: async (crates: number, players: number, rounds: number) => {
-    const started = await post<{ matchId: string; tx: string; token?: string }>('/match/start', { crates, players, rounds }, 90000)
+  /** `seats` is for a friends room: that many players will each sign for the one match. */
+  startMatch: async (crates: number, players: number, rounds: number, seats?: number) => {
+    const started = await post<{ matchId: string; tx: string; token?: string }>('/match/start', { crates, players, rounds, seats }, 90000)
     if (started.token) matchTokens.set(started.matchId, started.token)
     return started
   },

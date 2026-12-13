@@ -3,7 +3,7 @@ import { useLobby } from '../game/boot'
 import { useEffect, useState } from 'react'
 import { addressUrl, txUrl } from '../chain/api'
 import { decryptLastReward, MAX_KILLS } from '../chain/arena'
-import { endChainMatch, retryReward, settleRewards, useChain } from '../chain/chainStore'
+import { endChainMatch, getChain, retryReward, settleRewards, useChain } from '../chain/chainStore'
 import { guestPlayer } from '../chain/identity'
 import { verifyCrates, type CrateProof } from '../chain/proofs'
 import { BOUNTY_ROUNDS, bountyKillMap, bountyRound, bountySummary, LOOT, tierOf, type Tier } from '../chain/rules'
@@ -102,10 +102,10 @@ export function BountyIntro() {
   const elapsed = useMatch((m) => Math.floor(m.durationSec - m.timeLeft))
   const sealed = useChain((s) => s.mode === 'online')
   const drawn = useChain((s) => !!s.matchId)
-  // friends would each have their own secret target, so there is no bounty among them
+  // a friends round that is only practice has no hidden target among friends
   const friends = useLobby().mode === 'friends'
   // from the first ticking second: before that the deploy screen covers it
-  if (friends || elapsed < 1 || elapsed > BOUNTY_INTRO_SEC) return null
+  if ((friends && !sealed) || elapsed < 1 || elapsed > BOUNTY_INTRO_SEC) return null
   return (
     <div data-hud="bountyintro" className="pointer-events-none absolute left-1/2 top-[24%] w-max max-w-[92vw] -translate-x-1/2 text-center font-ui text-ink [text-shadow:0_1px_3px_#000]">
       <div className="animate-[banner-in_6s_ease-out_forwards] bg-gradient-to-r from-transparent via-black/80 to-transparent px-14 py-2">
@@ -124,12 +124,13 @@ export function BountyBanner() {
   const duration = useMatch((m) => m.durationSec)
   const round = bountyRound(elapsed, duration)
   const buff = buffSecondsLeft()
-  // Bomb Squad puts its own objective in this spot; friends matches have no bounty
+  // Bomb Squad puts its own objective in this spot; practice among friends has no bounty
   const mode = useLobby().mode
   const bomb = mode === 'bomb'
+  const practice = useChain((s) => s.mode !== 'online')
   return (
     <div data-hud="bounty" className={`${bomb ? 'top-[10rem]' : 'top-[7.4rem]'} pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center font-ui text-sm font-semibold uppercase tracking-widest text-ink [text-shadow:0_1px_3px_#000]`}>
-      <div className={bomb || mode === 'friends' ? 'hidden' : 'opacity-80'}>
+      <div className={bomb || (mode === 'friends' && practice) ? 'hidden' : 'opacity-80'}>
         <span className="text-gold">
           Bounty {round + 1}/{BOUNTY_ROUNDS}
         </span>{' '}
@@ -262,13 +263,15 @@ export function ChainResult() {
     // the log is final once the match is over. Settle first: the reveal waits for it
     const headshots = log.filter((k) => k.killer === PLAYER_ID && k.victim !== PLAYER_ID && k.headshot).length
     const kills = scores[PLAYER_ID]?.kills ?? 0
-    void settleRewards(kills, headshots, bountyKillMap(log, Object.keys(scores), duration, Math.min(MAX_KILLS, kills)))
+    // a friends match counts the victims in the host's order, the same in every browser
+    const order = getChain().roster ?? Object.keys(scores)
+    void settleRewards(kills, headshots, bountyKillMap(log, order, duration, Math.min(MAX_KILLS, kills)))
     void endChainMatch()
   }, [over, log, scores, duration])
   if (!over) return null
 
-  const ids = Object.keys(scores)
-  const name = (id: string) => scores[id]?.name ?? id
+  const ids = chain.roster ?? Object.keys(scores)
+  const name = (id: string) => scores[id]?.name ?? 'A friend who left'
   const opened = chain.crates.map((c, i) => ({ ...c, i })).filter((c) => c.status === 'open')
   const rounds = chain.end.players ? bountySummary(log, chain.end.players, ids, duration) : []
   const myHunts = rounds.reduce((n, r) => n + (r.bountyId === PLAYER_ID ? 0 : (r.hunters[PLAYER_ID] ?? 0)), 0)
