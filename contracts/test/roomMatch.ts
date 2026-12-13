@@ -4,7 +4,7 @@ import { ethers } from "hardhat";
 
 import { ArenaDeps, createArena, payBounty } from "../scripts/arena";
 import { createEndGate } from "../scripts/endGate";
-import { bountyFits, createIpLimits, everySeatSettled, MatchInfo, parseMatches, roomRevealWait, serializeMatches, takeSeat } from "../scripts/limits";
+import { createIpLimits, everySeatSettled, MatchInfo, parseMatches, roomRevealWait, serializeMatches, takeSeat } from "../scripts/limits";
 import { createRooms } from "../scripts/rooms";
 
 const START = 1_000_000;
@@ -270,20 +270,13 @@ describe("one player cannot open a friends match's targets early", function () {
     expect(ended).to.deep.eq([["41", "ab".repeat(16)]]);
   });
 
-  it("takes a kill map only for players and rounds the match has", function () {
-    const at = (round: number, player: number) => 1n << BigInt((round * 16 + player) * 4);
-    expect(bountyFits(at(0, 1) + at(2, 3), 4, 3)).to.eq(true);
-    expect(bountyFits(at(0, 4), 4, 3)).to.eq(false);
-    expect(bountyFits(at(3, 0), 4, 3)).to.eq(false);
-    expect(bountyFits(0n, 2, 0)).to.eq(true);
-  });
 });
 
 describe("results that do not belong to the match", function () {
   const route = (info: Partial<MatchInfo>, body: Record<string, unknown>, now: number) =>
     createArena({
       arena: { ACTION_SETTLE: async () => ethers.id("settle") } as unknown as ArenaDeps["arena"],
-      matches: new Map<number, MatchInfo>([[1, { crates: 12, startedAt: START, token: "t", slots: 4, rounds: 3, ...info }]]),
+      matches: new Map<number, MatchInfo>([[1, { crates: 12, startedAt: START, token: "t", ...info }]]),
       saveMatches: () => undefined,
       ip: "4.4.4.4",
       limits: createIpLimits(() => now),
@@ -298,11 +291,6 @@ describe("results that do not belong to the match", function () {
       errorText: String,
       onBountySettled: () => undefined,
     })("POST", ["arena", "settle"]);
-
-  it("refuses a kill on a player the match does not have", async function () {
-    const reply = await route({}, { bountyKills: String(1n << 16n) }, START + 300_000);
-    expect(reply).to.deep.eq({ code: 400, body: { error: "bountyKills names a player or round this match does not have" } });
-  });
 
   it("refuses a result, or a crate, for a match that has expired", async function () {
     const reply = await route({}, {}, START + 4 * 3_600_000);

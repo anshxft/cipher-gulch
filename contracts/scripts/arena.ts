@@ -14,7 +14,7 @@ import { ethers } from "hardhat";
 
 import type { DustArena } from "../types";
 import { createBoundedMap } from "./guard";
-import { bountyFits, crateRefusal, everySeatSettled, IpLimits, MATCH_TTL_MS, MatchInfo, matchPlayers, settleRefusal, takeSeat, tokenRefusal } from "./limits";
+import { crateRefusal, everySeatSettled, IpLimits, MATCH_TTL_MS, MatchInfo, matchPlayers, settleRefusal, takeSeat, tokenRefusal } from "./limits";
 
 type Job = { status: "pending" | "done" | "error"; [k: string]: unknown };
 type Reply = { code: number; body: unknown };
@@ -202,7 +202,6 @@ export function createArena(d: ArenaDeps) {
     const kills = d.intIn(b.kills, 0, 50, "kills");
     const headshots = d.intIn(b.headshots, 0, kills, "headshots");
     const bountyKills = killMap(b.bountyKills, kills);
-    if (match.slots !== undefined && !bountyFits(bountyKills, match.slots, match.rounds ?? 0)) return fail(400, "bountyKills names a player or round this match does not have");
     if (now() - match.startedAt > MATCH_TTL_MS) return fail(410, "this match has expired");
     const signature = d.signature(b.signature);
     const key = `${player}/${matchId}`;

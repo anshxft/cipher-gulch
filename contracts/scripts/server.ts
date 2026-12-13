@@ -447,7 +447,7 @@ async function main() {
           return { matchId: String(started?.matchId ?? (await loot.matchCount())), tx: tx.hash };
         });
         const token = randomBytes(16).toString("hex");
-        ownMatches.set(Number(out.matchId), { crates, startedAt: arrivedAt, token, slots: players, rounds, ...(seats ? { seats } : {}) });
+        ownMatches.set(Number(out.matchId), { crates, startedAt: arrivedAt, token, ...(seats ? { seats } : {}) });
         saveState(ownMatches);
         return send(200, { ...out, token });
       }

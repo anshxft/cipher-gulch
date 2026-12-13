@@ -32,9 +32,6 @@ export type MatchInfo = {
   asked?: Set<number>;
   /** a friends room's match: how many players it was started for. A solo match has none */
   seats?: number;
-  /** players and bounty rounds the match was started with: a kill map may name no others */
-  slots?: number;
-  rounds?: number;
   /** when the relay saw a friends round reach its kill limit (ms since epoch) */
   roundOverAt?: number;
   /** the friends' own records, by address; a solo match keeps its one player's on the match itself */
@@ -64,14 +61,6 @@ export function roomRevealWait(match: MatchInfo, now: number): number {
   const latest = match.startedAt + ROOM_ROUND_MS + ROOM_GRACE_MS;
   const due = match.roundOverAt === undefined ? latest : Math.min(latest, match.roundOverAt + ROOM_GRACE_MS);
   return Math.max(0, due - now);
-}
-
-/** Whether a kill map (4 bits per round and player, 16 players a round) names only players and rounds of this match. */
-export function bountyFits(map: bigint, slots: number, rounds: number): boolean {
-  for (let rest = map, i = 0; rest !== 0n; rest >>= 4n, i += 1) {
-    if (rest & 15n && (i % 16 >= slots || Math.floor(i / 16) >= rounds)) return false;
-  }
-  return true;
 }
 
 /** The player's place in the match, or null when it has none left for them. */
