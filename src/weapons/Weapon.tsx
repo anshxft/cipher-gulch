@@ -71,6 +71,15 @@ const SHOT_SFX: Record<GunId, SfxName> = {
   rifle: 'shot', pistol: 'shot_pistol', sniper: 'shot_sniper', smg: 'shot_smg', shotgun: 'shot_shotgun', heavy: 'shot_heavy',
   double: 'shot_shotgun', m4: 'shot', lever: 'shot_sniper', tommy: 'shot_smg', lmg: 'shot_heavy', mauser: 'shot_pistol',
 }
+/**
+ * Where a model's iron sights really are, measured from its pt_sight (x right, y up, m, at viewmodel scale). Without
+ * this an off-centre sight line makes the gun look crooked while aiming, and a high one leaves it sitting low.
+ */
+const ADS_TRIM: Partial<Record<ModelKey, readonly [number, number]>> = {
+  m4: [-0.008, -0.016], lmg: [-0.012, 0], shotgun: [0, -0.006], lever: [0, -0.009], double: [0, -0.015],
+  pistol: [0, -0.004], heavy: [0, -0.01], mauser: [0, -0.012],
+}
+const NO_TRIM = [0, 0] as const
 /** Gap kept between the eye and the back of the gun while aiming (m). */
 const ADS_CLEAR = 0.16
 /** How far ahead of the eye the gun sits at the hip (m): far enough that the whole gun reads, not just its stock. */
@@ -714,8 +723,9 @@ export function Weapon({ player }: Props) {
       // aiming brings the gun in so the red dot (or the iron sights) lands on the screen centre. Sideways too: models
       // are centred on their bounding box, so a gun with a handle on one side has its sight line off to the other
       const sight = modelKey ? POINTS[modelKey]?.sight : undefined
-      vm.translateX(THREE.MathUtils.lerp(0.14, sight ? -sight[0] : 0, a) + pose.at[0])
-      const aimY = sight ? -sight[1] : -0.112
+      const trim = (modelKey && ADS_TRIM[modelKey]) || NO_TRIM
+      vm.translateX(THREE.MathUtils.lerp(0.14, sight ? -(sight[0] + trim[0]) : 0, a) + pose.at[0])
+      const aimY = sight ? -(sight[1] + trim[1]) : -0.112
       // a handgun is short: at the long guns' height both hands sit below the screen and it seems to float
       const handgun = modelKey === 'pistol' || modelKey === 'heavy' || modelKey === 'mauser'
       vm.translateY(THREE.MathUtils.lerp(handgun ? -0.2 : -0.27, aimY, a) - reloadDip + pose.at[1])
