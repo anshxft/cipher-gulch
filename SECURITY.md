@@ -30,7 +30,8 @@ still has to be trusted.
 - **DustLoot's operator address is fixed.** Changing the server key means deploying DustLoot again, then the arena
   and market that point at it.
 - The server keeps its limits in memory, so they reset when it restarts.
-- Friend matches are practice: the relay cannot check a hit, and nothing from them is recorded on-chain.
+- Friend matches are recorded on-chain like solo ones. The relay cannot check a hit, so friends who agree to die for
+  each other earn coins and leaderboard kills, within the same caps. Everyone in a room holds that match's token.
 
 ## Reporting a problem
 
