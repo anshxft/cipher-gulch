@@ -19,8 +19,8 @@ const DOOR_OUT = 3
 const DOOR_H = 2.4
 const LANE_N = 8 // v of the mid lane's north wall
 const LANE_S = 13 // v of its south wall
-const WALL = SNOW ? '#d9cfbd' : '#c4a27a'
-const INNER = SNOW ? '#e9edf0' : '#c4a27a'
+const WALL = SNOW ? '#8a5a44' : '#c4a27a'
+const INNER = SNOW ? '#7a6248' : '#c4a27a'
 const ROOF = SNOW ? '#f4f8ff' : '#6f5a44'
 const CRATE = '#8a6a44'
 
@@ -72,21 +72,21 @@ export function depotSolids(): Solid[] {
     ...wall('x', v(LANE_N), u(0), u(W), [door(u(5)), door(u(15)), door(u(24))], INNER),
     ...wall('x', v(LANE_S), u(0), u(W), [door(u(8)), door(u(18)), door(u(26))], INNER),
     // north: site A | hall | storage
-    ...wall('z', u(12), v(0), v(LANE_N), [door(v(4))], INNER),
+    ...wall('z', u(12), v(0), v(LANE_N), [door(v(2)), door(v(6))], INNER),
     ...wall('z', u(18), v(0), v(LANE_N), [door(v(4))], INNER),
     // south: site B | room | room
     ...wall('z', u(14), v(LANE_S), v(D), [door(v(17))], INNER),
-    ...wall('z', u(22), v(LANE_S), v(D), [door(v(17))], INNER),
+    ...wall('z', u(22), v(LANE_S), v(D), [door(v(15)), door(v(19))], INNER),
   ]
-  // flat roofs over the lane and the rooms; the two sites stay open to the sky
-  out.push(roof(12, W + 0.3, -0.3, LANE_N), roof(-0.3, W + 0.3, LANE_N, LANE_S), roof(14, W + 0.3, LANE_S, D + 0.3))
+  // flat roofs around the central light well and over the rooms; the two sites stay open to the sky
+  out.push(roof(12, W + 0.3, -0.3, LANE_N), roof(-0.3, 13, LANE_N, LANE_S), roof(17, W + 0.3, LANE_N, LANE_S), roof(14, W + 0.3, LANE_S, D + 0.3))
   // loft in site B: a 1.4 m platform in the back corner, reached by a 1 m wide stair
   out.push({ pos: [u(2.2), 0.7, v(19.6)], size: [4, 1.4, 2.4], color: '#7d8a96' })
   out.push(...stairs(u(3.6), v(16.2), 1, 1.4, 1, '#8c7a62', 0, [-1]))
   // cover: site A, site B, the lane, storage and the south-east room
   out.push(crate(2.6, 4.2), crate(9, 5.4, 1))
   out.push(crate(8, 17), crate(9.2, 17))
-  out.push(crate(11, 9, 1), crate(20.2, 12.1))
+  out.push(crate(11, 9.15, 1.7), crate(20.5, 11.85, 1.7))
   out.push(crate(27, 2.2), crate(21, 5.8, 1), crate(28, 19.2))
   return out
 }
@@ -105,11 +105,39 @@ export function depotDressing(): { boxes: Solid[]; signs: Array<{ pos: Vec3; yaw
     size: [u1 - u0 - T, 0.03, v1 - v0 - T],
     color,
   })
+  const boxes = roofed.map(r => slab(r, .02, '#9a8670'))
+  for (const span of [roofed[0], roofed[2], [0, 13, LANE_N, LANE_S], [17, W, LANE_N, LANE_S]] as const) {
+    boxes.push(slab([...span], H - .02, '#7a6248'))
+  }
+  const timber = '#50372a'
+  const beam = (x: number, y: number, z: number, w: number, h: number, d: number, color = timber) =>
+    boxes.push({ pos: [u(x), y, v(z)], size: [w, h, d], color })
+  // Exposed trusses over the open light well, with a different paint stripe for each site.
+  for (const x of [1, 3, 6.8, 10, 13, 17, 20, 22, 28.5]) {
+    beam(x, 3.03, 10.5, .22, .31, 4.74)
+    for (const z of [8.24, 12.76]) beam(x, 2.79, z, .28, .24, .21)
+  }
+  for (const [z, dir, color, doors] of [
+    [LANE_N, 1, '#a45744', [5, 15, 24]],
+    [LANE_S, -1, '#39655e', [8, 18, 26]],
+  ] as const) {
+    for (const x of doors) {
+      for (const side of [-1, 1]) {
+        beam(x + side * 1.5, 1.2, z + dir * .18, .19, 2.4, .14, color)
+        beam(x + side * 1.5, .22, z + dir * .18, .22, .44, .17, '#3a3632')
+      }
+      beam(x, 2.46, z + dir * .18, 3.32, .12, .16, color)
+    }
+  }
   const face = T / 2 + 0.06
   const sign = (text: string, du: number, z: number, yaw: number) => ({ pos: [u(du), DOOR_H + 0.4, z] as Vec3, yaw, text, w: 2.2 })
   return {
-    boxes: roofed.flatMap((r) => [slab(r, 0.02, '#9a8670'), slab(r, H - 0.02, '#7a6248')]),
+    boxes,
     signs: [
+      sign('NORTH HALL', 15, v(LANE_N) + face, 0),
+      sign('FREIGHT', 24, v(LANE_N) + face, 0),
+      sign('DISPATCH', 18, v(LANE_S) - face, Math.PI),
+      sign('STORES', 26, v(LANE_S) - face, Math.PI),
       sign('A SITE', 2.5, v(0) - face, Math.PI), // outside, north door (west of the windmill)
       sign('A SITE', 5, v(LANE_N) + face, 0), // from the lane
       sign('B SITE', 10, v(D) + face, 0), // outside, south door

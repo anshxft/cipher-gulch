@@ -35,3 +35,9 @@ describe('the Depot', () => {
     expect(stray).toEqual([])
   })
 })
+
+it('keeps both new passages in each divided room open', () => {
+  for (const [x, z] of [[12, 2], [12, 6], [22, 15], [22, 19]]) {
+    expect(isOpen(grid, ...at(x, z)), `door at ${x},${z}`).toBe(true)
+  }
+})

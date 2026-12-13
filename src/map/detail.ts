@@ -1,3 +1,4 @@
+import { jail } from './jail'
 import { SNOW } from './theme'
 import { depotDressing, insideDepot } from './compound'
 import { dressFlight, type Board } from './stairLook'
@@ -419,7 +420,12 @@ export function townDetail(): TownDetailParts {
     boxes.push(...trim(def, pieces))
     grimes.push(...grime(def))
     doors.push(...doorLeaves(def))
-    solid(furniture(def))
+    if (DISTRICT_NAMED.some(shop => shop.def === def && shop.name === 'JAIL')) {
+      const room = jail(def)
+      boxes.push(plankFloor(def), ...room.boxes)
+      solids.push(...room.solids)
+      lamps.push(...room.lamps)
+    } else solid(furniture(def))
     glaze(def)
     if (SNOW) {
       boxes.push(snowRoof(def))
