@@ -210,49 +210,30 @@ const MAX = {
 
 export function LoadoutPanel() {
   const pref = usePref()
+  const spec = specOf(pref.gun)
   return (
-    <div className="grid gap-4">
-      <div>
-        <Heading>Primary weapon</Heading>
-        <div className="stagger grid gap-1.5">
-          {PRIMARIES.map((g) => {
-            const spec = specOf(g)
-            return (
-              <button
-                key={g}
-                type="button"
-                aria-pressed={pref.gun === g}
-                onClick={() => setPref({ gun: g })}
-                className={`rounded-[3px] border px-3 py-2 text-left transition-colors ${pref.gun === g ? 'border-accent bg-accent/20' : 'border-transparent bg-black/35 hover:bg-white/10'}`}
-              >
-                <div className="text-lg font-bold uppercase leading-tight tracking-wide">{GUNS[g as GunId].name}</div>
-                <div className="mt-1 grid gap-0.5">
-                  <Bar label="Damage" value={spec.baseDamage} max={MAX.dmg} />
-                  <Bar label="Rate" value={spec.rpm} max={MAX.rpm} unit="/min" />
-                  <Bar label="Magazine" value={spec.magSize} max={MAX.mag} />
-                </div>
-              </button>
-            )
-          })}
-        </div>
-        <p className="mt-2 text-sm text-white/50">You still carry the pistol and sniper. Guns you pick up in the match replace this one.</p>
+    <div className="load-kit">
+      <div className="gear-readout" key={pref.gun}>
+        <div className="eyeline">Equipped</div>
+        <strong>{GUNS[pref.gun as GunId].name}</strong>
+        <Bar label="Damage" value={spec.baseDamage} max={MAX.dmg} />
+        <Bar label="Rate" value={spec.rpm} max={MAX.rpm} unit="/min" />
+        <Bar label="Magazine" value={spec.magSize} max={MAX.mag} />
       </div>
-      <div>
-        <Heading>Outfit</Heading>
-        <div className="grid grid-cols-2 gap-1.5">
-          {OUTFITS.map((o) => (
-            <button
-              key={o.label}
-              type="button"
-              aria-pressed={pref.mask === o.id}
-              onClick={() => setPref({ mask: o.id })}
-              className={`tap rounded-[3px] px-3 py-2 text-left text-base font-semibold uppercase tracking-wide transition-colors ${pref.mask === o.id ? 'bg-accent text-on-accent' : 'bg-black/35 hover:bg-white/10'}`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+      <Heading>Primary weapon</Heading>
+      <div className="gear-options">
+        {PRIMARIES.map((g,i)=><button key={g} aria-pressed={pref.gun===g} onClick={()=>setPref({gun:g})}>
+          <small>0{i+1}</small>{GUNS[g as GunId].name}
+        </button>)}
       </div>
+      <p>Match pickups replace your primary. Your other slots stay equipped.</p>
+      <Heading>Outfit</Heading>
+      <div className="gear-options">
+        {OUTFITS.map(o=><button key={o.label} aria-pressed={pref.mask===o.id} onClick={()=>setPref({mask:o.id})}>
+          {o.label}
+        </button>)}
+      </div>
+      <p>Selections save automatically on this device.</p>
     </div>
   )
 }
