@@ -16,3 +16,10 @@ export function inviteLink(page: string, room: string, map: string): string {
   url.hash = ''
   return url.toString()
 }
+
+/** The four-character room code in what was typed or pasted, which may be a whole invite link. */
+export function roomCodeFrom(value: string | null): string {
+  const text = value ?? ''
+  const linked = /[?&]room=([a-z0-9]+)/i.exec(text)?.[1]
+  return (linked ?? text).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4)
+}

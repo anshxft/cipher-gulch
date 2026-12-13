@@ -1,13 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { setLobby } from '../game/boot'
 import { MODES } from '../game/lobbyConfig'
-import { renameProfile, useProfile } from '../game/profile'
+import { DEFAULT_PROFILE, renameProfile, useProfile } from '../game/profile'
 import { useWorldReady } from '../game/worldReady'
 import { isTouchDevice } from '../input/touch'
 import { setEditingLayout } from '../input/touchLayout'
 import { MAP, MAPS, pickMap, usePickedMap, type MapId } from '../map/theme'
 import { getNet, joinRoom, leaveRoom, savedRoom, sendNet, useNet } from '../net/netStore'
-import { createLink, inviteLink } from '../net/relayUrl'
+import { createLink, inviteLink, roomCodeFrom } from '../net/relayUrl'
 import { SettingsIcon } from './icons'
 import { uiSound } from './uiSound'
 
@@ -15,14 +15,13 @@ const CODE_LENGTH = 4
 const MAX_PLAYERS = 4
 const field = 'min-w-0 rounded-[3px] border border-white/20 bg-black/40 px-3 py-2 text-lg font-semibold text-ink outline-none focus:border-accent short:py-1 short:text-base'
 const label = 'text-sm font-semibold uppercase tracking-widest text-ink/60'
-const codeFrom = (v: string | null) => (v ?? '').toUpperCase().slice(0, CODE_LENGTH)
 
 /** Comes back to a room after a reload, or opens one once the picked map has loaded. */
 function useReturnToRoom(name: string) {
   useEffect(() => {
     if (getNet().status !== 'idle') return
     const url = new URL(window.location.href)
-    const invited = codeFrom(url.searchParams.get('room'))
+    const invited = roomCodeFrom(url.searchParams.get('room'))
     const saved = savedRoom()
     if (url.searchParams.has('create')) {
       url.searchParams.delete('create')
@@ -54,7 +53,11 @@ function MapCards({ picked }: { picked: MapId }) {
 /** Before there is a room: your name, the map for a new one, or a friend's code. */
 function Entry({ name, busy }: { name: string; busy: boolean }) {
   const picked = usePickedMap()
-  const [code, setCode] = useState(() => codeFrom(new URLSearchParams(window.location.search).get('room')))
+  // a code from an invite link, or the room this tab lost: joining it is then the main button. Read each time, not
+  // kept: a refused join forgets both, and the button goes with them
+  const offered = roomCodeFrom(new URLSearchParams(window.location.search).get('room') || savedRoom()?.room || '')
+  const [code, setCode] = useState(offered)
+  const join = (room: string) => void joinRoom(room, name, MODES.friends.sec)
   const create = () => {
     // another map is another town: load it first, the room opens when it is up
     if (picked !== MAP) window.location.replace(createLink(window.location.href, picked))
@@ -63,9 +66,14 @@ function Entry({ name, busy }: { name: string; busy: boolean }) {
   return (
     <div className="grid gap-3 short:gap-2">
       <input aria-label="Your name" placeholder="Your name" defaultValue={name} maxLength={16} onBlur={(e) => renameProfile(e.target.value)} className={field} />
+      {offered.length === CODE_LENGTH && (
+        <button type="button" className="btn-primary w-full py-3 text-xl tracking-[0.18em] short:py-2 short:text-lg" disabled={busy} onClick={() => join(offered)}>
+          {savedRoom()?.room === offered ? 'Rejoin' : 'Join'} room {offered}
+        </button>
+      )}
       <span className={label}>Map for your room</span>
       <MapCards picked={picked} />
-      <button type="button" className="btn-primary w-full py-3 text-xl tracking-[0.18em] short:py-2 short:text-lg" disabled={busy} onClick={create}>
+      <button type="button" className={`${offered.length === CODE_LENGTH ? 'btn-quiet' : 'btn-primary'} w-full py-3 text-xl tracking-[0.18em] short:py-2 short:text-lg`} disabled={busy} onClick={create}>
         Create a room
       </button>
       <span className={label}>Or join a friend</span>
@@ -73,10 +81,10 @@ function Entry({ name, busy }: { name: string; busy: boolean }) {
         className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault()
-          if (code.length === CODE_LENGTH) void joinRoom(code, name, MODES.friends.sec)
+          if (code.length === CODE_LENGTH) join(code)
         }}
       >
-        <input aria-label="Room code" placeholder="Room code" value={code} maxLength={CODE_LENGTH} onChange={(e) => setCode(codeFrom(e.target.value))} className={`${field} flex-1 tracking-[0.3em]`} />
+        <input aria-label="Room code" placeholder="Room code or link" value={code} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} onChange={(e) => setCode(roomCodeFrom(e.target.value))} className={`${field} flex-1 tracking-[0.3em]`} />
         <button type="submit" className="btn-quiet px-5 text-lg" disabled={busy || code.length !== CODE_LENGTH}>
           Join
         </button>
@@ -87,7 +95,17 @@ function Entry({ name, busy }: { name: string; busy: boolean }) {
 
 /** Inside a room: its code, the invite link, the map and the rules. */
 function RoomDetails({ room }: { room: string }) {
-  const [copied, setCopied] = useState(false)
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
+  useEffect(() => {
+    if (copy === 'idle') return
+    const timer = setTimeout(() => setCopy('idle'), 2500)
+    return () => clearTimeout(timer)
+  }, [copy])
+  const copyLink = () => {
+    // no clipboard on an insecure page or an old browser: say so, the code is right beside the button
+    const written = navigator.clipboard?.writeText(inviteLink(window.location.href, room, MAP)) ?? Promise.reject(new Error('no clipboard'))
+    void written.then(() => setCopy('copied'), () => setCopy('failed'))
+  }
   return (
     <div className="grid gap-3 short:gap-2">
       <div className="flex items-end justify-between gap-3">
@@ -95,15 +113,11 @@ function RoomDetails({ room }: { room: string }) {
           <span className={label}>Room code</span>
           <div className="text-5xl font-extrabold tracking-[0.3em] text-accent-hi short:text-3xl">{room}</div>
         </div>
-        <button
-          type="button"
-          className="btn-quiet px-3 py-2 text-base"
-          onClick={() => void navigator.clipboard?.writeText(inviteLink(window.location.href, room, MAP)).then(() => setCopied(true))}
-        >
-          {copied ? 'Link copied' : 'Copy invite link'}
+        <button type="button" className="btn-quiet px-3 py-2 text-base" onClick={copyLink}>
+          {{ idle: 'Copy invite link', copied: 'Link copied', failed: 'Copy failed, share the code' }[copy]}
         </button>
       </div>
-      <div className="relative aspect-[16/6] overflow-hidden rounded-[3px] border border-white/15 short:aspect-[16/4]">
+      <div className="relative aspect-[16/6] overflow-hidden rounded-[3px] border border-white/15 short:aspect-[16/3]">
         <img src={MAPS[MAP].image} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-3 pb-1.5 pt-6">
           <div className="text-xl font-bold uppercase tracking-wide text-white short:text-base">{MAPS[MAP].name}</div>
@@ -128,7 +142,7 @@ function PlayerList({ name }: { name: string }) {
           {rows.length}/{MAX_PLAYERS}
         </span>
       </div>
-      <ul className="grid gap-1.5">
+      <ul aria-live="polite" className="grid gap-1.5">
         {Array.from({ length: MAX_PLAYERS }, (_, i) => {
           const p = rows[i]
           return (
@@ -151,9 +165,14 @@ function StartBar({ onStart, hint }: { onStart: () => void; hint: ReactNode }) {
   const ready = useWorldReady()
   const hosting = net.host === net.you
   const hostName = net.peers.find((p) => p.id === net.host)?.name
+  // everyone who never typed a name is "Player": naming that host would only confuse
+  const hostLabel = hostName === DEFAULT_PROFILE.name ? 'the host' : hostName
+  const alone = net.peers.length === 0
   return (
     <div className="grid gap-2">
       {hosting ? (
+        <>
+        {alone && <p className="text-center text-base text-warn short:text-sm">On your own this is practice, not recorded on-chain.</p>}
         <button
           type="button"
           className="btn-primary w-full py-3 text-2xl tracking-[0.2em] short:py-2 short:text-xl"
@@ -163,11 +182,12 @@ function StartBar({ onStart, hint }: { onStart: () => void; hint: ReactNode }) {
             onStart()
           }}
         >
-          {ready ? 'Start match' : 'Loading'}
+          {!ready ? 'Loading' : alone ? 'Practice alone' : 'Start match'}
         </button>
+        </>
       ) : (
         <p role="status" className="animate-pulse rounded-[3px] border border-accent/50 bg-black/50 px-3 py-3 text-center text-lg font-bold uppercase tracking-wider text-accent-hi short:py-2 short:text-base">
-          {hostName ? `Waiting for ${hostName} to start` : 'Waiting for the host to come back'}
+          {hostLabel ? `Waiting for ${hostLabel} to start` : 'Waiting for the host to come back'}
         </p>
       )}
       {hint}
@@ -206,7 +226,7 @@ export function FriendsScreen({ onStart, onSettings, hint }: { onStart: () => vo
       <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/60 pb-2 pl-[max(0.75rem,var(--sal))] pr-[max(0.75rem,var(--sar))] pt-[max(0.5rem,var(--sat))] short:pb-1">
         <button
           type="button"
-          className="btn-quiet px-4 py-1.5 text-base short:py-1"
+          className="shrink-0 whitespace-nowrap btn-quiet px-4 py-1.5 text-base short:py-1"
           onClick={() => {
             leaveRoom()
             setLobby({ mode: 'classic' })
@@ -214,15 +234,16 @@ export function FriendsScreen({ onStart, onSettings, hint }: { onStart: () => vo
         >
           {joined ? 'Leave room' : 'Back'}
         </button>
-        <h2 className="text-2xl font-extrabold uppercase tracking-[0.18em] text-white short:text-lg">Play with friends</h2>
+        <h2 className="text-center text-2xl font-extrabold uppercase tracking-[0.18em] text-white short:text-lg max-sm:text-base">Play with friends</h2>
         <button type="button" aria-label="Settings" title="Settings" onClick={onSettings} className="grid h-9 w-11 place-items-center text-ink/70 hover:text-white">
           <SettingsIcon />
         </button>
       </header>
       <div className="mx-auto grid min-h-0 w-full max-w-4xl flex-1 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] content-start gap-3 overflow-y-auto py-3 pl-[max(0.75rem,var(--sal))] pr-[max(0.75rem,var(--sar))] max-sm:grid-cols-1 short:gap-2 short:overflow-hidden short:py-2">
         <section className="glass flex min-h-0 flex-col gap-3 overflow-y-auto p-4 short:gap-2 short:p-2">
+          {/* above the form: below it, a phone screen cut it off */}
+          {net.message && <p role="status" className={`shrink-0 text-base font-semibold ${net.status === 'error' ? 'text-danger-hi' : 'text-warn'}`}>{net.message}</p>}
           {joined ? <RoomDetails room={net.room} /> : <Entry name={name} busy={net.status === 'connecting'} />}
-          {net.message && <p className={`text-base ${net.status === 'error' ? 'text-danger-hi' : 'text-warn'}`}>{net.message}</p>}
           {joined && (
             <div className="sticky -bottom-4 -mx-4 -mb-4 mt-auto border-t border-white/10 bg-on-accent p-3 short:-bottom-2 short:-mx-2 short:-mb-2 short:p-2">
               <StartBar onStart={onStart} hint={hint} />
