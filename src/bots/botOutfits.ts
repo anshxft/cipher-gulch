@@ -65,10 +65,38 @@ export function hatGeometry(hat: Hat): THREE.BufferGeometry | null {
   return geo
 }
 
+const cloth = new WeakMap<THREE.Texture, THREE.Texture>()
+
+/** A light grey copy of the uniform's texture, made once per map, that any coat colour can tint. */
+function greyCloth(map: THREE.Texture): THREE.Texture {
+  const made = cloth.get(map)
+  if (made) return made
+  const image = map.image as CanvasImageSource & { width: number; height: number }
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.min(image.width, 1024)
+  canvas.height = Math.min(image.height, 1024)
+  const g = canvas.getContext('2d', { willReadFrequently: true })
+  if (!g) return map
+  g.drawImage(image, 0, 0, canvas.width, canvas.height)
+  const pixels = g.getImageData(0, 0, canvas.width, canvas.height)
+  const d = pixels.data
+  let sum = 0
+  for (let i = 0; i < d.length; i += 4) sum += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]
+  const lift = 200 / Math.max(1, sum / (d.length / 4)) // the same brightness whatever the source was
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.min(255, (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) * lift)
+  g.putImageData(pixels, 0, 0)
+  const grey = map.clone()
+  grey.source = new THREE.Source(canvas)
+  grey.needsUpdate = true
+  cloth.set(map, grey)
+  return grey
+}
+
 /** Recolour one of the soldier's cloned materials. */
 export function outfitMaterial(m: THREE.MeshStandardMaterial, outfit: BotOutfit): void {
-  if (m.name === 'uniform' && !outfit.camo) {
-    m.map = null
+  if (outfit.camo) return // the map's own kit: white in the snow, worn olive in the desert
+  if (m.name === 'uniform') {
+    if (m.map) m.map = greyCloth(m.map) // keeps the folds and blotches, so the colour reads as cloth
     m.color.set(outfit.coat)
   } else if (m.name === 'vest') {
     m.map = null
