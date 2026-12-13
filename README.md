@@ -6,6 +6,16 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Live demo:** https://dust-deathmatch.vercel.app
 
+## For judges: five things to try
+
+| Try this | What it shows |
+|---|---|
+| Lobby, **Zama vault**, **Daily**, then **Claim daily** | Coins drawn on-chain with FHE randomness, readable only in your browser. |
+| Play a match and press F at a glowing crate | A mystery box with published odds and a private result. |
+| On the result screen, press **Decrypt my reward** | The reward is decrypted for you, and the KMS proof and bounty targets are shown. |
+| Vault, **Rewards**, then **Try to peek as a stranger** | Zama refuses a key that does not own the balance. |
+| Vault, **Black market**, send a sealed offer | An encrypted offer meets an encrypted price; only sold or not sold goes public. |
+
 ## Why FHE matters
 
 A game on a public blockchain has no secrets: every value is readable by everyone. This is what the encryption hides here.
@@ -17,14 +27,6 @@ A game on a public blockchain has no secrets: every value is readable by everyon
 | Anyone could read your coin balance. | Balances are an ERC-7984 confidential token. Only you can decrypt yours. |
 | Whoever runs the server could pick the outcomes. | Randomness is generated on-chain (`FHE.randEuint8`). The server cannot choose or preview it. |
 
-### Why it matters when the opponents are bots
-
-The bots are code running in your browser. They never read the chain, so encryption does not protect you from them. What it does here:
-
-- **The people who share the chain with you cannot read your loot or your money.** The leaderboard is shared by every player; coin amounts, balances and market offers stay private.
-- **The server that relays your moves cannot choose, preview or read the outcomes.** Randomness comes from `FHE.randEuint8` on-chain and the values are allowed to you alone.
-- **It is the groundwork a multiplayer version needs.** This build has no multiplayer: you play against bots.
-
 ## Features
 
 - **Sealed loot crates.** Open a crate in a match and the contract draws its contents with encrypted randomness: a loot tier (guns, sight, ammo, armor vest, damage tonic) plus a hidden number of coins. Your browser decrypts it; nobody else can.
@@ -32,7 +34,7 @@ The bots are code running in your browser. They never read the chain, so encrypt
 - **Black market.** Spend GULCH on a cosmetic badge. The dealer's price is drawn on-chain as a ciphertext and your offer is encrypted in your browser, so neither number is ever public. You learn whether it sold, and only you can read what the dealer wanted.
 - **Check it yourself, in the game.** **Try to peek as a stranger** asks Zama to decrypt your balance with a brand-new key and shows the refusal. **Verify my crates** reads the KMS-proven results straight from Sepolia after a match.
 - **Play first, connect later.** A key made in your browser holds your rewards, so there is no popup mid-game. When you want them in your wallet, press **Claim to my wallet**; they move over still encrypted.
-- **Multiple game modes.** Quick Draw (5 minutes, first to 15 kills), Deathmatch (10 minutes, first to 30), High Noon (15 minutes, first to 50).
+- **Game modes.** Quick Draw (5 minutes, first to 15 kills), Deathmatch (10 minutes, first to 30), High Noon (15 minutes, first to 50), Bomb Squad (defuse 5 bombs, 3 blasts lose) and With Friends (a room code, no bots). Two maps: Dust Gulch and Silver Creek. Friends matches are practice only and write nothing on-chain.
 - **On-chain fairness.** After a match, each opened crate's roll is published with a Zama KMS proof that the contract checks on-chain.
 - **Secret bounty.** Each match has three rounds with a hidden target each. After the match the targets are revealed and the result screen shows who hunted them. Each kill you made on that round's target pays 10 to 25 GULCH, at an encrypted random rate. You sign your kill counts before the targets are opened, and `DustArena` checks on-chain that they are still sealed, so the numbers cannot be written to fit.
 - **Daily vault.** A daily login reward and a 50-coin vault crate that grants a perk for your next match, with its own encrypted balance, separate from GULCH.
@@ -103,12 +105,13 @@ Network: **Sepolia** (chain id 11155111)
 | `BlackMarket` | [`0x2a7Fd86D0b92d3201756E943d5CC3B2387fd7456`](https://sepolia.etherscan.io/address/0x2a7Fd86D0b92d3201756E943d5CC3B2387fd7456) | Offers, the dealer's price, the amount paid |
 | `DustVault` | [`0x2E3CE9a96d38E46304E817A4aF5f27960Af12a17`](https://sepolia.etherscan.io/address/0x2E3CE9a96d38E46304E817A4aF5f27960Af12a17) | Daily login coins and their balance |
 
-`DustArena`, `DustCoin` and `BlackMarket` source is verified on Sourcify: [DustArena](https://repo.sourcify.dev/11155111/0x014da3D94f7ea8f0CeA52eb8F4F432D413Cf408F), [DustCoin](https://repo.sourcify.dev/11155111/0xB677b2847563E5B79dF8025B3712E86aCc5191eC), [BlackMarket](https://repo.sourcify.dev/11155111/0x2a7Fd86D0b92d3201756E943d5CC3B2387fd7456).
+All five contracts are verified on Sourcify: [DustArena](https://repo.sourcify.dev/11155111/0x014da3D94f7ea8f0CeA52eb8F4F432D413Cf408F), [DustCoin](https://repo.sourcify.dev/11155111/0xB677b2847563E5B79dF8025B3712E86aCc5191eC), [DustLoot](https://repo.sourcify.dev/11155111/0x1ab0c71FcA20A7a12b75e31576Af99A615f7A219), [BlackMarket](https://repo.sourcify.dev/11155111/0x2a7Fd86D0b92d3201756E943d5CC3B2387fd7456), [DustVault](https://repo.sourcify.dev/11155111/0x2E3CE9a96d38E46304E817A4aF5f27960Af12a17).
 
 Source: [contracts/contracts](contracts/contracts). Function reference: [contracts/README.md](contracts/README.md). Deployment history: [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
 ### What is public, and what you have to trust
 
+- The bots run in your browser and never read the chain, so encryption does not protect you from them. It keeps your loot and coins from other people who share the chain, and stops the server choosing or previewing outcomes.
 - Kills, matches played, and the fact that a crate was opened are public on purpose.
 - Once a match is settled its crate tiers are public, so an observer can estimate roughly what you earned. The exact amounts stay hidden behind the random bonuses.
 - On the black market, who made an offer, for which badge, and whether it sold are public. So a sale tells an observer only that the buyer paid at least the badge's lowest price.
