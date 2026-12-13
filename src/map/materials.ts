@@ -1,6 +1,7 @@
 import { getSettings } from '../ui/settings'
 import { useMemo } from 'react'
-import { useTexture } from '@react-three/drei'
+import { useLoader, useThree } from '@react-three/fiber'
+import { SurfaceLoader } from './SurfaceLoader'
 import * as THREE from 'three'
 import { detectQuality } from '../scene/atmosphereConfig'
 import { SNOW } from './theme'
@@ -92,9 +93,11 @@ function applyBoxUv(mat: THREE.MeshStandardMaterial, tile: number) {
 export function useSurfaceMaterial(surface: Surface, tint = '#ffffff', roughness = 0.95, boxUv = true): THREE.MeshStandardMaterial {
   const base = `/textures/${FILES[surface]}`
   // ARM = Poly Haven packed map: R ambient occlusion, G roughness (B metal, unused)
-  const [diff, nor, arm] = useTexture(LOW_QUALITY
-    ? [`${base}_diff.jpg`]
-    : [`${base}_diff.jpg`, `${base}_nor.jpg`, `${base}_arm.jpg`])
+  const gl = useThree(state => state.gl)
+  const native = SNOW && LOW_QUALITY && ['snow', 'slush', 'planks'].includes(surface)
+  const [diff, nor, arm] = useLoader(SurfaceLoader, LOW_QUALITY
+    ? [`${base}_diff.${native ? 'ktx2' : 'jpg'}`]
+    : [`${base}_diff.jpg`, `${base}_nor.jpg`, `${base}_arm.jpg`], loader => { if (native) loader.setup(gl) })
   return useMemo(() => {
     for (const t of [diff, nor, arm]) {
       if (!t) continue

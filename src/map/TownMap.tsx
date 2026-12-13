@@ -1,3 +1,4 @@
+import { groundLight, lampBounce } from './groundLight'
 import { Heritage, historicPaint } from './Heritage'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
@@ -48,7 +49,8 @@ export function ColorBatch({ color, solids, decor = false, facade = false }: { c
       const h = Math.sin(Math.round(s.pos[0] / 11) * 12.9898 + Math.round(s.pos[2] / 11) * 78.233) * 43758.5453
       const v = 0.84 + (h - Math.floor(h)) * 0.24
       // cold light adds a touch of blue; the desert varies warm
-      m.setColorAt(i, SNOW ? new THREE.Color(v * 0.94, v * 0.98, v) : new THREE.Color(v, v * (0.97 + (h * 7 - Math.floor(h * 7)) * 0.05), v * 0.95))
+      const warm = SNOW ? lampBounce(s.pos) : 0
+      m.setColorAt(i, SNOW ? new THREE.Color(v * .94 + warm * .32, v * .98 + warm * .12, v) : new THREE.Color(v, v * (0.97 + (h * 7 - Math.floor(h * 7)) * 0.05), v * 0.95))
     })
     if (m.instanceColor) m.instanceColor.needsUpdate = true
     m.instanceMatrix.needsUpdate = true
@@ -95,7 +97,7 @@ export function TownMap() {
   useMemo(() => {
     if (!SNOW) return
     const tex = snowTexture()
-    for (const m of [sand, road]) dressSnow(m, tex)
+    for (const m of [sand, road]) dressSnow(m, tex, groundLight())
   }, [sand, road])
   const batches = useMemo(() => {
     const byLook = new Map<string, { color: string; facade: boolean; list: Solid[] }>()

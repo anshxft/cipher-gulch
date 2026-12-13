@@ -1,3 +1,5 @@
+import { Workshop } from './Workshop'
+import { WinterFlags } from './WinterFlags'
 import { Notices } from './Notices'
 import { LanternLight } from './LanternLight'
 import { useMemo, useRef } from 'react'
@@ -638,6 +640,8 @@ export function TownDetail() {
       <PaneSet panes={panes} />
       <LampSet lamps={lamps} />
       {SNOW && <Notices />}
+      {SNOW && <Workshop />}
+      {SNOW && <WinterFlags />}
       {SNOW && !LOW_QUALITY && <LanternLight lamps={lamps} />}
       <GroundScatter />
       {WAGON_MODELS.map((url, k) => (
