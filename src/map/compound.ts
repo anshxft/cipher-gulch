@@ -91,6 +91,13 @@ export function depotSolids(): Solid[] {
   return out
 }
 
+/** The ground the Depot's ceilings cover, in world metres: the rooms and the mid lane, not the sites or the light well. */
+export function depotRoofs(): Array<{ x0: number; x1: number; z0: number; z1: number; top: number }> {
+  const W = DEPOT.w
+  const covered: Array<[number, number, number, number]> = [[12, W, 0, LANE_N], [14, W, LANE_S, DEPOT.d], [0, 13, LANE_N, LANE_S], [17, W, LANE_N, LANE_S]]
+  return covered.map(([u0, u1, v0, v1]) => ({ x0: u(u0), x1: u(u1), z0: v(v0), z1: v(v1), top: H }))
+}
+
 /** Looks only, no colliders: plank floors and ceilings under the roofs, and a board over the ways into each site. */
 export function depotDressing(): { boxes: Solid[]; signs: Array<{ pos: Vec3; yaw: number; text: string; w: number }> } {
   const W = DEPOT.w

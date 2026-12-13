@@ -165,7 +165,7 @@ export function Scoreboard() {
   const m = useMatch((s) => s)
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.code !== 'Tab') return
+      if (e.code !== 'Tab' || !isPlaying()) return // in the lobby and pause menus Tab moves between buttons
       e.preventDefault()
       setIsOpen(true)
     }

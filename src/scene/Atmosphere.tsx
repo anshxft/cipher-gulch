@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import { FX_LAYER } from '../weapons/hitscan'
 import { sfx } from '../audio/sfx'
 import { gustLevel, isIndoors, weather, windUniforms } from './weather'
+import { hideUnderRoofs } from './roofs'
 import { TOWN_BOUNDS } from '../map/town'
 import { QUALITY, stormFogDensity, stormVisibility, wrapAround, type Quality } from './atmosphereConfig'
 import { GRADE, patchFogChunks, SKY_HAZE_GLSL, SUN_DIR } from './fogChunks'
@@ -346,7 +347,7 @@ function Dust({ layer }: { layer: Layer }) {
   const dot = useMemo(makeSoftDot, [])
   const points = useRef<THREE.Points>(null)
   const camera = useThree((s) => s.camera)
-  const { positions, speeds } = useMemo(() => {
+  const { positions, shown, speeds } = useMemo(() => {
     const p = new Float32Array(count * 3)
     const s = new Float32Array(count)
     for (let i = 0; i < count; i += 1) {
@@ -355,7 +356,8 @@ function Dust({ layer }: { layer: Layer }) {
       p[i * 3 + 2] = (Math.random() - 0.5) * half * 2
       s[i] = 0.5 + Math.random()
     }
-    return { positions: p, speeds: s }
+    // the flakes are simulated in `positions` and drawn from `shown`, where the indoor ones are moved out of sight
+    return { positions: p, shown: new Float32Array(p), speeds: s }
   }, [count, half])
 
   useFrame((state, rawDt) => {
@@ -370,7 +372,7 @@ function Dust({ layer }: { layer: Layer }) {
     pts.geometry.setDrawRange(0, active)
     if (!active) return
     const attr = pts.geometry.getAttribute('position') as THREE.BufferAttribute
-    const arr = attr.array as Float32Array
+    const arr = positions
     const cx = camera.position.x
     const cz = camera.position.z
     for (let i = 0; i < active; i += 1) {
@@ -380,13 +382,14 @@ function Dust({ layer }: { layer: Layer }) {
       arr[i * 3 + 1] = wrapAround(arr[i * 3 + 1] + (WIND.y * k * layer.fall * (0.7 + 0.5 * weather.snowfall) + Math.sin(t * 1.3 + i) * 0.25 + gust * 0.5) * dt, 6, 6)
       arr[i * 3 + 2] = wrapAround(arr[i * 3 + 2] + WIND.z * k * push * dt, cz, half)
     }
+    hideUnderRoofs(positions, attr.array as Float32Array, active)
     attr.needsUpdate = true
   })
 
   return (
     <points ref={points} frustumCulled={false} onUpdate={(o) => o.layers.set(FX_LAYER)}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-position" args={[shown, 3]} />
       </bufferGeometry>
       <pointsMaterial map={dot} alphaTest={0.01} size={layer.size} color="#ffffff" transparent opacity={layer.opacity} depthWrite={false} sizeAttenuation />
     </points>

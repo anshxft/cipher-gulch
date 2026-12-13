@@ -36,6 +36,16 @@ still has to be trusted.
   the relay saw, or the end of the round's time, plus a minute. A match also stops accepting results after three hours.
 - FHE keeps values secret and lets revealed ones be checked. It does not prove that a reported kill happened.
 
+## Dependency advisories
+
+Checked with `npm audit` on 13 December 2026. No versions were changed.
+
+- In the game, the flagged `ws` comes in through the Zama relayer SDK and `ethers`, and `cross-spawn` through
+  `@react-three/drei`. The browser uses its own WebSocket, and a search of the production build found no
+  `ws` server code and no `cross-spawn`.
+- On the chain server, `ethers` carries its own older `ws`. The friends relay uses a separate, newer `ws`
+  (8.23 or later), and the server's scripts do not open an `ethers` WebSocket provider.
+
 ## Reporting a problem
 
 Open an issue on the repository. Do not post keys or seed phrases.
