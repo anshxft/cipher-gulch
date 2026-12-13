@@ -1,4 +1,5 @@
-import { groundLight, lampBounce } from './groundLight'
+import { indirect, lightInstances } from './staticLight'
+import { groundLight } from './groundLight'
 import { Heritage, historicPaint } from './Heritage'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
@@ -49,8 +50,8 @@ export function ColorBatch({ color, solids, decor = false, facade = false }: { c
       const h = Math.sin(Math.round(s.pos[0] / 11) * 12.9898 + Math.round(s.pos[2] / 11) * 78.233) * 43758.5453
       const v = 0.84 + (h - Math.floor(h)) * 0.24
       // cold light adds a touch of blue; the desert varies warm
-      const warm = SNOW ? lampBounce(s.pos) : 0
-      m.setColorAt(i, SNOW ? new THREE.Color(v * .94 + warm * .32, v * .98 + warm * .12, v) : new THREE.Color(v, v * (0.97 + (h * 7 - Math.floor(h * 7)) * 0.05), v * 0.95))
+      const light = SNOW ? indirect(...s.pos, new THREE.Color()) : null
+      m.setColorAt(i, light ? light.multiply(new THREE.Color(v*.94,v*.98,v)) : new THREE.Color(v, v * (0.97 + (h * 7 - Math.floor(h * 7)) * 0.05), v * 0.95))
     })
     if (m.instanceColor) m.instanceColor.needsUpdate = true
     m.instanceMatrix.needsUpdate = true
@@ -91,6 +92,10 @@ function useRoadMaterial(): THREE.MeshStandardMaterial {
 }
 
 export function TownMap() {
+  const world = useRef<THREE.Group>(null)
+  useLayoutEffect(() => {
+    if (SNOW && world.current) lightInstances(world.current)
+  }, [])
   const sand = useSurfaceMaterial(SNOW ? 'snow' : 'sand', SNOW ? '#ffffff' : '#e8d2b0', 1)
   const road = useRoadMaterial()
   // snow map: drifts, paths, tracks, dirt and glitter on the ground and the street
@@ -107,7 +112,9 @@ export function TownMap() {
       const color = finish ?? s.color
       const facade = !finish && isFacadeWall(s)
       const key = `${color}${facade ? ' wall' : ''}`
-      byLook.set(key, { color, facade, list: [...(byLook.get(key)?.list ?? []), s] })
+      const batch = byLook.get(key)
+      if (batch) batch.list.push(s)
+      else byLook.set(key, { color, facade, list: [s] })
     })
     // one batch per look: boxes are 12 triangles, so splitting them by map chunk would only add draw calls
     return [...byLook.entries()]
@@ -127,7 +134,7 @@ export function TownMap() {
   }, [])
 
   return (
-    <group name="world">
+    <group name="world" ref={world}>
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[spanX / 2, 0.5, spanZ / 2]} position={[0, -0.5, 0]} />
         {TOWN_SOLIDS.map((s, i) => (

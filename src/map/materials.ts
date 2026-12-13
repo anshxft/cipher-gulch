@@ -29,6 +29,7 @@ const TILE_M: Record<Surface, number> = { planks: 2, plaster: 3, sand: 4, gravel
 /** Weaker GPUs (start-up quality below high) skip the normal and roughness/AO maps: one texture read a pixel, not three. */
 const saved = getSettings().quality
 const preset = saved === 'auto' ? detectQuality() : saved
+export const MINIMUM_QUALITY = preset === 'low'
 export const LOW_QUALITY = preset === 'medium' || preset === 'low'
 /** Surfaces whose ARM map carries real metalness (blue channel). */
 const METALS = new Set<Surface>(['metal', 'iron'])
@@ -94,7 +95,7 @@ export function useSurfaceMaterial(surface: Surface, tint = '#ffffff', roughness
   const base = `/textures/${FILES[surface]}`
   // ARM = Poly Haven packed map: R ambient occlusion, G roughness (B metal, unused)
   const gl = useThree(state => state.gl)
-  const native = SNOW && LOW_QUALITY && ['snow', 'slush', 'planks'].includes(surface)
+  const native = LOW_QUALITY
   const [diff, nor, arm] = useLoader(SurfaceLoader, LOW_QUALITY
     ? [`${base}_diff.${native ? 'ktx2' : 'jpg'}`]
     : [`${base}_diff.jpg`, `${base}_nor.jpg`, `${base}_arm.jpg`], loader => { if (native) loader.setup(gl) })

@@ -162,7 +162,7 @@ export default function App() {
     )}
     <div className={`absolute inset-0 ${idle ? 'invisible' : ''}`}>
     {/* offsetSize: measure the layout box, never a CSS-transformed one, or the gun sights sit off the crosshair */}
-    <Canvas resize={{ offsetSize: true }} shadows dpr={QUALITY[level].dpr} frameloop={idle ? 'never' : 'always'} camera={{ fov: 75, near: 0.05, far: 500 }} gl={{ toneMapping: THREE.CustomToneMapping }}>
+    <Canvas resize={{ offsetSize: true }} shadows dpr={QUALITY[level].dpr} frameloop={idle ? 'never' : 'always'} camera={{ fov: 75, near: 0.05, far: 500 }} gl={{ toneMapping: THREE.CustomToneMapping, antialias: QUALITY_LEVEL !== 'low' }}>
       {/* on every setting but an explicit 'low': a choice of 'high' on a PC that can't hold it would just lag */}
       {BENCH && <Bench setFx={setFx} />}
       {!BENCH && SAVED_QUALITY !== 'low' && lower && (

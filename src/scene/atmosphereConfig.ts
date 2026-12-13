@@ -61,7 +61,7 @@ export const QUALITY = {
   ultra: { dust: 1850, tumbleweeds: 8, shadowMap: 4096, postFx: true, dpr: 1.15 },
   high: { dust: 1400, tumbleweeds: 8, shadowMap: 2048, postFx: true, dpr: 1 },
   medium: { dust: 900, tumbleweeds: 5, shadowMap: 2048, postFx: false, dpr: 0.85 },
-  low: { dust: 400, tumbleweeds: 3, shadowMap: 2048, postFx: false, dpr: 0.75 },
+  low: { dust: 400, tumbleweeds: 3, shadowMap: 1024, postFx: false, dpr: 0.75 },
 } as const
 
 /** Where auto quality steps down to when the frame rate sags (one step at a time), or null at the bottom. */

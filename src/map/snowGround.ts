@@ -157,16 +157,21 @@ export function dressSnow(mat: THREE.MeshStandardMaterial, tex: THREE.DataTextur
   vec2 baked = texture2D(uGroundLight, streetUV).rg;
   vec2 snowSlope = (snowD.rg * 255.0 - 128.0) / 127.0 * ${MAX_SLOPE.toFixed(2)};
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.58, 0.72), snowD.b);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.095, 0.065) * (0.6 + diffuseColor.g), snowD.a * 0.85);
+  // Grain from the existing albedo breaks the melt line into small islands.
+  float grain = clamp(diffuseColor.g * 1.4, 0., 1.);
+  float soil = smoothstep(.16, .92, snowD.a + (0.52-grain)*.25 + snowD.b*.09);
+  vec3 mud = mix(vec3(.20,.145,.102),vec3(.083,.065,.052),snowD.b) * (.65 + grain);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mud, soil*.89);
   // Thaw collects in packed hollows. Use the same mask on both road layers.
   float pool = smoothstep(0.48, 0.82, snowD.a + snowD.b * 0.53)
     * (1.0 - smoothstep(0.015, 0.095, length(snowSlope)));
-  float glaze = pool * smoothstep(-0.4, 0.58, sin(vSnowW.x * 1.7 + sin(vSnowW.z)) + cos(vSnowW.z * 2.3));
+  float glaze = pool * smoothstep(.27, .79, snowD.b*.6 + soil*.32 + grain*.22);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18,0.235,0.27), glaze * 0.6) * (1.0 - 0.28*baked.r);`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
+  roughnessFactor = mix(roughnessFactor, .68, soil);
   roughnessFactor = mix(roughnessFactor, 0.39, pool);
   roughnessFactor = mix(roughnessFactor, 0.21, glaze);`,
         )

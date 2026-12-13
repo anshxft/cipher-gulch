@@ -1,3 +1,4 @@
+import { lightModel } from './staticLight'
 import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF, useTexture } from '@react-three/drei'
@@ -31,6 +32,7 @@ export function SilverBlock() {
         const shell = node.name === 'Shell' || node.name === 'Signs'
         node.traverse((child) => {
           if (!(child instanceof THREE.Mesh)) return
+          lightModel(child)
           child.material = material
           child.castShadow = shell
           child.receiveShadow = true

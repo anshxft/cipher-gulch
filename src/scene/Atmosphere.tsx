@@ -212,7 +212,7 @@ function SkyLight() {
   )
 }
 
-const SHADOW_FRAMES = 10
+const SHADOW_FRAMES = 3
 
 function StaticShadows() {
   const gl = useThree((s) => s.gl)

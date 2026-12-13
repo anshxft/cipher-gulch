@@ -1,3 +1,4 @@
+import { MINIMUM_QUALITY } from './materials'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { useTexture } from '@react-three/drei'
@@ -28,7 +29,7 @@ const EDGE_FROM = 1.5
 const EDGE_TO = 9
 /** Undergrowth: clusters through the town, and how far away it stops being drawn (metres). */
 const CLUSTERS = 340
-const CLUTTER_DRAW_M = 70
+const CLUTTER_DRAW_M = MINIMUM_QUALITY ? 48 : 70
 /** The frozen river runs east-west just outside the north edge. */
 const RIVER_Z = TOWN_BOUNDS.minZ - 4.5
 const RIVER_W = 6
@@ -81,7 +82,7 @@ const paint = (g: THREE.BufferGeometry, color: (i: number) => THREE.Color) => {
 
 /** A lumpy stone, bare grey on its sides with snow lying on every face that looks up. */
 function rockGeometry() {
-  const g = new THREE.IcosahedronGeometry(1, 1)
+  const g = new THREE.IcosahedronGeometry(1, MINIMUM_QUALITY ? 0 : 1)
   const p = g.attributes.position
   for (let i = 0; i < p.count; i += 1) {
     // the same corner is listed once per face: derive the lump from its position so the faces stay joined
@@ -118,7 +119,7 @@ function fanGeometry(blades: number, height: number, width: number, spread: numb
 
 /** A bare winter bush: a fan of twigs with clumps of snow caught in it. */
 function bushGeometry() {
-  const twigs = fanGeometry(34, 0.75, 0.018, 0.55, '#3d2f24', '#8a7563', 31)
+  const twigs = fanGeometry(MINIMUM_QUALITY ? 15 : 34, 0.75, 0.018, 0.55, '#3d2f24', '#8a7563', 31)
   const r = rng(8)
   const clumps = Array.from({ length: 4 }, () => {
     const s = 0.09 + r() * 0.08
@@ -171,7 +172,7 @@ function Undergrowth() {
     const sets: Array<[Bit[], THREE.BufferGeometry, THREE.Material]> = [
       [rocks, rockGeometry(), solid],
       [bushes, bushGeometry(), thin],
-      [grass, fanGeometry(16, 0.46, 0.022, 0.26, '#6b5a38', '#c2ac74', 19), thin],
+      [grass, fanGeometry(MINIMUM_QUALITY ? 6 : 16, 0.46, MINIMUM_QUALITY ? 0.032 : 0.022, 0.26, '#6b5a38', '#c2ac74', 19), thin],
     ]
     return sets.flatMap(([bits, geo, mat], kind) =>
       chunked(bits, (b) => [b.x, b.z]).map((group) => {
