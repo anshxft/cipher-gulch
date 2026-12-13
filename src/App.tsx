@@ -1,4 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
+import { ContextNotice } from './scene/ContextNotice'
+import { AudioLifecycle } from './audio/AudioLifecycle'
 import { perfStats } from './ui/perfStats'
 import { getHud } from './ui/hudStore'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
@@ -154,6 +156,8 @@ export default function App() {
   const pickedMap = usePickedMap() // the lobby backdrop shows the map picked for the next match
   // full speed while loading (the warm-up counts frames), then no 3D at all in the lobby: drawing the town there, even
   // slowly, made the menu stutter on integrated GPUs, so a picture of the map stands in
+  const host = useRef<HTMLDivElement>(null)
+  const [mounted, setMounted] = useState(false)
   const idle = useWorldReady() && inLobby && !BENCH
   setRenderBudget(level) // draw distance and haze for this level (a plain store, read by the frame loop)
   const [fx, setFx] = useState(true) // only the ?bench self-test ever turns effects off
@@ -168,9 +172,9 @@ export default function App() {
         style={{ transform: 'translate(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -8px)) scale(1.08)' }}
       />
     )}
-    <div className={`absolute inset-0 ${idle ? 'invisible' : ''}`}>
+    <div ref={host} className={`absolute inset-0 ${idle ? 'invisible' : ''}`}>
     {/* offsetSize: measure the layout box, never a CSS-transformed one, or the gun sights sit off the crosshair */}
-    <Canvas resize={{ offsetSize: true }} shadows="percentage" dpr={QUALITY[level].dpr} frameloop={idle ? 'never' : 'always'} camera={{ fov: 75, near: 0.05, far: 500 }} gl={{ toneMapping: THREE.CustomToneMapping, antialias: QUALITY_LEVEL !== 'low' }}>
+    <Canvas resize={{ offsetSize: true }} shadows="percentage" dpr={QUALITY[level].dpr} frameloop={idle ? 'never' : mounted ? 'always' : 'demand'} camera={{ fov: 75, near: 0.05, far: 500 }} gl={{ toneMapping: THREE.CustomToneMapping, antialias: QUALITY_LEVEL !== 'low' }}>
       {/* auto only: a setting the player picked stays as picked */}
       {BENCH && <Bench setFx={setFx} />}
       {!BENCH && choice === 'auto' && lower && (
@@ -204,7 +208,7 @@ export default function App() {
           <Pickups player={player} />
           <GroundGuns />
         </group>
-        <WorldWarmup />
+        <WorldWarmup onMounted={setMounted} />
       </Suspense>
     </Canvas>
     </div>
@@ -215,9 +219,9 @@ export default function App() {
     {/* the match HUD waits behind the lobby (hidden, not unmounted) */}
     <div className={inLobby ? 'hidden' : 'contents'}>
     <Hud />
-    <FpsMeter />
+    {!inLobby && <FpsMeter />}
     <ChainBadge />
-    <Radar />
+    {!inLobby && <Radar />}
     <TopBar />
     <BountyBanner />
     <BountyIntro />
@@ -231,12 +235,14 @@ export default function App() {
     <KillFeed />
     <Scoreboard />
     </div>
+    <AudioLifecycle lobby={inLobby} />
     <TouchControls />
     <StartMenu />
     <MatchOver />
     <Countdown />
     <DeployScreen />
     <Loader />
+    <ContextNotice host={host} />
     </div>
   )
 }

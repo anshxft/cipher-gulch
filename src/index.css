@@ -255,3 +255,21 @@ html.touch.scoped [data-hud='backpack'] { display: none; }
 @media (orientation: portrait) {
   html.scoped button[aria-label^='Lean'] { translate: 0 calc(var(--scope-r) + 70px); }
 }
+
+.settings-dialog {
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--color-accent) transparent;
+  color-scheme: dark;
+}
+.settings-dialog input[type="range"] {
+  accent-color: var(--color-accent);
+  min-height: 2rem;
+  max-width: 34vw;
+}
+.settings-dialog select { min-height: 2.25rem; cursor: pointer; }
+.settings-dialog :focus-visible { outline-offset: 3px; }
+@media (max-width: 410px) {
+  .settings-dialog label { gap: .375rem; font-size: 1rem; }
+}

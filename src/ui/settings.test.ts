@@ -7,6 +7,14 @@ const memStore = () => {
 }
 
 describe('settings', () => {
+  it('remembers the chosen volume through mute and reload', () => {
+    const store = memStore()
+    updateSettings({ master: 0.35 }, store)
+    updateSettings({ master: 0 }, store)
+    expect(loadSettings(store)).toMatchObject({ master: 0, lastVolume: 0.35 })
+    updateSettings(DEFAULT_SETTINGS, store)
+  })
+
   it('accepts the opt-in ultra preset', () => expect(sanitize({ quality: 'ultra' }).quality).toBe('ultra'))
   it('falls back to defaults for garbage', () => {
     expect(sanitize(null)).toEqual(DEFAULT_SETTINGS)

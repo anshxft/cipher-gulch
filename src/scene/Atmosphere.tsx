@@ -398,6 +398,7 @@ const windFog = (t: number) => weather.fog * (1 + 0.35 * gustLevel(t))
 
 /** Drives what the wind touches: shared clock and gust for swaying props, fog that thickens in a gust, the wind sound. */
 function WindDriver({ calm }: { calm: boolean }) {
+  const nextAudio = useRef(0)
   const camera = useThree((s) => s.camera)
   const scene = useThree((s) => s.scene)
   useFrame((state) => {
@@ -407,8 +408,11 @@ function WindDriver({ calm }: { calm: boolean }) {
     windUniforms.uGust.value = gust * weather.wind
     const fog = scene.fog as THREE.FogExp2 | null
     if (calm && fog && 'density' in fog) fog.density = renderBudget.fog * windFog(t) // outside the lobby DustStorm sets it, with the same factor
+    // Gain ramps last 300–400 ms. Sample shelter at 15 Hz instead of every render.
+    if (calm || t < nextAudio.current) return
+    nextAudio.current = t + 1 / 15
     const p = camera.position
-    sfx.setWind(Math.min(1, weather.wind * (0.3 + 0.7 * gust)) * (calm ? 0.45 : 1), isIndoors(p.x, p.y, p.z) ? 1 : 0, !calm)
+    sfx.setWind(Math.min(1, weather.wind * (0.3 + 0.7 * gust)), isIndoors(p.x, p.y, p.z) ? 1 : 0, true)
   })
   return null
 }

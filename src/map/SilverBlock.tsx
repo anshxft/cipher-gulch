@@ -1,5 +1,5 @@
 import { lightModel } from './staticLight'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
@@ -41,8 +41,12 @@ export function SilverBlock() {
         if (!shell) parts.push({ node, plot })
       }
     })
-    return { root, parts }
+    // These local transforms never move. Parent updates and visibility still propagate.
+    root.updateMatrixWorld(true)
+    root.traverse(node => { node.matrixAutoUpdate = false })
+    return { root, parts, material }
   }, [models, atlas])
+  useEffect(() => () => block.material.dispose(), [block])
   useFrame(({ camera }) => {
     for (const { node, plot } of block.parts) {
       node.visible = silverDetailVisible(plot, node.name, camera.position, node.visible, renderBudget.drawDistance)

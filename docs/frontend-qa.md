@@ -1,0 +1,69 @@
+# Cipher Gulch frontend QA · 13 December 2026
+
+## How to read these results
+
+One run per map and version against local Vite production builds with the same renderer probe enabled. Each run used a fresh headless Chromium 141 process with SwiftShader, Low, 480 × 270 CSS pixels and DPR 1. Baseline was 7d9c168. No physical GPU was available. The measurements include software rendering, browser scheduling and shared host contention. They cannot predict a gaming PC's frame rate or isolate individual causes.
+
+Times start at navigation. Screen is the first observed loading indicator, world is the first observed mounted town, and lobby is when the loading overlay disappeared. After one more second, 180 requestAnimationFrame intervals were sampled in the lobby. The 1% low uses the mean of the two longest intervals. Percentiles use nearest rank. Renderer counts come from the last 3D frame before idle. Heap is JavaScript memory after sampling, excluding GPU memory. Long tasks were counted through lobby arrival.
+
+| Measurement | Silver Creek before | Silver Creek after | Dust Gulch before | Dust Gulch after |
+|---|---:|---:|---:|---:|
+| Screen (s) | 3.45 | 4.17 | 2.25 | 1.35 |
+| World (s) | 220.23 | 192.04 | 153.31 | 73.35 |
+| Lobby (s) | 310.61 | 319.56 | 195.67 | 132.87 |
+| Lobby FPS | 2.43 | 3.58 | 2.03 | 2.56 |
+| 1% low FPS | 0.053 | 0.069 | 0.046 | 0.053 |
+| p95 (ms) | 850.0 | 416.6 | 949.9 | 783.3 |
+| p99 (ms) | 7283.1 | 10032.9 | 17482.7 | 7999.7 |
+| Draw calls | 333 | 336 | 270 | 270 |
+| Geometries | 559 | 559 | 461 | 461 |
+| Textures | 231 | 231 | 231 | 231 |
+| Heap (MB) | 267.0 | 268.9 | 226.6 | 226.6 |
+| Long tasks | 197 | 190 | 205 | 110 |
+| Longest task (ms) | 90916 | 98275 | 31014 | 40794 |
+
+## Changes and checks
+
+- Limited pre-mount rendering to invalidations. Kept full match resolution and existing manual presets. The hidden upload pass uses a 2 × 2 viewport and restores camera, visibility and viewport on failure. Removed intermediate per-vertex arrays during LOD construction and avoided recomposing static building transforms.
+- Preserved the upstream Silver Creek floor offset. Both maps, assets, branding, weather and animation remain. The map selector still loads a different town by page navigation when a match starts.
+- Stopped the hidden radar and frame meter in the lobby. Avoided concurrent playback of the lobby and loader films. Honoured reduced motion. Announced progress as estimated and reduced repeated deployment updates.
+- Added a keyboard-accessible settings dialog, visible focus and small-screen scrolling. Reused the GPU probe, kept Auto's existing step-down logic and preserved manual choices. No new dynamic resolution changes.
+- Added a shared audio output with short gain ramps, tab muting, saved pre-mute volume, user activation checks, fewer ambient updates and reusable listener and step data. Added a context-loss notice and requested new static shadows after restoration.
+- Settings checks in Chromium at 320 × 568 and 844 × 390 with DPR 2 and 1440 × 900 with DPR 1 covered focus, Escape, four reopen cycles per size, quality changes, reduced motion and simulated context events. No horizontal dialog overflow. The injected events check the notice only.
+- No added project dependencies. No contracts, chain code, reward logic, APIs or multiplayer protocols changed. The upstream floor placement change in SilverBlock was reviewed before reapplying the local optimization.
+
+## Limits
+
+The test does not measure match FPS. The very long stalls deserve a hardware trace of shader compilation, texture upload and garbage collection before any claim of smoothness. Silver Creek's p95 improved but its p99 and total lobby time increased. Preview switching is not full map unloading. Real GPU loss, prolonged matches, repeated full match exits, live multiplayer, listening tests, a room-by-room visual pass and Chrome, Edge, Safari and Firefox releases remain unverified.
+
+## Changed source files
+
+- `src/App.tsx`
+- `src/audio/AudioLifecycle.tsx`
+- `src/audio/SpatialAudio.tsx`
+- `src/audio/sfx.ts`
+- `src/audio/spatial.ts`
+- `src/game/WorldWarmup.tsx`
+- `src/game/drawEverything.test.ts`
+- `src/game/drawEverything.ts`
+- `src/index.css`
+- `src/map/DrawDistance.tsx`
+- `src/map/SilverBlock.tsx`
+- `src/scene/Atmosphere.tsx`
+- `src/scene/ContextNotice.tsx`
+- `src/scene/StaticShadows.tsx`
+- `src/scene/atmosphereConfig.ts`
+- `src/scene/gpuProbe.test.ts`
+- `src/ui/DeployScreen.tsx`
+- `src/ui/Loader.tsx`
+- `src/ui/Lobby.tsx`
+- `src/ui/SettingsMenu.tsx`
+- `src/ui/WinterFilm.tsx`
+- `src/ui/settings.test.ts`
+- `src/ui/settings.ts`
+
+## Release checks
+
+All 345 Vitest cases across 79 files passed. The normal production build passed without the development probe. Vite flagged chunks larger than 500 kB. Lint reported one existing unused parameter in contracts/scripts/limits.ts, outside the frontend scope.
+
+Six alternating preview switches per map held at one video element and 231 renderer textures. No WebGL error was observed at lobby arrival. The first optimization trial had worse average lobby frame rates on both maps (1.05 and 1.46 FPS). The after columns reflect the rerun with metadata preloading and the smaller hidden upload viewport. Neither trial establishes a causal or device-wide performance gain.

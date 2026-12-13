@@ -52,8 +52,18 @@ function farCopy(geo: THREE.BufferGeometry): THREE.BufferGeometry | null {
   const index = geo.index
   if (ready && index && index.count / 3 >= LOD_MIN_TRIS) {
     const pos = geo.attributes.position
-    const xyz = new Float32Array(pos.count * 3)
-    for (let i = 0; i < pos.count; i += 1) xyz.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3)
+    // Meshopt reads the positions. Reuse packed floats, unpack only interleaved or encoded attributes.
+    let xyz: Float32Array
+    if (pos instanceof THREE.BufferAttribute && pos.itemSize === 3 && pos.array instanceof Float32Array && !pos.normalized) {
+      xyz = pos.array
+    } else {
+      xyz = new Float32Array(pos.count * 3)
+      for (let i = 0; i < pos.count; i++) {
+        xyz[3 * i] = pos.getX(i)
+        xyz[3 * i + 1] = pos.getY(i)
+        xyz[3 * i + 2] = pos.getZ(i)
+      }
+    }
     const target = Math.floor((index.count * LOD_KEEP) / 3) * 3
     const [kept] = MeshoptSimplifier.simplify(new Uint32Array(index.array), xyz, 3, target, LOD_ERROR) as [Uint32Array, number]
     if (kept.length < index.count * 0.8) {

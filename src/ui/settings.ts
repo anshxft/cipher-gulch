@@ -6,6 +6,7 @@ export type Settings = {
   /** multiplier on the base mouse sensitivity */
   sensitivity: number
   master: number
+  lastVolume: number
   sfx: number
   quality: QualitySetting
   crosshairColor: string
@@ -15,6 +16,7 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   sensitivity: 1,
   master: 0.8,
+  lastVolume: 0.8,
   sfx: 1,
   quality: 'auto',
   crosshairColor: '#f4ead8',
@@ -33,6 +35,7 @@ export function sanitize(raw: unknown): Settings {
   return {
     sensitivity: clamp(r.sensitivity, 0.2, 3, d.sensitivity),
     master: clamp(r.master, 0, 1, d.master),
+    lastVolume: clamp(r.lastVolume, 0, 1, d.lastVolume) || d.lastVolume,
     sfx: clamp(r.sfx, 0, 1, d.sfx),
     quality: r.quality === 'ultra' || r.quality === 'high' || r.quality === 'medium' || r.quality === 'low' || r.quality === 'auto' ? r.quality : d.quality,
     crosshairColor: typeof r.crosshairColor === 'string' && /^#[0-9a-f]{6}$/i.test(r.crosshairColor) ? r.crosshairColor : d.crosshairColor,
@@ -63,6 +66,7 @@ const listeners = new Set<() => void>()
 
 export function updateSettings(patch: Partial<Settings>, store: Store | null = storage()): Settings {
   state = sanitize({ ...state, ...patch })
+  if (state.master > 0) state.lastVolume = state.master
   try {
     store?.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {

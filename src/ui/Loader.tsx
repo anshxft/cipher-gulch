@@ -69,18 +69,20 @@ export function Loader() {
     return () => clearInterval(id)
   }, [done])
   const pct = useSteadyPercent(done, loaded / Math.max(total, EXPECTED_FILES))
+  const stage = done ? 'Ready' : stageOf(item, progress >= 100 && !active && !worldReady)
   if (gone) return null
   return (
     <div
       className="absolute inset-0 z-50 font-ui text-ink transition-opacity duration-700"
       style={{ opacity: done ? 0 : 1 }}
       role="progressbar"
+      aria-valuetext={done ? stage : stage + `, approximately ${pct}%`}
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label="Loading"
     >
-      <LoadScreen mode={MODES[getLobby().mode].label} stage={stageOf(item, progress >= 100 && !active && !worldReady)} pct={pct} tip={tips[tip % tips.length]} />
+      <LoadScreen mode={MODES[getLobby().mode].label} stage={stage} pct={pct} tip={tips[tip % tips.length]} />
     </div>
   )
 }

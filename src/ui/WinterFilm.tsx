@@ -1,13 +1,19 @@
+import { useWorldReady } from '../game/worldReady'
 import { useEffect, useRef } from 'react'
 
 export function WinterFilm({ scene, sand = false }: { scene: 'Lobby' | 'Loading'; sand?: boolean }) {
+  const ready = useWorldReady()
+  const visible = scene === 'Loading' || ready
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const video = ref.current!
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const sync = () => {
       if (document.hidden || reduced.matches) video.pause()
-      else void video.play().catch(() => {})
+      else {
+        if (video.getAttribute('src') !== video.dataset.film) video.src = video.dataset.film!
+        if (visible) void video.play().catch(() => {})
+      }
     }
     sync()
     reduced.addEventListener('change', sync)
@@ -17,7 +23,7 @@ export function WinterFilm({ scene, sand = false }: { scene: 'Lobby' | 'Loading'
       document.removeEventListener('visibilitychange', sync)
       video.pause()
     }
-  }, [])
+  }, [visible, sand, scene])
   const film = sand ? '/Dust' : '/Winter-' + scene
   return (
     <video
@@ -25,10 +31,10 @@ export function WinterFilm({ scene, sand = false }: { scene: 'Lobby' | 'Loading'
       muted
       loop
       playsInline
-      preload="auto"
+      preload="metadata"
       aria-hidden="true"
       poster={`${film}.webp`}
-      src={`${film}.mp4`}
+      data-film={`${film}.mp4`}
       className={scene === 'Lobby' ? (sand ? 'dust-film' : 'winter-film') : 'loading-film'}
     />
   )
