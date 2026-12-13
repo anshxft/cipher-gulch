@@ -4,12 +4,16 @@ import { overlaps } from './building'
 import { townDetail } from './detail'
 import { LOFT_Y, stockyard } from './stockyard'
 import { streetProps } from './street'
-import { DISTRICT_NAMED, LANDMARKS, TOWN_SOLIDS, TOWN_SPAWNS } from './town'
+import { DISTRICT_NAMED, PROCEDURAL_SHOPS, LANDMARKS, TOWN_SOLIDS, TOWN_SPAWNS } from './town'
 import { CRATE_SPOTS } from '../game/crateSpots'
 
 describe('town detail', () => {
   const { boxes, signs } = townDetail()
-  it('modern houses carry no shop signs; only landmarks and the Depot sites have boards', () => expect(signs.length).toBe(LANDMARKS.signs.length + depotDressing().signs.length))
+  it('puts one sign on every historic storefront', () => {
+    const stores = [...PROCEDURAL_SHOPS, ...DISTRICT_NAMED]
+    expect(signs.length).toBe(stores.length + LANDMARKS.signs.length + depotDressing().signs.length)
+    for (const { name } of stores) expect(signs.some(sign => sign.text === name)).toBe(true)
+  })
   it('names at least 8 district buildings', () => expect(DISTRICT_NAMED.length).toBeGreaterThanOrEqual(8))
   it('main street has a water trough by every other lamp, on both sides', () => {
     const troughs = streetProps().pieces.filter((p) => p.kind === 'trough')

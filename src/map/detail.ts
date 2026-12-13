@@ -371,9 +371,14 @@ export function townDetail(): TownDetailParts {
   }
   const yawFor: Record<Side, number> = { e: Math.PI / 2, w: -Math.PI / 2, s: 0, n: Math.PI }
   const shopFront = (def: BuildingDef, name: string, front: Side, i: number, rise: number) => {
-    // modern houses keep the porch (and balconies, which are walkable) but get no western false front or shop sign
     solid(porch(def, front, leans, posts, pieces))
-    if (SNOW) return
+    if (SNOW) {
+      const depth = alongX(front) ? def.d : def.w
+      const barn = ['STABLE', 'LIVERY', 'CHAPEL', 'SCHOOL'].includes(name)
+      const y = def.floors * FLOOR_H + (barn ? 1.08 : name === 'BARBER' || name === 'DOCTOR' ? 1.14 : 1.27)
+      signs.push({ pos: onSide(def, front, 0, depth * 0.03 + 0.07, y), yaw: yawFor[front], text: name, w: barn ? 3.4 : 4.1 })
+      return
+    }
     const ff = falseFront(def, front, i, FACADE_PAINT[i % FACADE_PAINT.length], rise)
     boxes.push(...ff.boxes)
     pieces.push(...ff.pieces)
