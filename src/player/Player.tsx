@@ -25,7 +25,6 @@ import { farthestSpawn, livingActors, registerActor } from '../bots/actors'
 import { getLobby } from '../game/boot'
 import { getNet, sendNet } from '../net/netStore'
 import { DEATH_ROLL_MAX, DEATH_TURN_RATE, easeAngle, lookAt } from './deathCam'
-import { playReplay, stopReplay, type Shot as ReplayShot } from '../game/deathReplay'
 import type { Vec3 } from '../map/building'
 import { findVault, VAULT_SEC } from '../map/vaults'
 import { CLIMB_SPEED, DECK_SPOT, ladderGrab, LADDER_TOP, LADDER_YAW, onLadder } from '../map/ladder'
@@ -273,12 +272,7 @@ export function Player({ ref, spawn = [0, 2, 8], spawns, sensitivity = 0.0022 }:
         velH.current = [0, 0]
         velY.current = 0
         protectedUntil.current = performance.now() + SPAWN_PROTECT_MS
-        setHud({ hp: MAX_HP, dead: false, respawnIn: 0, protectedUntil: protectedUntil.current, killedBy: null, replay: null })
-        // the replay's zoom ends with it, not over the first moment of the new life
-        if (camera instanceof THREE.PerspectiveCamera) {
-          camera.fov = BASE_FOV
-          camera.updateProjectionMatrix()
-        }
+        setHud({ hp: MAX_HP, dead: false, respawnIn: 0, protectedUntil: protectedUntil.current, killedBy: null })
       }
     }
     const inp = dead ? NEUTRAL : input.current
@@ -487,10 +481,8 @@ export function Player({ ref, spawn = [0, 2, 8], spawns, sensitivity = 0.0022 }:
     }
     camera.position.set(next.x + cos * leanX, next.y - FOOT_TO_CENTER + eyeHeight.current - Math.abs(leanX) * 0.12, next.z - sin * leanX)
     camera.rotation.order = 'YXZ'
-    let shot: ReplayShot | null = null
     if (deadFor.current >= 0) {
       const killerId = getHud().killedBy?.id
-      shot = playReplay(killerId, deadFor.current)
       const killer = killerId ? livingActors().find((a) => a.id === killerId) : undefined
       const v = deathView.current
       if (killer) {
@@ -499,19 +491,12 @@ export function Player({ ref, spawn = [0, 2, 8], spawns, sensitivity = 0.0022 }:
         v.pitch += (to.pitch - v.pitch) * Math.min(1, dt * DEATH_TURN_RATE)
       }
       camera.rotation.set(v.pitch, v.yaw, Math.min(DEATH_ROLL_MAX, deadFor.current * 1.2))
-      if (shot) {
-        // the last seconds again, through the killer's eyes
-        camera.position.set(...shot.eye)
-        camera.rotation.set(shot.pitch, shot.yaw, 0)
-      }
-      setHud({ replay: shot ? (getHud().killedBy?.id ?? null) : null })
     } else {
-      stopReplay()
       camera.rotation.set(pitch.current, yaw.current, -lean.current * LEAN_ROLL)
     }
 
     if (camera instanceof THREE.PerspectiveCamera) {
-      const targetFov = shot ? shot.fov : inp.aim ? getHud().aimFov : sprinting.current && horizSpeed > MOVE.runSpeed ? SPRINT_FOV : BASE_FOV
+      const targetFov = inp.aim ? getHud().aimFov : sprinting.current && horizSpeed > MOVE.runSpeed ? SPRINT_FOV : BASE_FOV
       if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * (inp.aim ? 14 : 8))
         camera.updateProjectionMatrix()

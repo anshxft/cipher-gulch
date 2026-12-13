@@ -364,26 +364,17 @@ function KillerHealth({ hp }: { hp: number }) {
  * how hurt they are and how the fight went, beside the respawn ring. The middle stays clear so you can see them.
  * On phones the controls step aside while it shows, so it never sits on a button.
  */
-function DeathScreen({ respawnIn, killer, headshot, killcam, replaying }: { respawnIn: number; killer: string | null; headshot: boolean; killcam: Killcam | null; replaying: boolean }) {
+function DeathScreen({ respawnIn, killer, headshot, killcam }: { respawnIn: number; killer: string | null; headshot: boolean; killcam: Killcam | null }) {
   const dist = killcam?.distance == null ? null : `${Math.round(killcam.distance)} m`
   return (
-    <div data-hud="death" className={`pointer-events-none absolute inset-0 overflow-hidden font-ui text-ink ${replaying ? '' : '[backdrop-filter:grayscale(0.75)_contrast(1.05)_brightness(0.82)] touch:bg-black/25 touch:[backdrop-filter:none]'}`}>
-      <div className={`absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(70,6,2,0.62)_100%)] ${replaying ? 'opacity-40' : ''}`} />
+    <div data-hud="death" className="pointer-events-none absolute inset-0 overflow-hidden font-ui text-ink [backdrop-filter:grayscale(0.75)_contrast(1.05)_brightness(0.82)] touch:bg-black/25 touch:[backdrop-filter:none]">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(70,6,2,0.62)_100%)]" />
       {/* cinematic bars */}
       <div className="absolute inset-x-0 top-0 h-[9%] bg-black/85" style={{ animation: 'bar-top 0.4s ease-out both' }} />
       <div className="absolute inset-x-0 bottom-0 h-[9%] bg-black/85" style={{ animation: 'bar-bottom 0.4s ease-out both' }} />
 
-      {replaying && (
-        <div className="absolute left-1/2 top-[21%] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap bg-black/70 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.2em] short:top-[23%]">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-danger" />
-          Replay <span className="text-ink/60">through {killer ?? 'their'}&rsquo;s eyes</span>
-        </div>
-      )}
-
-      {replaying && <span className="absolute left-1/2 top-[34%] -translate-x-1/2 bg-accent px-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] text-black">You</span>}
-
       {/* killer marker in the middle, once the camera has turned to them */}
-      {killer && !replaying && (
+      {killer && (
         <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ animation: 'death-in 0.3s ease-out 0.7s both' }}>
           <span className="mb-1 bg-danger-deep px-2 py-0.5 text-xs font-extrabold uppercase tracking-[0.18em] text-white [clip-path:polygon(4px_0,100%_0,100%_calc(100%-4px),calc(100%-4px)_100%,0_100%,0_4px)]">{killer}</span>
           <svg width="18" height="12" viewBox="0 0 18 12" className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"><path d="M0 0h18L9 12z" fill="var(--color-danger)" /></svg>
@@ -450,7 +441,6 @@ export function Hud() {
   const killedBy = useHud((s) => s.killedBy)
   const killerName = useMatch((m) => (killedBy ? (m.scores[killedBy.id]?.name ?? killedBy.id) : null))
   const killcam = useHud((s) => s.killcam)
-  const replaying = useHud((s) => !!s.replay)
   const scoped = useHud((s) => s.scoped)
   const gunName = useHud((s) => s.gunName)
   const slot = useHud((s) => s.slot)
@@ -469,7 +459,7 @@ export function Hud() {
       <DamageArrow at={hurtAt} dir={hurtDir} />
       <ProtectionBadge until={protectedUntil} />
       {!dead && <NearbyAlert />}
-      {dead && <DeathScreen respawnIn={respawnIn} killer={killerName} headshot={killedBy?.headshot ?? false} killcam={killcam} replaying={replaying} />}
+      {dead && <DeathScreen respawnIn={respawnIn} killer={killerName} headshot={killedBy?.headshot ?? false} killcam={killcam} />}
       <HitMarker kind={hit?.kind ?? null} at={hit?.at ?? 0} />
       {!dead && mag > 0 && <AmmoCounter ammo={ammo} mag={mag} isReloading={reloading} />}
     </>

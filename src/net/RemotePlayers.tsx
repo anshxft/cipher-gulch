@@ -8,7 +8,6 @@ import { isMatchLive, useMatch } from '../game/matchStore'
 import type { KillLog } from '../game/match'
 import type { PlayerHandle } from '../player/Player'
 import { spawnWorldTracer } from '../weapons/fxBus'
-import { replay } from '../game/deathReplay'
 import { DEAD_LAYER, SHOOTABLE_LAYER } from '../weapons/hitscan'
 import { damageTarget, registerTarget } from '../weapons/targets'
 import { getNet, onNetEvent, peerStates, sendNet, useNet, type Peer } from './netStore'
@@ -74,7 +73,7 @@ function Friend({ peer, color }: { peer: Peer; color: string }) {
     if (!g) return
     const dt = Math.min(rawDt, 0.1)
     const s = present()
-    g.visible = !!s && replay.hidden !== peer.id
+    g.visible = !!s
     const layer = s && !s.dead ? SHOOTABLE_LAYER : DEAD_LAYER
     body.current?.layers.set(layer)
     head.current?.layers.set(layer)

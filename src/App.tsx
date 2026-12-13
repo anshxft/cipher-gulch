@@ -29,7 +29,6 @@ import { GroundGuns } from './game/GroundGuns'
 import { BountyBanner, BountyIntro, ChainBadge, CratePrompt, Toast } from './ui/ChainHud'
 import { FheLog } from './ui/FheLog'
 import { LootCard } from './ui/LootCard'
-import { ReplayGhost } from './game/ReplayGhost'
 import { getSettings } from './ui/settings'
 import { SpatialAudio } from './audio/SpatialAudio'
 import { Radar } from './ui/Radar'
@@ -184,7 +183,6 @@ export default function App() {
             {lobby.mode === 'friends' && <RemotePlayers player={player} />}
             <PlayerHitbox player={player} />
           </group>
-          <ReplayGhost />
           <Grenades player={player} />
         </Physics>
         <Weapon player={player} />
