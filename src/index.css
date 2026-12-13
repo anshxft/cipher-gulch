@@ -246,8 +246,9 @@ html.scoped [data-hud='damage-arrow'] { top: calc(-1 * min(var(--scope-r) * 1.85
 html.scoped [data-hud='protect'],
 html.scoped [data-hud='prompt'] { top: calc(50% + var(--scope-r) + 10px); }
 html.scoped [data-hud='chaintoast'] { top: 44px; }
-html.scoped [data-hud='lootcard'] { top: auto; bottom: calc(50% + var(--scope-r) + 10px); }
 html.scoped [data-hud='fhelog'] { display: none; }
+/* the crate card takes the mission list's corner for the few seconds it is up */
+:has(> [data-hud='lootcard']) > [data-hud='missions'] { visibility: hidden; }
 html.scoped [data-hud='rotate'],
 html.touch.scoped [data-hud='backpack'] { display: none; }
 /* held upright, the lean buttons sit on the lens: drop them below the tube */
