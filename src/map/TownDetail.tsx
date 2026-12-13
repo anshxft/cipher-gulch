@@ -17,7 +17,7 @@ import { SNOW } from './theme'
 import { useGLTF } from '@react-three/drei'
 import { WAGON_SIZE } from './districts'
 import { ColorBatch } from './TownMap'
-import { LOW_QUALITY, useSurfaceMaterial } from './materials'
+import { LOW_QUALITY, MINIMUM_QUALITY, useSurfaceMaterial } from './materials'
 import { buildRoof } from './roofGeometry'
 import { chunked, chunkedIfHeavy } from './chunks'
 import { Icicles } from './Icicles'
@@ -449,8 +449,9 @@ function LeanSet({ leans, material }: { leans: Lean[]; material: THREE.Material 
 /** Grass blades for one tuft: a ring of thin leaning cones merged into a single geometry. */
 function tuftGeometry(): THREE.BufferGeometry {
   const blades: THREE.BufferGeometry[] = []
-  for (let i = 0; i < 9; i += 1) {
-    const a = (i / 9) * Math.PI * 2
+  const count = MINIMUM_QUALITY ? 5 : 9
+  for (let i = 0; i < count; i += 1) {
+    const a = (i / count) * Math.PI * 2
     const h = 0.35 + (i % 3) * 0.12
     const g = new THREE.ConeGeometry(0.025, h, 3)
     g.translate(0, h / 2, 0)

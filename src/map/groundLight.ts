@@ -3,22 +3,6 @@ import { TOWN_BOUNDS } from './town'
 import { FOOTPRINTS } from './snowGround'
 import { townDetail } from './detail'
 
-let fixtures: ReturnType<typeof townDetail>['lamps'] | undefined
-const lamps = () => fixtures ??= townDetail().lamps
-
-// Evaluate once per static instance, never per frame. A short falloff keeps
-// shelf and floor bounce separate from the story above.
-export function lampBounce([x,y,z]: number[]) {
-  let spill = 0
-  for (const [lx,ly,lz] of lamps()) {
-    const dy = ly - y
-    if (dy < -.55 || dy > 3.15 || Math.abs(x-lx) > 4 || Math.abs(z-lz) > 4) continue
-    const k = Math.max(0, 1 - ((x-lx)**2 + (z-lz)**2 + dy*dy*.6) / 16)
-    spill = Math.max(spill, k*k)
-  }
-  return spill
-}
-
 let atlas: THREE.DataTexture | undefined
 
 // Bake static eave occlusion and soft pools of lantern spill once per map load.
@@ -43,7 +27,7 @@ export function groundLight() {
     }
   }
   for (const f of FOOTPRINTS) stamp(f.x,f.z,f.hw,f.hd,2.1,0)
-  for (const [x,y,z] of lamps()) if (y < 4) stamp(x,z,0,0,3.6,1)
+  for (const [x,y,z] of townDetail().lamps) if (y < 4) stamp(x,z,0,0,3.6,1)
   atlas = new THREE.DataTexture(data,size,size,THREE.RGFormat)
   atlas.minFilter = atlas.magFilter = THREE.LinearFilter
   atlas.needsUpdate = true
