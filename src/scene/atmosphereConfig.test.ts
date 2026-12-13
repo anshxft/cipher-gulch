@@ -23,6 +23,12 @@ describe('pickQuality', () => {
 })
 
 describe('wrapAround', () => {
+  it('wraps exact edges and large jumps after respawning', () => {
+    expect(wrapAround(35, 5, 30)).toBe(-25)
+    expect(wrapAround(-25, 5, 30)).toBe(-25)
+    expect(wrapAround(-176, 5, 30)).toBe(4)
+    expect(wrapAround(186, 5, 30)).toBe(6)
+  })
   it('keeps values within center ± half', () => {
     expect(wrapAround(31, 0, 30)).toBeCloseTo(-29, 6)
     expect(wrapAround(-31, 0, 30)).toBeCloseTo(29, 6)

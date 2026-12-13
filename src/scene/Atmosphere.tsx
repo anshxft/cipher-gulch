@@ -366,12 +366,14 @@ function Dust({ layer }: { layer: Layer }) {
     // a gust pushes the snow sideways in streaks and lifts it a little; the weather config sets how much falls
     const gust = gustLevel(t)
     const push = weather.wind * layer.speed * (1 + 2.6 * gust)
-    pts.geometry.setDrawRange(0, Math.round(count * Math.min(1, weather.snowfall)))
+    const active = Math.round(count * Math.min(1, weather.snowfall))
+    pts.geometry.setDrawRange(0, active)
+    if (!active) return
     const attr = pts.geometry.getAttribute('position') as THREE.BufferAttribute
     const arr = attr.array as Float32Array
     const cx = camera.position.x
     const cz = camera.position.z
-    for (let i = 0; i < count; i += 1) {
+    for (let i = 0; i < active; i += 1) {
       const k = speeds[i]
       const sway = Math.sin(t * 0.7 + i * 0.13)
       arr[i * 3] = wrapAround(arr[i * 3] + (WIND.x * k * push + sway * 0.4) * dt, cx, half)

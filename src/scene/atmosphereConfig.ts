@@ -36,6 +36,8 @@ export function shortGpuName(renderer: string): string {
 
 /** Wrap v into [center - half, center + half) so particles follow the camera without popping. */
 export function wrapAround(v: number, center: number, half: number): number {
+  // Most particles stay in range between frames. Only wrap those crossing an edge.
+  if (v >= center - half && v < center + half) return v
   const size = half * 2
   const rel = v - (center - half)
   return center - half + (((rel % size) + size) % size)
