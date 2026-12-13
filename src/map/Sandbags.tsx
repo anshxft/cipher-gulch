@@ -1,6 +1,7 @@
 /** The south square's cover, stacked sandbags in place of a flat box. One instanced draw; the collider is unchanged. */
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { useTexture } from '@react-three/drei'
+import { useLoader, useThree } from '@react-three/fiber'
+import { SurfaceLoader } from './SurfaceLoader'
 import * as THREE from 'three'
 import type { Solid } from './building'
 import { LOW_QUALITY } from './materials'
@@ -47,7 +48,11 @@ function bagMatrices({ pos, size }: Solid): THREE.Matrix4[] {
 
 export function Sandbags({ solid }: { solid: Solid }) {
   const mesh = useRef<THREE.InstancedMesh>(null)
-  const [grain, weave] = useTexture(['/textures/sand_01_diff.jpg', '/textures/kit_fabric_nor.jpg'])
+  // Share terrain's native compressed texture (or its cached JPG fallback).
+  const gl = useThree(state => state.gl)
+  const [grain, weave] = useLoader(SurfaceLoader, LOW_QUALITY
+    ? ['/textures/sand_01_diff.ktx2']
+    : ['/textures/sand_01_diff.jpg', '/textures/kit_fabric_nor.jpg'], loader => { if (LOW_QUALITY) loader.setup(gl) })
   const geometry = useMemo(bagGeometry, [])
   const material = useMemo(() => {
     const map = grain.clone()

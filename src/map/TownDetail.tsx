@@ -653,5 +653,8 @@ export function TownDetail() {
   )
 }
 
+useGLTF.preload(BARREL_MODEL)
+WAGON_MODELS.forEach(url => useGLTF.preload(url))
+if (!SNOW) CACTI.forEach(url => useGLTF.preload(url))
 useGLTF.preload(POST_MODEL)
 useGLTF.preload(OPENINGS_MODEL)

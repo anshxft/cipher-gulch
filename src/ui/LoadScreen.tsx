@@ -6,11 +6,11 @@ import { MAP } from '../map/theme'
  * and one bar.
  * No transition on the bar: with the main thread busy it starts late and the bar lags far behind the number.
  */
-export function LoadScreen({ mode, stage, pct, tip }: { mode?: string; stage: string; pct: number; tip?: string }) {
+export function LoadScreen({ mode, stage, pct, tip, still }: { still?: boolean; mode?: string; stage: string; pct: number; tip?: string }) {
   return (
     <div className="absolute inset-0 overflow-hidden bg-black">
       <div className="film-bleed" style={{ backgroundImage: MAP === 'sand' ? 'url(/Dust.webp)' : 'url(/Winter-Loading.webp)' }} />
-      <WinterFilm scene="Loading" sand={MAP === 'sand'} />
+      {!still && <WinterFilm scene="Loading" sand={MAP === 'sand'} />}
       {MAP === 'sand' && (
         <div className="dust-title">
           Cipher Gulch<small>Dust Gulch</small>
@@ -19,7 +19,7 @@ export function LoadScreen({ mode, stage, pct, tip }: { mode?: string; stage: st
       <div className="film-progress">
         <div className="flex items-end justify-between">
           <span>
-            {mode} · {stage}
+            {mode && mode + ' · '}{stage}
           </span>
           <strong>{pct}%</strong>
         </div>
