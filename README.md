@@ -6,6 +6,8 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Live demo:** https://dust-deathmatch.vercel.app
 
+**Would it break if the state were public?** Yes. A loot crate here is a mystery box with published odds and a private result: on a transparent chain anyone would read what you drew. Each round's bounty target stays sealed until your kill counts are signed, so you cannot farm the marked player.
+
 ## For judges: five things to try
 
 | Try this | What it shows |
