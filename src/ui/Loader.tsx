@@ -39,9 +39,10 @@ function useSteadyPercent(done: boolean, files: number): number {
   const [ticks, setTicks] = useState(0)
   const best = useRef(0)
   useEffect(() => {
+    if (done) return
     const id = setInterval(() => setTicks((t) => t + 1), TICK_MS)
     return () => clearInterval(id)
-  }, [])
+  }, [done])
   const byTime = 1 - Math.exp((-ticks * TICK_MS) / 1000 / TYPICAL_SEC)
   best.current = done ? 100 : Math.max(best.current, Math.floor(Math.min(0.99, Math.max(files * 0.8, byTime)) * 100))
   return best.current
@@ -63,9 +64,10 @@ export function Loader() {
     return () => clearTimeout(id)
   }, [done])
   useEffect(() => {
+    if (done) return
     const id = setInterval(() => setTip((t) => (t + 1) % tips.length), TIP_MS)
     return () => clearInterval(id)
-  }, [])
+  }, [done])
   const pct = useSteadyPercent(done, loaded / Math.max(total, EXPECTED_FILES))
   if (gone) return null
   return (

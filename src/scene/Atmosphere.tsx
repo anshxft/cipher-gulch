@@ -1,3 +1,4 @@
+import { StaticShadows } from './StaticShadows'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, N8AO, SMAA, ToneMapping } from '@react-three/postprocessing'
@@ -196,7 +197,6 @@ function SkyDome() {
   )
 }
 
-/** The town never moves, so the sun's shadow map is rendered once: until the world has loaded, plus 90 frames. */
 /** What the scene is lit and reflected by: steel-blue overhead, pale haze at the horizon, and a bright blue-white
  * floor (the snow bouncing the sky back up), so shadows stay blue and never go black. */
 function SkyLight() {
@@ -210,22 +210,6 @@ function SkyLight() {
       />
     </mesh>
   )
-}
-
-const SHADOW_FRAMES = 3
-
-function StaticShadows() {
-  const gl = useThree((s) => s.gl)
-  const scene = useThree((s) => s.scene)
-  const frames = useRef(0)
-  useFrame(() => {
-    if (frames.current > SHADOW_FRAMES) return
-    // counted once the town has mounted; this all happens behind the loading screen (WorldWarmup)
-    if (scene.getObjectByName('world')) frames.current += 1
-    gl.shadowMap.autoUpdate = false
-    gl.shadowMap.needsUpdate = true
-  })
-  return null
 }
 
 function Lights({ shadowMap }: { shadowMap: number }) {

@@ -14,7 +14,7 @@ import { BUDGET, renderBudget } from '../scene/renderBudget'
  * Level of detail: heavy decor chunks farther than LOD_M swap to a simplified copy of their mesh. Only meshes that
  * ignore raycasts are swapped, so nothing a bullet or a bot's line of sight can hit ever changes shape.
  */
-const START_FRAME = 20 // frames after the town mounts: the shadow map is baked in the first 10 (Atmosphere's StaticShadows)
+const START_FRAME = 4 // after the two shadow frames, before the full GPU warm-up
 const EVERY = 4 // frames between checks: walking 100 m takes seconds, so this is plenty
 const ALWAYS = new Set(['ground'])
 const HUGE_M = 80 // bounding radius above which a mesh is drawn regardless (sky-wide or town-wide things)

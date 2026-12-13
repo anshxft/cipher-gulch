@@ -1,3 +1,4 @@
+import { StaticShadows } from './StaticShadows'
 // The desert sky, light and weather of the sand map (theme.ts); the snow map uses Atmosphere.tsx.
 import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -101,23 +102,6 @@ function SkyDome() {
       <shaderMaterial side={THREE.BackSide} depthWrite={false} fog={false} uniforms={uniforms} vertexShader={skyVertex} fragmentShader={skyFragment} />
     </mesh>
   )
-}
-
-/** The town never moves, so the sun's shadow map is rendered once: until the world has loaded, plus 90 frames. */
-const SHADOW_FRAMES = 10
-
-function StaticShadows() {
-  const gl = useThree((s) => s.gl)
-  const scene = useThree((s) => s.scene)
-  const frames = useRef(0)
-  useFrame(() => {
-    if (frames.current > SHADOW_FRAMES) return
-    // counted once the town has mounted; this all happens behind the loading screen (WorldWarmup)
-    if (scene.getObjectByName('world')) frames.current += 1
-    gl.shadowMap.autoUpdate = false
-    gl.shadowMap.needsUpdate = true
-  })
-  return null
 }
 
 function Lights({ shadowMap }: { shadowMap: number }) {
