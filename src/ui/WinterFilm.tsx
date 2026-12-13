@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-export function WinterFilm({ scene }: { scene: 'Lobby' | 'Loading' }) {
+export function WinterFilm({ scene, sand = false }: { scene: 'Lobby' | 'Loading'; sand?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const video = ref.current!
@@ -18,7 +18,18 @@ export function WinterFilm({ scene }: { scene: 'Lobby' | 'Loading' }) {
       video.pause()
     }
   }, [])
-  return <video ref={ref} muted loop playsInline preload="auto" aria-hidden="true"
-    poster={`/Winter-${scene}.webp`} src={`/Winter-${scene}.mp4`}
-    className={scene === 'Lobby' ? 'winter-film' : 'absolute inset-0 size-full object-contain'} />
+  const film = sand ? '/Dust' : '/Winter-' + scene
+  return (
+    <video
+      ref={ref}
+      muted
+      loop
+      playsInline
+      preload="auto"
+      aria-hidden="true"
+      poster={`${film}.webp`}
+      src={`${film}.mp4`}
+      className={scene === 'Lobby' ? (sand ? 'dust-film' : 'winter-film') : 'loading-film'}
+    />
+  )
 }
