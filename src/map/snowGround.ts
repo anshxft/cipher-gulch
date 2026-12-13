@@ -62,7 +62,8 @@ export function bakeSnowGround(): Uint8Array {
         if (t <= 0) continue
         const k = Math.min(1, t * 2.2)
         const at = j * SIZE + i
-        height[at] = Math.min(height[at], height[at] + (level - height[at]) * k * strength)
+        const next = height[at] + (level - height[at]) * k * strength
+        height[at] = pack === 0 ? Math.max(height[at], next) : Math.min(height[at], next)
         packed[at] = Math.max(packed[at], pack * k)
       }
     }
@@ -80,6 +81,16 @@ export function bakeSnowGround(): Uint8Array {
   }
 
   const { minX, maxX, minZ, maxZ } = TOWN_BOUNDS
+  // Wind deposits a broken lip of powder alongside the buildings before
+  // footsteps and wheels compact the road. Only the baked normal field changes.
+  for (const f of FOOTPRINTS) {
+    for (let i = 0; i < f.hd * 2; i += .6) {
+      const x = f.x + f.hw + .26
+      const z = f.z - f.hd + i
+      const a = noise(x * .8, z * .55)
+      stamp(x, z, .7 + a, .25 + a * .24, 0, .65)
+    }
+  }
   // trodden paths: from every spawn to the main street
   const paths = TOWN_SPAWNS.map((s) => [s.pos[0], s.pos[2], 0, s.pos[2] + (r() - 0.5) * 24] as const)
   for (const [ax, az, bx, bz] of paths) along(ax, az, bx, bz, 0.35, (x, z) => stamp(x, z, 1.1, 0.12, 0.5, 0.8))
@@ -125,22 +136,25 @@ export function bakeSnowGround(): Uint8Array {
 }
 
 /** Teach a ground material to read the baked detail, and to glitter where the snow is untouched. */
-export function dressSnow(mat: THREE.MeshStandardMaterial, tex: THREE.DataTexture) {
+export function dressSnow(mat: THREE.MeshStandardMaterial, tex: THREE.DataTexture, light: THREE.DataTexture) {
   if (mat.userData.snow) return // React runs the caller twice in development: patching twice breaks the shader
   mat.userData.snow = true
   const before = mat.onBeforeCompile
   const key = mat.customProgramCacheKey()
   mat.onBeforeCompile = (shader, renderer) => {
     before.call(mat, shader, renderer)
+    shader.uniforms.uGroundLight = { value: light }
     shader.uniforms.uSnowMap = { value: tex }
     shader.vertexShader = 'varying vec3 vSnowW;\n' + shader.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  vSnowW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
     shader.fragmentShader =
-      'varying vec3 vSnowW;\nuniform sampler2D uSnowMap;\n' +
+      'varying vec3 vSnowW;\nuniform sampler2D uGroundLight; uniform sampler2D uSnowMap;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
-  vec4 snowD = texture2D(uSnowMap, (vSnowW.xz - vec2(${TOWN_BOUNDS.minX.toFixed(1)}, ${TOWN_BOUNDS.minZ.toFixed(1)})) / ${SPAN.toFixed(1)});
+  vec2 streetUV = (vSnowW.xz - vec2(${TOWN_BOUNDS.minX.toFixed(1)}, ${TOWN_BOUNDS.minZ.toFixed(1)})) / ${SPAN.toFixed(1)};
+  vec4 snowD = texture2D(uSnowMap, streetUV);
+  vec2 baked = texture2D(uGroundLight, streetUV).rg;
   vec2 snowSlope = (snowD.rg * 255.0 - 128.0) / 127.0 * ${MAX_SLOPE.toFixed(2)};
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.58, 0.72), snowD.b);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.095, 0.065) * (0.6 + diffuseColor.g), snowD.a * 0.85);
@@ -148,7 +162,7 @@ export function dressSnow(mat: THREE.MeshStandardMaterial, tex: THREE.DataTextur
   float pool = smoothstep(0.48, 0.82, snowD.a + snowD.b * 0.53)
     * (1.0 - smoothstep(0.015, 0.095, length(snowSlope)));
   float glaze = pool * smoothstep(-0.4, 0.58, sin(vSnowW.x * 1.7 + sin(vSnowW.z)) + cos(vSnowW.z * 2.3));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18,0.235,0.27), glaze * 0.6);`,
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18,0.235,0.27), glaze * 0.6) * (1.0 - 0.28*baked.r);`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
@@ -165,6 +179,7 @@ export function dressSnow(mat: THREE.MeshStandardMaterial, tex: THREE.DataTextur
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
   {
+    totalEmissiveRadiance += vec3(.12,.055,.014) * baked.g;
     // glitter: a few 2 cm flakes catch the light, which ones depends on where you look from
     vec2 cell = floor(vSnowW.xz * 45.0);
     float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);

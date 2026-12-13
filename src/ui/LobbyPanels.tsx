@@ -275,6 +275,7 @@ export function ZamaPanel() {
   return (
     <div className="privacy-panel">
       <p className="eyeline">Powered by Zama FHEVM</p>
+      <p>This project is not audited, endorsed or operated by Zama. Use at your own risk.</p>
       <ZamaFlow />
       <h3>What stays private?</h3>
       <p>Other players can’t see your coin balance, peek inside unopened crates or identify the bounty target during a match.</p>

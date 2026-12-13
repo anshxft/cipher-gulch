@@ -1,5 +1,7 @@
 # Cipher Gulch
 
+> This project is not audited, endorsed or operated by Zama. Use at your own risk.
+
 Western FPS deathmatch game where loot and rewards stay sealed until revealed, powered by the Zama Protocol.
 
 Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Ethereum Sepolia. No wallet or signup is needed to play.

@@ -252,6 +252,7 @@ function startWind(a: AudioContext) {
 }
 
 let nextCreak = 0
+let nextCrackle = 0
 
 // Short, irregular timber resonance, only while sheltered in the winter town.
 function timberCreak(a: AudioContext, volume: number) {
@@ -278,10 +279,22 @@ export const sfx = {
   /** `level` 0..1 is how strong the wind is right now; `muffle` 0..1 is how much a wall is in the way (indoors). */
   setWind(level: number, muffle = 0, winter = false): void {
     const v = outVol(1)
-    if (v <= 0.01) return
+    if (v <= .01) {
+      if (ctx) {
+        windGain?.gain.setTargetAtTime(0,ctx.currentTime,.04)
+        whistleGain?.gain.setTargetAtTime(0,ctx.currentTime,.04)
+      }
+      return
+    }
     const a = audio()
     if (!a) return
-    if (winter && muffle > .5) timberCreak(a, v)
+    if (winter && muffle > .5) {
+      timberCreak(a, v)
+      if (a.currentTime > nextCrackle) {
+        nextCrackle = a.currentTime + 2 + Math.random() * 6
+        burst(a, a.destination, a.currentTime, .07, 1100 + Math.random() * 550, v * .009, 'bandpass')
+      }
+    }
     if (!windGain) startWind(a)
     const t = a.currentTime
     const open = 1 - 0.8 * muffle
