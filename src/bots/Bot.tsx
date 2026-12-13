@@ -259,6 +259,13 @@ export function Bot({ id, grid, difficulty, spawns, start, color, mask, outfit }
       .map((a) => a.feet().toArray() as [number, number, number])
     const s = farthestSpawn(spawns, enemies).pos
     pos.current.set(s[0], 0, s[2])
+    lastPos.current.copy(pos.current)
+    speedEma.current = 0
+    animMoving.current = false
+    look.current.turn = look.current.twist = 0
+    look.current.reverse = false
+    look.current.anim = 'idle'
+    look.current.speed = 0
     hp.current = MAX_HP
     deadFor.current = -1
     nextPathAt.current = 0
@@ -555,7 +562,10 @@ export function Bot({ id, grid, difficulty, spawns, start, color, mask, outfit }
     look.current.speed = moved
     // legs point where the bot travels; the torso and gun stay on the target (or on the shot it is checking),
     // and a retreat plays the walk backwards instead of moonwalking
-    const moveYaw = Math.atan2(-(pos.current.x - prevX), -(pos.current.z - prevZ))
+    // Speed smoothing can outlast horizontal motion. atan2(-0, -0) would turn the hips backwards.
+    const dx = pos.current.x - prevX
+    const dz = pos.current.z - prevZ
+    const moveYaw = dx * dx + dz * dz > 1e-10 ? Math.atan2(-dx, -dz) : yaw.current
     const legs = animMoving.current ? legPose(yaw.current, moveYaw) : { legTurn: 0, reverse: false }
     look.current.turn = legs.legTurn
     look.current.reverse = legs.reverse

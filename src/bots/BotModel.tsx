@@ -1,3 +1,4 @@
+import { poseBuffer } from './poseBuffer'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
@@ -185,6 +186,7 @@ export function BotModel({ look, color, mask, outfit, gun, display = false }: { 
   const lastHit = useRef(0)
   /** model-clock time the current flinch started (the bot only signals that a new hit happened) */
   const hitStart = useRef(-Infinity)
+  const pose = useMemo(() => poseBuffer([...spine, neckBone, headBone]), [spine, neckBone, headBone])
   const wasDead = useRef(false)
   const clock = useRef(0)
   const twist = useRef(0)
@@ -205,6 +207,7 @@ export function BotModel({ look, color, mask, outfit, gun, display = false }: { 
   useFrame(({ camera }, dt) => {
     const l = look.current
     if (!l) return
+    pose.restore()
     const body = holder.current
     if (body) {
       // bullets use the separate hitboxes and bones still update while hidden, so this only skips drawing
@@ -270,6 +273,7 @@ export function BotModel({ look, color, mask, outfit, gun, display = false }: { 
       addDrop(gunKind, GUNS[gunKind].spec.magSize, [at.x + 0.5, at.y, at.z + 0.3])
     }
     botGun.gun.visible = !dead
+    if (wasDead.current && !dead && body) body.rotation.y = Math.PI
     wasDead.current = dead
     const rate = Math.min(1, dt * BLEND_RATE)
     for (const name of new Set([...weights.current.keys(), ...target.keys()])) {
@@ -296,6 +300,7 @@ export function BotModel({ look, color, mask, outfit, gun, display = false }: { 
       flash.scale.setScalar(0.22 + Math.random() * 0.1)
     }
     mixer.update(Math.min(dt, 0.1))
+    pose.capture()
     // breath: a pale puff in front of the mouth every few seconds, drifting up and out on the wind
     const age = (clock.current + phase) % BREATH_EVERY
     const life = Math.min(1, age / BREATH_LIFE)
@@ -304,7 +309,8 @@ export function BotModel({ look, color, mask, outfit, gun, display = false }: { 
     breath.position.set(0.02 + life * 0.1, 0.01 + life * 0.1, 0.13 + life * 0.22)
     breath.scale.setScalar(0.05 + life * 0.2)
     // turn the chest back toward the target (or the noise being checked) after the clip has posed it
-    twist.current += (l.twist - twist.current) * Math.min(1, dt * 8)
+    if (dead) twist.current = 0
+    else twist.current += (l.twist - twist.current) * Math.min(1, dt * 8)
     if (Math.abs(twist.current) > 0.01) for (const bone of spine) twistBone(bone, twist.current / spine.length)
     if (display) {
       // head (and a share of the neck) turned toward the viewer or the mouse, over whatever the clip did
@@ -313,7 +319,7 @@ export function BotModel({ look, color, mask, outfit, gun, display = false }: { 
       twistBone(headBone, head.current * 0.65)
     }
     const h = holder.current
-    if (h) h.rotation.y += (Math.PI + l.turn - h.rotation.y) * Math.min(1, dt * 10)
+    if (h && !dead) h.rotation.y += (Math.PI + l.turn - h.rotation.y) * Math.min(1, dt * 10)
     // the clips hold a pistol: put the long gun at the shoulder and both hands on it
     if (h && arms) {
       if (!dead) {
