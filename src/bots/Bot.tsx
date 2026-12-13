@@ -24,6 +24,7 @@ import { approach, legPose, makePersonality, movingSpread, nextBurst, nextStrafe
 import { BotModel, type BotLook } from './BotModel'
 import type { MaskKind } from './soldierMasks'
 import type { BotOutfit } from './botOutfits'
+import { replay } from '../game/deathReplay'
 import { findPath, isOpen, randomOpenPoint, smoothPath, type NavGrid, type Point2 } from './navGrid'
 import { meshPath } from './navMesh'
 
@@ -574,6 +575,11 @@ export function Bot({ id, grid, difficulty, spawns, start, color, mask, outfit }
     }
     g.position.copy(pos.current)
     g.rotation.set(0, yaw.current, 0)
+  })
+
+  // the death replay looks out of the killer's eyes, so their body steps aside for it
+  useFrame(() => {
+    if (group.current) group.current.visible = replay.hidden !== id
   })
 
   return (

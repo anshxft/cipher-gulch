@@ -25,6 +25,9 @@ export function registerActor(actor: Actor): () => void {
   }
 }
 
+/** One actor, alive or not (spawn protection counts as not alive). */
+export const findActor = (id: string): Actor | undefined => registry.get(id)
+
 export function livingActors(): Actor[] {
   return [...registry.values()].filter((a) => a.alive())
 }

@@ -37,9 +37,11 @@ export type HudState = {
   killedBy: { id: string; headshot: boolean } | null
   hit: { kind: HitKind; at: number } | null
   killcam: Killcam | null
+  /** id of the killer whose eyes the death replay is looking through, while it plays */
+  replay: string | null
 }
 
-let state: HudState = { ammo: 45, mag: 45, reloading: false, spread: 0, speed: 0, aiming: false, scoped: null, aimFov: 50, gunName: 'Rifle', slot: 0, slotNames: ['Rifle', 'Pistol', 'Sniper', 'Smoke', 'Knife'], useText: null, useHint: null, flashUntil: 0, flashMs: 1, hp: 100, helmet: false, pickup: null, dead: false, respawnIn: 0, hurtAt: 0, hurtDir: null, protectedUntil: 0, killedBy: null, hit: null, killcam: null }
+let state: HudState = { ammo: 45, mag: 45, reloading: false, spread: 0, speed: 0, aiming: false, scoped: null, aimFov: 50, gunName: 'Rifle', slot: 0, slotNames: ['Rifle', 'Pistol', 'Sniper', 'Smoke', 'Knife'], useText: null, useHint: null, flashUntil: 0, flashMs: 1, hp: 100, helmet: false, pickup: null, dead: false, respawnIn: 0, hurtAt: 0, hurtDir: null, protectedUntil: 0, killedBy: null, hit: null, killcam: null, replay: null }
 const listeners = new Set<() => void>()
 
 export function setHud(patch: Partial<HudState>): void {
