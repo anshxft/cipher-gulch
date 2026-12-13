@@ -1,5 +1,7 @@
 # Cipher Gulch
 
+[![ci](https://github.com/anshxft/dust-deathmatch/actions/workflows/ci.yml/badge.svg)](https://github.com/anshxft/dust-deathmatch/actions/workflows/ci.yml)
+
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
 Western FPS deathmatch game where loot and rewards stay sealed until revealed, powered by the Zama Protocol.
@@ -77,9 +79,24 @@ A game on a public blockchain has no secrets: every value is readable by everyon
 
 Commit-reveal hides a value that somebody already knows, until that somebody comes back to reveal it. Here the crate contents and the bounty target are drawn by the contract and known to nobody, so there is no one who could leak them or walk away. The contract also computes on them while they stay sealed: it turns a crate's roll into coins, multiplies a bounty bonus by the number of hits, and compares your black market offer with the dealer's price.
 
-### A real run on Sepolia
+### A match played in the browser
 
-A two-player friends match on 13 December 2026. The transactions are real; the kills in this test run were set by a test script instead of being shot.
+Match #99 on 13 December 2026: one player against bots, played by hand on the live site (21 kills, one sealed crate).
+
+| Step | Seconds after the start | Transaction |
+|---|---|---|
+| Match started, bounty targets drawn sealed | 0 | [0x243557cf…](https://sepolia.etherscan.io/tx/0x243557cf0ea4d1bef9df53250b8586ebee908cdd4d0a157204e7ad9f666029e5) |
+| Sealed crate opened | 24 | [0x8612d82e…](https://sepolia.etherscan.io/tx/0x8612d82eb5c1fca181d7b7fa82787fc8ed4c04e628d81cdea812f2009a526afd) |
+| Result recorded, reward minted encrypted | 612 | [0xb30f6ea5…](https://sepolia.etherscan.io/tx/0xb30f6ea5524169e2eba5c6a383086d3fe403a9eec4a7e35fe821034b3160293b) |
+| Crate roll published with its KMS proof | 672 | [0x06292527…](https://sepolia.etherscan.io/tx/0x06292527ba1f682868de327712a6f1fe3d340eba8323f1e5da7d947a25b115fb) |
+| Bounty targets revealed | 684 | [0xeca0821d…](https://sepolia.etherscan.io/tx/0xeca0821df0f07e5c29365b871057d15ce9238c7ceafabf28caf1090aeecb50e9) |
+| Bounty bonus paid for 3 hits | 696 | [0x9c2acf6c…](https://sepolia.etherscan.io/tx/0x9c2acf6c5588df7bb5040a7051d735697c809e94b0fc82f626b2827d9710dc51) |
+
+In the same session the crate took 8.6 s to draw on-chain and 4.8 s to decrypt in the browser (the in-game Zama log, shown in the screenshot above). The proofs after the match took about a minute.
+
+### A two-player run
+
+A friends match on 13 December 2026. This was a scripted integration test, not two people playing: the transactions are real, but the kills were set by a test script.
 
 | Step | Transaction |
 |---|---|
@@ -160,7 +177,7 @@ sequenceDiagram
 
 1. You press F at a crate. Your browser key signs "open crate N in match M".
 2. The game server relays it and pays the gas. `DustArena.openCrate` draws the roll and the coins as ciphertexts, allows only you to decrypt them, and mints the coins to you.
-3. Your browser asks the Zama relayer to user-decrypt the two values, and the loot drops. On Sepolia this took about 25 seconds in testing.
+3. Your browser asks the Zama relayer to user-decrypt the two values, and the loot drops. On Sepolia this has taken between about 13 and 25 seconds.
 
 **Finishing a match**
 
@@ -233,7 +250,8 @@ Source: [contracts/contracts](contracts/contracts). Function reference: [contrac
 - A claim whose receiver is a contract (the black market) can only be sent by that contract, so nobody can front-run it. Claims to a wallet can be relayed by anyone, but the coins only go where you signed. A contract wallet such as a Safe cannot receive a claim; a normal wallet, including one delegated under EIP-7702, can.
 - **Kill and headshot counts come from the game client.** A chain cannot watch a browser, so a modified client can lie about them. The contract caps them at 50 and accepts each match once. They are visible in the transaction data. The same goes for how many of them were on each player, which the bounty bonus uses: a modified client cannot aim them, because the targets are still sealed when they are signed, but it earns a bonus on kills it made up.
 - **Friends can trade kills.** The relay only passes messages between players, so friends who agree to take turns dying earn coins and leaderboard kills. The same per-match and per-hour caps apply.
-- Ending a match needs that match's secret token, so a stranger cannot do it by its number. In a friends room everyone who was there at the start holds the token, and ending the match early opens its targets and costs the others their bounty bonus (never the match reward).
+- Ending a match needs that match's secret token, so a stranger cannot do it by its number. In a friends room one player cannot open the targets early: the server waits for every player's result, or for the relay to see the kill limit reached, or for the round's 10 minutes to pass, then a minute more. A player who never sends a result can delay the others' bounty by that long, not remove it. This rule lives in the server: the operator could still open targets early.
+- **What is proven and what is reported.** Proven on-chain: crate and bounty randomness, encrypted balances and rewards, revealed values (KMS proof), and that the player signed the result. Only reported by the game, not proven: kills, headshots and which player each kill was on.
 - The game server makes farming slow, not impossible: it refuses a result that arrives sooner than the match could have been played, paces crate opens, and caps matches, crates and rewarded kills per IP address. A script can still earn about what a fast player earns, several IP addresses raise the caps, and the counters reset when the server restarts. These rules live in the server, not in the contracts.
 - The server holds the operator key, pays gas and decides which requests to relay, so it can refuse or delay you. In `DustArena`, `DustVault` and `BlackMarket` it cannot act in your name (each request needs your signature) and it cannot decrypt your values. In `DustLoot` it alone starts, opens and ends matches, but cannot choose what is inside.
 - If the chain or relayer is unavailable, the game keeps working and labels those results as not verified.
