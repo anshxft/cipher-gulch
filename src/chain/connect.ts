@@ -25,3 +25,19 @@ export async function waitForServer(
   }
   return null
 }
+
+/** After giving up: a slow look every half minute, for ten minutes, so the lobby updates by itself. */
+export const RECHECK_MS = 30_000
+export const RECHECKS = 20
+
+export async function keepWatching(health: () => Promise<Health>, up: () => void, wanted: () => boolean, sleep: (ms: number) => Promise<void> = pause): Promise<void> {
+  for (let i = 0; i < RECHECKS; i += 1) {
+    await sleep(RECHECK_MS)
+    if (!wanted()) return
+    try {
+      if ((await health()).ok) return up()
+    } catch {
+      // still away
+    }
+  }
+}

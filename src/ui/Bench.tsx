@@ -19,11 +19,17 @@ const HIDES: Partial<Record<(typeof STEPS)[number], string>> = {
 const SETTLE_SEC = 4 // switching effects recompiles shaders; don't count that
 const MEASURE_SEC = 3
 
+/** Frame rate of the slowest 1% of the frames (at least one): what stutter feels like. */
+function lowFps(frameSecs: number[]): number {
+  const slowest = [...frameSecs].sort((a, b) => b - a).slice(0, Math.max(1, Math.floor(frameSecs.length / 100)))
+  return slowest.length / slowest.reduce((sum, t) => sum + t, 0)
+}
+
 export function Bench({ setFx }: { setFx: (on: boolean) => void }) {
   const scene = useThree((s) => s.scene)
   const setDpr = useThree((s) => s.setDpr)
   const dpr = useThree((s) => s.viewport.dpr)
-  const st = useRef({ step: 0, t: 0, frames: 0, time: 0, cpu: 0, frameCpu: 0, baseDpr: 0, rows: [] as string[] })
+  const st = useRef({ step: 0, t: 0, frames: 0, time: 0, cpu: 0, frameCpu: 0, baseDpr: 0, rows: [] as string[], dts: [] as number[] })
   const box = useRef<HTMLPreElement | null>(null)
 
   useEffect(() => {
@@ -69,11 +75,12 @@ export function Bench({ setFx }: { setFx: (on: boolean) => void }) {
       s.frames += 1
       s.time += dt
       s.cpu += s.frameCpu
+      s.dts.push(dt)
     }
     box.current.textContent = [...s.rows, `testing: ${name}...`].join('\n')
     if (s.time < MEASURE_SEC) return
-    s.rows.push(`${name.padEnd(16)} ${(s.frames / s.time).toFixed(0).padStart(3)} fps   cpu ${(s.cpu / s.frames).toFixed(1)} ms`)
-    Object.assign(s, { step: s.step + 1, t: 0, frames: 0, time: 0, cpu: 0 })
+    s.rows.push(`${name.padEnd(16)} ${(s.frames / s.time).toFixed(0).padStart(3)} fps   1% low ${lowFps(s.dts).toFixed(0).padStart(3)}   cpu ${(s.cpu / s.frames).toFixed(1)} ms`)
+    Object.assign(s, { step: s.step + 1, t: 0, frames: 0, time: 0, cpu: 0, dts: [] })
     if (s.step < STEPS.length) return
     apply(null)
     box.current.textContent = [...s.rows, 'DONE - take a screenshot'].join('\n')

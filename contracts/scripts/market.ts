@@ -7,6 +7,7 @@
  *   GET  /market/offer/:player     -> the job started by that POST
  */
 import type { BlackMarket } from "../types";
+import { createBoundedMap } from "./guard";
 
 type Job = { status: "pending" | "done" | "error"; [k: string]: unknown };
 type Reply = { code: number; body: unknown };
@@ -36,7 +37,7 @@ const LOOKBACK = 100;
 /** Public RPC nodes can lag a block or two behind the node that mined our transaction. */
 const RETRIES = 20;
 let offerTimes: number[] = [];
-const jobs = new Map<string, Job>();
+const jobs = createBoundedMap<string, Job>(2000);
 
 const ok = (body: unknown): Reply => ({ code: 200, body });
 const fail = (code: number, error: string): Reply => ({ code, body: { error } });

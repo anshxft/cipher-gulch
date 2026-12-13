@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Health } from './api'
-import { RETRY_DELAYS_MS, waitForServer } from './connect'
+import { RECHECKS, RETRY_DELAYS_MS, keepWatching, waitForServer } from './connect'
 
 const up = { ok: true } as Health
 const noWait = async () => {}
@@ -34,5 +34,23 @@ describe('waitForServer', () => {
     let wanted = true
     expect(await waitForServer(server.health, () => (wanted = false), () => wanted, noWait)).toBeNull()
     expect(server.calls()).toBe(1)
+  })
+})
+
+describe('keepWatching', () => {
+  it('notices a server that wakes late, and says so once', async () => {
+    const server = failing(3)
+    let up = 0
+    await keepWatching(server.health, () => (up += 1), () => true, noWait)
+    expect([up, server.calls()]).toEqual([1, 4])
+  })
+
+  it('stops after its last check, and at once when nobody is waiting any more', async () => {
+    const asleep = failing(999)
+    await keepWatching(asleep.health, () => {}, () => true, noWait)
+    expect(asleep.calls()).toBe(RECHECKS)
+    const unwanted = failing(0)
+    await keepWatching(unwanted.health, () => {}, () => false, noWait)
+    expect(unwanted.calls()).toBe(0)
   })
 })

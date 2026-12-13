@@ -30,10 +30,10 @@ const SWEEP_MS = 5_000;
 const MAX_REFUSALS_PER_MIN = 20;
 const SHUT_OUT_MS = 60_000;
 
-export function attachRelay(server: Server, allowedOrigins: Set<string>): void {
+export function attachRelay(server: Server, allowedOrigins: Set<string>, onKillLimit?: (matchId: string, token: string) => void): void {
   // no automatic pongs: a caller flooding pings it never reads would fill the server's memory (browsers send none)
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, autoPong: false });
-  const rooms = createRooms();
+  const rooms = createRooms({ onKillLimit });
   setInterval(rooms.sweep, SWEEP_MS).unref();
   const perIp = new Map<string, number>();
   let sockets = 0;

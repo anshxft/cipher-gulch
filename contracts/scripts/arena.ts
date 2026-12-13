@@ -13,7 +13,8 @@
 import { ethers } from "hardhat";
 
 import type { DustArena } from "../types";
-import { crateRefusal, everySeatSettled, IpLimits, MatchInfo, matchPlayers, settleRefusal, takeSeat, tokenRefusal } from "./limits";
+import { createBoundedMap } from "./guard";
+import { bountyFits, crateRefusal, everySeatSettled, IpLimits, MATCH_TTL_MS, MatchInfo, matchPlayers, settleRefusal, takeSeat, tokenRefusal } from "./limits";
 
 type Job = { status: "pending" | "done" | "error"; [k: string]: unknown };
 type Reply = { code: number; body: unknown };
@@ -45,9 +46,10 @@ const LEADERBOARD_CACHE_MS = 20_000;
 const MAX_CLAIMS_PER_HOUR = 20;
 let claimTimes: number[] = [];
 
-const crateJobs = new Map<string, Job>();
-const settleJobs = new Map<string, Job>();
-const claimJobs = new Map<string, Job>();
+const MAX_JOBS = 2000;
+const crateJobs = createBoundedMap<string, Job>(MAX_JOBS);
+const settleJobs = createBoundedMap<string, Job>(MAX_JOBS);
+const claimJobs = createBoundedMap<string, Job>(MAX_JOBS);
 let board: { at: number; entries: { address: string; kills: number }[] } = { at: 0, entries: [] };
 
 const ok = (body: unknown): Reply => ({ code: 200, body });
@@ -141,6 +143,7 @@ export function createArena(d: ArenaDeps) {
     if (!match) return fail(404, "unknown match");
     const stranger = tokenRefusal(match, b.token);
     if (stranger) return fail(403, stranger);
+    if (now() - match.startedAt > MATCH_TTL_MS) return fail(410, "this match has expired");
     const index = d.intIn(b.index, 0, match.crates - 1, "index");
     const signature = d.signature(b.signature);
     const key = `${player}/${matchId}/${index}`;
@@ -199,6 +202,8 @@ export function createArena(d: ArenaDeps) {
     const kills = d.intIn(b.kills, 0, 50, "kills");
     const headshots = d.intIn(b.headshots, 0, kills, "headshots");
     const bountyKills = killMap(b.bountyKills, kills);
+    if (match.slots !== undefined && !bountyFits(bountyKills, match.slots, match.rounds ?? 0)) return fail(400, "bountyKills names a player or round this match does not have");
+    if (now() - match.startedAt > MATCH_TTL_MS) return fail(410, "this match has expired");
     const signature = d.signature(b.signature);
     const key = `${player}/${matchId}`;
     const existing = settleJobs.get(key);

@@ -60,7 +60,16 @@ function chainMatch(msg: Record<string, unknown>): ChainMatch | null {
 
 const num = (v: unknown, limit: number) => (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit ? v : null);
 
-export function createRooms({ now = Date.now, rand = Math.random }: { now?: () => number; rand?: () => number } = {}) {
+export function createRooms({
+  now = Date.now,
+  rand = Math.random,
+  onKillLimit,
+}: {
+  now?: () => number;
+  rand?: () => number;
+  /** a round's on-chain match, when the deaths the victims reported reach the kill limit */
+  onKillLimit?: (matchId: string, token: string) => void;
+} = {}) {
   const rooms = new Map<string, Room>();
   const seats = new Map<Client, Seat>();
   let nextId = 0;
@@ -211,7 +220,11 @@ export function createRooms({ now = Date.now, rand = Math.random }: { now?: () =
       if (seat.room.deaths.length < MAX_DEATHS) seat.room.deaths.push(death);
       others(seat, { t: "died", ...death });
       const kills = seat.room.deaths.filter((d) => d.by === death.by && d.from !== d.by).length;
-      if (kills >= KILL_LIMIT) endRound(seat.room);
+      if (kills >= KILL_LIMIT) {
+        const chain = seat.room.chain;
+        endRound(seat.room);
+        if (chain) onKillLimit?.(chain.matchId, chain.token);
+      }
     }
   };
 

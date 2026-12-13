@@ -3,7 +3,8 @@ import { spillCrate } from '../game/crateLoot'
 import { CRATE_SPOTS } from '../game/crateSpots'
 import { api, matchToken, setMatchToken } from './api'
 import { openSealedCrate, SealedPending, settleMatch } from './arena'
-import { waitForServer } from './connect'
+import { hasStarted } from '../game/matchStore'
+import { keepWatching, waitForServer } from './connect'
 import { preloadFhe } from './fheDecrypt'
 import { BOUNTY_ROUNDS, ROLL_RANGE, tierOf, type Tier } from './rules'
 
@@ -31,6 +32,8 @@ export type EndState = {
   bountyTx?: string
   verified: boolean
   error?: string
+  /** a friends match is waiting for someone's result before the targets can be opened */
+  waiting?: boolean
 }
 
 export type ChainState = {
@@ -58,7 +61,7 @@ export type ChainState = {
 const POLL_MS = 2000
 const POLL_MAX_MS = 120000
 /** a room match ends with one result per player, all queued behind each other */
-const ROOM_END_POLL_MAX_MS = 300000
+const ROOM_END_POLL_MAX_MS = 780000 // the server may wait out the whole 10 minute round for a missing player
 /** how long a guest waits for the host's match before playing practice (the host's own start may take 90 s) */
 const ROOM_WAIT_MS = 120000
 const OFFLINE_OPEN_MS = 1200
@@ -114,7 +117,13 @@ async function connect(): Promise<void> {
   const h = await waitForServer(api.health, () => set({ waking: true }), () => state.mode === 'checking')
   // a match that started in the meantime stays practice to its end
   if (state.mode !== 'checking') return
-  if (!h) return set({ mode: 'offline', waking: false, offlineReason: 'chain server is not answering' })
+  if (!h) {
+    const reason = 'chain server is not answering'
+    set({ mode: 'offline', waking: false, offlineReason: reason })
+    // keep a light watch while the player is still in the lobby; a match that has begun stays practice
+    void keepWatching(api.health, () => void connectChain(), () => state.mode === 'offline' && state.offlineReason === reason && !hasStarted())
+    return
+  }
   // the sponsor pays every transaction: with almost no test ETH left, matches cannot be recorded
   const broke = typeof h.balanceEth === 'number' && h.balanceEth < MIN_SPONSOR_ETH
   set({ mode: broke ? 'offline' : 'online', waking: false, contract: h.contract, arena: !!h.arena, offlineReason: broke ? 'sponsor wallet is out of Sepolia ETH' : undefined })
@@ -341,6 +350,7 @@ export async function endChainMatch(): Promise<void> {
       let job = await api.endMatch(matchId)
       const deadline = Date.now() + (state.roster ? ROOM_END_POLL_MAX_MS : POLL_MAX_MS)
       while (job.status === 'pending' && Date.now() < deadline) {
+        if (job.opensAt) set({ end: { status: 'pending', verified: false, waiting: true } })
         await sleep(POLL_MS)
         job = await api.result(matchId)
       }
@@ -348,7 +358,7 @@ export async function endChainMatch(): Promise<void> {
         set({ end: { status: 'done', players: job.players, endTx: job.endTx, revealTx: job.revealTx, bountyTx: job.bountyTx, verified: true } })
         return
       }
-      set({ end: { status: 'error', verified: false, error: job.error ?? 'timed out' } })
+      set({ end: { status: 'error', verified: false, error: job.error ?? (job.opensAt ? 'still waiting for every result; the bounty is paid automatically when the round time is up' : 'timed out') } })
       return
     } catch (e) {
       set({ end: { status: 'error', verified: false, error: String((e as Error).message ?? e) } })

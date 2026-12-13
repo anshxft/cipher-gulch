@@ -321,7 +321,7 @@ export function ChainResult() {
       ))}
 
       <div className="mb-1 mt-2 opacity-80">Secret bounties</div>
-      {chain.end.status === 'pending' && <div>{chain.reward.status === 'pending' ? 'Sealing your kills before the targets open…' : 'Revealing bounties on Zama…'}</div>}
+      {chain.end.status === 'pending' && <div>{chain.reward.status === 'pending' ? 'Sealing your kills before the targets open…' : chain.end.waiting ? 'Targets stay sealed until every player has sent a result, or the round time is up.' : 'Revealing bounties on Zama…'}</div>}
       {chain.end.status === 'error' && <div className="text-danger-hi">Bounty reveal failed: {chain.end.error}</div>}
       {rounds.map((r) => {
         const hunters = Object.entries(r.hunters)

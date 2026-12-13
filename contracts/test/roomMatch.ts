@@ -4,7 +4,7 @@ import { ethers } from "hardhat";
 
 import { ArenaDeps, createArena, payBounty } from "../scripts/arena";
 import { createEndGate } from "../scripts/endGate";
-import { createIpLimits, everySeatSettled, MatchInfo, parseMatches, serializeMatches, takeSeat } from "../scripts/limits";
+import { bountyFits, createIpLimits, everySeatSettled, MatchInfo, parseMatches, roomRevealWait, serializeMatches, takeSeat } from "../scripts/limits";
 import { createRooms } from "../scripts/rooms";
 
 const START = 1_000_000;
@@ -214,5 +214,98 @@ describe("room match hand-out", function () {
     const late = client();
     rooms.handle(late, { t: "join", room: code, name: "Cy" });
     expect(late.got[0]).to.not.have.property("chain");
+  });
+});
+
+describe("one player cannot open a friends match's targets early", function () {
+  const match = (over?: number): MatchInfo => ({ crates: 12, startedAt: START, seats: 2, roundOverAt: over });
+  const MIN = 60_000;
+
+  it("waits out the whole round when a player has not sent a result, however early the request", function () {
+    expect(roomRevealWait(match(), START + 45_000)).to.eq(11 * MIN - 45_000);
+  });
+
+  it("waits one more minute after the relay has seen the round end", function () {
+    expect(roomRevealWait(match(START + 2 * MIN), START + 2 * MIN)).to.eq(MIN);
+  });
+
+  it("opens an abandoned room's targets once the round's time is over, never later", function () {
+    expect(roomRevealWait(match(), START + 30 * MIN)).to.eq(0);
+    expect(roomRevealWait(match(START + 20 * MIN), START + 20 * MIN)).to.eq(0);
+  });
+
+  it("says when it will open, and opens sooner once the round is known to be over", async function () {
+    let wait = 10_000;
+    const ran: number[] = [];
+    const jobs = new Map<string, { status: "pending" | "done" | "error"; opensAt?: number }>();
+    const gate = createEndGate({ jobs, ready: () => false, run: (id) => void ran.push(id), waitMs: () => wait });
+    const before = Date.now();
+    expect(gate(5).opensAt).to.be.at.least(before + 9_000);
+    gate(5);
+    wait = 5;
+    gate.hurry(5);
+    gate.hurry(6); // nothing is waiting there: nothing happens
+    await new Promise((r) => setTimeout(r, 40));
+    expect(ran).to.deep.eq([5]);
+  });
+
+  it("is told of a kill-limit finish by the relay, with the match's secret, and never by the host's word", function () {
+    const ended: [string, string][] = [];
+    const rooms = createRooms({ now: () => START, onKillLimit: (id, token) => void ended.push([id, token]) });
+    const got: Record<string, unknown>[] = [];
+    const player = () => ({ send: (m: Record<string, unknown>) => void got.push(m) });
+    const [host, friend] = [player(), player()];
+    rooms.handle(host, { t: "join", name: "a" });
+    const room = String(got.find((m) => m.t === "joined")!.room);
+    rooms.handle(friend, { t: "join", name: "b", room });
+    const ids = got.filter((m) => m.t === "joined").map((m) => String(m.you));
+    const chain = { t: "chain", matchId: "41", token: "ab".repeat(16), roster: ids };
+    rooms.handle(host, { t: "begin" });
+    rooms.handle(host, chain);
+    rooms.handle(host, { t: "over" });
+    expect(ended).to.deep.eq([]);
+    rooms.handle(host, { t: "begin" });
+    rooms.handle(host, chain);
+    for (let i = 0; i < 15; i++) rooms.handle(friend, { t: "died", by: ids[0] });
+    expect(ended).to.deep.eq([["41", "ab".repeat(16)]]);
+  });
+
+  it("takes a kill map only for players and rounds the match has", function () {
+    const at = (round: number, player: number) => 1n << BigInt((round * 16 + player) * 4);
+    expect(bountyFits(at(0, 1) + at(2, 3), 4, 3)).to.eq(true);
+    expect(bountyFits(at(0, 4), 4, 3)).to.eq(false);
+    expect(bountyFits(at(3, 0), 4, 3)).to.eq(false);
+    expect(bountyFits(0n, 2, 0)).to.eq(true);
+  });
+});
+
+describe("results that do not belong to the match", function () {
+  const route = (info: Partial<MatchInfo>, body: Record<string, unknown>, now: number) =>
+    createArena({
+      arena: { ACTION_SETTLE: async () => ethers.id("settle") } as unknown as ArenaDeps["arena"],
+      matches: new Map<number, MatchInfo>([[1, { crates: 12, startedAt: START, token: "t", slots: 4, rounds: 3, ...info }]]),
+      saveMatches: () => undefined,
+      ip: "4.4.4.4",
+      limits: createIpLimits(() => now),
+      now: () => now,
+      serial: (fn) => fn(),
+      publicDecrypt: async () => ({ abiEncodedClearValues: "0x", decryptionProof: "0x" }),
+      readBody: async () => ({ player: "0xa", matchId: 1, kills: 2, headshots: 0, bountyKills: "0", signature: "s", token: "t", ...body }),
+      intIn: (v) => Number(v),
+      address: (v) => String(v),
+      signature: (v) => String(v),
+      deadline: (v) => Number(v),
+      errorText: String,
+      onBountySettled: () => undefined,
+    })("POST", ["arena", "settle"]);
+
+  it("refuses a kill on a player the match does not have", async function () {
+    const reply = await route({}, { bountyKills: String(1n << 16n) }, START + 300_000);
+    expect(reply).to.deep.eq({ code: 400, body: { error: "bountyKills names a player or round this match does not have" } });
+  });
+
+  it("refuses a result, or a crate, for a match that has expired", async function () {
+    const reply = await route({}, {}, START + 4 * 3_600_000);
+    expect(reply).to.deep.eq({ code: 410, body: { error: "this match has expired" } });
   });
 });

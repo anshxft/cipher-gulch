@@ -32,6 +32,11 @@ export type MatchInfo = {
   asked?: Set<number>;
   /** a friends room's match: how many players it was started for. A solo match has none */
   seats?: number;
+  /** players and bounty rounds the match was started with: a kill map may name no others */
+  slots?: number;
+  rounds?: number;
+  /** when the relay saw a friends round reach its kill limit (ms since epoch) */
+  roundOverAt?: number;
   /** the friends' own records, by address; a solo match keeps its one player's on the match itself */
   players?: Record<string, Seat>;
 };
@@ -43,6 +48,31 @@ export type Seat = {
   /** this player's result is queued to be written (memory only) */
   settling?: boolean;
 };
+
+/** a result or crate later than this is refused: far longer than any match, pauses included */
+export const MATCH_TTL_MS = 3 * HOUR_MS;
+/** how long a friends round lasts on the relay's clock, and the time given to send results after it */
+export const ROOM_ROUND_MS = 600_000;
+export const ROOM_GRACE_MS = 60_000;
+
+/**
+ * How long a friends match's targets still have to stay sealed while someone's result is missing. Opening them drops
+ * every kill map that arrives later, so no single player may hurry it: it waits for the round's own time, or for a
+ * kill-limit finish the relay saw, plus a minute either way.
+ */
+export function roomRevealWait(match: MatchInfo, now: number): number {
+  const latest = match.startedAt + ROOM_ROUND_MS + ROOM_GRACE_MS;
+  const due = match.roundOverAt === undefined ? latest : Math.min(latest, match.roundOverAt + ROOM_GRACE_MS);
+  return Math.max(0, due - now);
+}
+
+/** Whether a kill map (4 bits per round and player, 16 players a round) names only players and rounds of this match. */
+export function bountyFits(map: bigint, slots: number, rounds: number): boolean {
+  for (let rest = map, i = 0; rest !== 0n; rest >>= 4n, i += 1) {
+    if (rest & 15n && (i % 16 >= slots || Math.floor(i / 16) >= rounds)) return false;
+  }
+  return true;
+}
 
 /** The player's place in the match, or null when it has none left for them. */
 export function takeSeat(match: MatchInfo, player: string): Seat | null {

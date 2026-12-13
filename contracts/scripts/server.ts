@@ -47,6 +47,7 @@ import { createArena, payBounty } from "./arena";
 import { createBoundedMap, createHourCap, createRateLimit, originRefused, publicError, readsChain } from "./guard";
 import {
   everySeatSettled,
+  roomRevealWait,
   clientIp,
   crateRefusal,
   createIpLimits,
@@ -88,8 +89,6 @@ const MIN_SPONSOR_ETH = Number(env.MIN_SPONSOR_ETH ?? 0.002);
 /** A signed vault request may be at most this far in the future (seconds). */
 const MAX_DEADLINE_SEC = 3600;
 const SEND_RETRIES = 3;
-/** how long a room match's reveal waits for a friend's result: they all end at the same moment */
-const ROOM_END_WAIT_MS = 30_000;
 const STATE_FILE = env.STATE_FILE ?? path.join(process.cwd(), ".chain-server-state.json");
 
 type Job = { status: "pending" | "done" | "error"; [k: string]: unknown };
@@ -323,7 +322,8 @@ async function main() {
     }
   };
 
-  /** One end job per match, whether the browser or a settled kill map asks first. A room's match waits for everyone. */
+  /** One end job per match, whether the browser or a settled kill map asks first. A room's match waits for everyone, or
+   *  for its round's time to be up (see roomRevealWait): one player leaving or asking early changes nothing. */
   const startEnd = createEndGate({
     jobs: matchJobs,
     ready: (matchId) => {
@@ -331,7 +331,7 @@ async function main() {
       return !match?.seats || everySeatSettled(match);
     },
     run: (matchId, job) => void runEnd(matchId, job),
-    waitMs: ROOM_END_WAIT_MS,
+    waitMs: (matchId) => roomRevealWait(ownMatches.get(matchId)!, Date.now()),
   });
 
   const runDaily = async (player: string, deadline: number, signature: string, job: Job) => {
@@ -447,7 +447,7 @@ async function main() {
           return { matchId: String(started?.matchId ?? (await loot.matchCount())), tx: tx.hash };
         });
         const token = randomBytes(16).toString("hex");
-        ownMatches.set(Number(out.matchId), { crates, startedAt: arrivedAt, token, ...(seats ? { seats } : {}) });
+        ownMatches.set(Number(out.matchId), { crates, startedAt: arrivedAt, token, slots: players, rounds, ...(seats ? { seats } : {}) });
         saveState(ownMatches);
         return send(200, { ...out, token });
       }
@@ -608,7 +608,15 @@ async function main() {
   server.headersTimeout = 10_000;
   server.requestTimeout = 15_000;
 
-  attachRelay(server, ALLOWED_ORIGINS);
+  attachRelay(server, ALLOWED_ORIGINS, (matchId, token) => {
+    const id = Number(matchId);
+    const match = ownMatches.get(id);
+    // the room's host names the match: only its secret proves it is theirs
+    if (!match?.seats || tokenRefusal(match, token)) return;
+    match.roundOverAt = Date.now();
+    saveState(ownMatches);
+    startEnd.hurry(id);
+  });
   server.listen(PORT, HOST, () => {
     console.log(`DustLoot chain server on http://${HOST}:${PORT} (${network.name}, contract ${d.address})`);
     console.log(`allowed origins: ${[...ALLOWED_ORIGINS].join(", ")}; ${ownMatches.size} match(es) restored`);
