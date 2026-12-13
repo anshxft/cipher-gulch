@@ -1,3 +1,4 @@
+import { Heritage, historicPaint } from './Heritage'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import * as THREE from 'three'
@@ -34,7 +35,7 @@ export function ColorBatch({ color, solids, decor = false, facade = false }: { c
   // lighten the grey-box colour so it tints the texture instead of darkening it
   // small decoration (bottles, rails, bars, furniture) never shows a shadow worth a second draw in the shadow map
   const castsShadow = useMemo(() => !decor || solids.some((s) => Math.max(...s.size) >= SHADOW_MIN_M), [decor, solids])
-  const tint = useMemo(() => '#' + new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.55).getHexString(), [color])
+  const tint = useMemo(() => solids.length && historicPaint(solids[0]) || '#' + new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.55).getHexString(), [color, solids])
   const material = useSurfaceMaterial(facade ? 'facade' : surfaceFor(color), tint)
   useLayoutEffect(() => {
     const m = mesh.current
@@ -100,9 +101,11 @@ export function TownMap() {
     const byLook = new Map<string, { color: string; facade: boolean; list: Solid[] }>()
     // barrels, cacti and wagons render as models in TownDetail; their box colliders stay
     TOWN_SOLIDS.filter((s) => s.color !== HIDDEN && !isBale(s) && !isWoodFence(s) && !isIronFence(s) && s.color !== BARREL && s.color !== CACTUS && !isWagon(s) && !isCrate(s) && !isTrough(s) && !isWell(s) && !isSandbagWall(s)).forEach((s) => {
-      const facade = isFacadeWall(s)
-      const key = `${s.color}${facade ? ' wall' : ''}`
-      byLook.set(key, { color: s.color, facade, list: [...(byLook.get(key)?.list ?? []), s] })
+      const finish = historicPaint(s)
+      const color = finish ?? s.color
+      const facade = !finish && isFacadeWall(s)
+      const key = `${color}${facade ? ' wall' : ''}`
+      byLook.set(key, { color, facade, list: [...(byLook.get(key)?.list ?? []), s] })
     })
     // one batch per look: boxes are 12 triangles, so splitting them by map chunk would only add draw calls
     return [...byLook.entries()]
@@ -151,6 +154,7 @@ export function TownMap() {
       ))}
       <TownDetail />
       {SNOW && <SilverBlock />}
+      {SNOW && <Heritage />}
       {SNOW && <Forest />}
       {SNOW && <SnowPiles />}
       {SNOW && <Modern />}
