@@ -1,0 +1,16 @@
+/* Crop the painted navigation and setup controls out of the approved film. */
+.winter-film{position:absolute;right:0;top:0;height:100%;width:auto;max-width:none;clip-path:inset(7% 0 0 37%);mask-image:linear-gradient(90deg,transparent 37%,black 55%)}
+.winter-shade{background:linear-gradient(90deg,#0d0e11 0%,rgba(13,14,17,.87) 26%,transparent 62%)}
+.winter-panel{position:absolute;top:calc(3.6rem + var(--sat));bottom:var(--sab);left:max(3.6vw,var(--sal));width:clamp(380px,33vw,550px);overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;padding:2vh 6px 2vh 0}
+.winter-options{margin-top:auto}
+.winter-panel>button{margin-bottom:auto;text-align:left}
+.winter-options select{font-size:clamp(36px, min(4.5vw,7vh),68px)}
+.winter-options .btn-primary{background:#edb74d;color:#15120d;border-radius:1px}
+.winter-options .btn-primary:hover{background:#ffd277}
+@media(max-aspect-ratio: 13/10){.winter-shade{background:linear-gradient(90deg,#08090cee, #08090caa 47%,transparent)}}
+@media(max-height:620px){.winter-panel{top:calc(2.9rem + var(--sat));width:min(54vw,430px)}.winter-options .group{aspect-ratio:3}.winter-options select{font-size:30px}}
+@media(max-width:650px){.winter-panel{width:92vw}.winter-shade{background:#08090cba}.winter header{display:flex;overflow:auto}.winter header nav{margin:auto}.winter header nav button{font-size:12px;padding-inline:4px}.winter-options select{font-size:34px}}
+.winter-options .btn-primary{width:100%;padding-inline:12px}
+@media(min-aspect-ratio:19/10){.winter-film{height:100%;width:auto;top:0;right:3%;mask-image:linear-gradient(90deg,transparent 37%,black 56%,black 93%,transparent)}}
+@media(max-height:620px){.winter-shade{background:linear-gradient(90deg,#0d0e11 18%,#0d0e11cc 48%,transparent 72%)}}
+@media(max-aspect-ratio:1/1){.winter-film{right:-25vh}}

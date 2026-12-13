@@ -1,3 +1,4 @@
+import { WinterFilm } from './WinterFilm'
 import { MAP, MAPS } from '../map/theme'
 
 /**
@@ -6,6 +7,17 @@ import { MAP, MAPS } from '../map/theme'
  * No transition on the bar: with the main thread busy it starts late and the bar lags far behind the number.
  */
 export function LoadScreen({ mode, stage, pct, tip }: { mode?: string; stage: string; pct: number; tip?: string }) {
+  if (MAP === 'snow') return (
+    <div className="absolute inset-0 bg-[#101114]">
+      <WinterFilm scene="Loading" />
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-[5%] pb-[max(4vh,var(--sab))] pt-10">
+        <div className="flex justify-between uppercase tracking-widest text-white">
+          <span>{mode} · {stage}</span><span className="tabular-nums">{pct}%</span>
+        </div>
+        <div className="mt-2 h-0.5 bg-white/20"><div className="h-full origin-left bg-accent" style={{ transform: `scaleX(${pct / 100})` }} /></div>
+      </div>
+    </div>
+  )
   return (
     <div className="absolute inset-0 overflow-hidden bg-on-accent">
       <img src={MAPS[MAP].image} alt="" className="absolute inset-0 h-full w-full animate-[load-zoom_14s_ease-out_both] object-cover" />

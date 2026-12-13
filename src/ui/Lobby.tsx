@@ -1,3 +1,6 @@
+import { WinterFilm } from './WinterFilm'
+import { usePickedMap } from '../map/theme'
+import './winter.css'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLobby } from '../game/boot'
 import { FriendsScreen } from './FriendsScreen'
@@ -10,8 +13,8 @@ import { VaultCard } from './VaultCard'
 
 type Tab = 'loadout' | 'play' | 'zama' | 'controls'
 const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'loadout', label: 'Loadout' },
   { id: 'play', label: 'Play' },
+  { id: 'loadout', label: 'Loadout' },
   { id: 'zama', label: 'Zama' },
   { id: 'controls', label: 'Controls' },
 ]
@@ -85,6 +88,7 @@ function TopBar({ tab, onTab, onSettings }: { tab: Tab | null; onTab: (t: Tab | 
 export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSettings: () => void; hint: ReactNode }) {
   const [tab, setTab] = useState<Tab | null>('play') // the map choice and Start are on screen from the first moment
   const [vaultOpen, setVaultOpen] = useState(false)
+  const picked = usePickedMap()
   const friends = useLobby().mode === 'friends'
   // any menu button closes the vault, so what it asks for is never hidden behind it
   const showTab = (next: Tab | null) => {
@@ -113,6 +117,17 @@ export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSe
     }
   }, [])
   if (friends) return <FriendsScreen onStart={onStart} onSettings={onSettings} hint={hint} />
+  if (tab === 'play') return (
+    <div {...uiSound} className="winter absolute inset-0 overflow-hidden bg-[#101114] font-ui text-ink">
+      {picked === 'snow' ? <WinterFilm scene="Lobby" /> : <img src="/maps/sand.jpg" alt="" className="absolute inset-0 size-full object-cover" />}
+      <div className="winter-shade absolute inset-0" />
+      <TopBar tab={tab} onTab={showTab} onSettings={onSettings} />
+      <section className="winter-panel">
+        <PlayPanel onStart={onStart} hint={hint} />
+        <button className="mt-2 text-sm uppercase tracking-widest text-white/80 hover:text-accent" onClick={() => showTab(null)}>Profile &amp; Vault</button>
+      </section>
+    </div>
+  )
   return (
     <div {...uiSound} className="absolute inset-0 overflow-hidden font-ui text-ink [scrollbar-color:#ffffff33_transparent] [scrollbar-width:thin]">
       {/* darkened edges so the panels read the same over a bright snow town or a bright desert */}
@@ -128,7 +143,6 @@ export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSe
           {tab && (
             <section key={tab} className="glass min-h-0 animate-[lobby-drift_0.25s_ease-out_both] overflow-y-auto p-3 short:p-2 [[data-vault=open]~&]:hidden">
               <h2 className="mb-3 text-2xl font-bold uppercase tracking-wide short:hidden">{TITLES[tab]}</h2>
-              {tab === 'play' && <PlayPanel onStart={onStart} hint={hint} />}
               {tab === 'loadout' && <LoadoutPanel />}
               {tab === 'zama' && <ZamaPanel />}
               {tab === 'controls' && <ControlsPanel />}

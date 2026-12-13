@@ -77,9 +77,9 @@ function MapPicker() {
   const picked = usePickedMap()
   return (
     <div>
-      <Heading>Map</Heading>
+
       <div className="grid grid-cols-2 gap-2">
-        {(Object.keys(MAPS) as MapId[]).map((id) => {
+        {(['snow','sand'] as MapId[]).map((id) => {
           const on = id === picked
           return (
             <button
@@ -89,15 +89,13 @@ function MapPicker() {
               onClick={() => pickMap(id)}
               className={`group relative aspect-[16/10] short:aspect-[2/1] overflow-hidden rounded-[3px] border-2 text-left transition-colors ${on ? 'border-accent' : 'border-white/10 hover:border-white/50'}`}
             >
-              <img src={MAPS[id].image} alt="" className={`absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-110 ${on ? '' : 'brightness-[0.6] group-hover:brightness-90'}`} />
+              {id === "snow" ? <span className="absolute inset-0 bg-[url(/Winter-Lobby.webp)]" style={{backgroundSize:"660% auto",backgroundPosition:"4.55% 51.3%"}} /> : <img src={MAPS[id].image} alt="" className={`absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-110 ${on ? '' : 'brightness-[0.6] group-hover:brightness-90'}`} />}
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-2 pb-1 pt-5 text-lg font-bold uppercase leading-tight tracking-wide text-white short:text-sm">{MAPS[id].name}</span>
-              {on && <span className="absolute left-0 top-0 bg-accent px-1.5 text-sm font-bold uppercase tracking-wider text-on-accent">Selected</span>}
+
             </button>
           )
         })}
       </div>
-      <p className="mt-1 text-base text-ink/75 short:hidden">{MAPS[picked].blurb}</p>
-      {picked !== MAP && <p className="mt-0.5 text-sm text-accent">Loads when you start the match</p>}
     </div>
   )
 }
@@ -110,36 +108,23 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
   // a match started before the server answers is never recorded, so the button says so
   const live = useChain((s) => s.mode === 'online')
   return (
-    <div className="stagger grid gap-2.5 short:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] short:items-start short:gap-x-3 short:gap-y-2">
+    <div className="winter-options">
+      <label className="block text-sm uppercase tracking-[.22em] text-[#ebd2a2]">Match setup
+        <span className="relative block">
+          <select aria-label="Mode" value={lobby.mode} onChange={e => setLobby({mode:e.target.value as ModeId})}
+            className="w-full cursor-pointer appearance-none bg-transparent font-bold uppercase leading-tight tracking-normal text-white">
+            {(Object.keys(MODES) as ModeId[]).map(id => <option key={id} className="bg-black text-base" value={id}>{MODES[id].label}</option>)}
+          </select>
+          <span className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-3xl text-accent">›</span>
+        </span>
+      </label>
+      <p className="mb-3 uppercase tracking-widest">{MODES[lobby.mode].blurb}</p>
       <MapPicker />
-      <div className="grid grid-cols-2 gap-1.5 short:grid-cols-3 short:gap-1">
-        <div className="col-span-2 short:col-span-3">
-          <Heading>Mode</Heading>
-        </div>
-        {(Object.keys(MODES) as ModeId[]).map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={id === lobby.mode}
-            onClick={() => setLobby({ mode: id })}
-            className={`tap flex flex-col justify-center rounded-[3px] border px-2.5 py-1.5 text-left transition-colors short:items-center short:px-1 short:py-1 short:text-center ${id === lobby.mode ? 'border-accent bg-accent/20' : 'border-transparent bg-black/35 hover:bg-white/10'}`}
-          >
-            <span className="text-lg font-bold uppercase leading-tight tracking-wide short:text-base short:tracking-normal">{MODES[id].label}</span>
-            <span className="text-sm leading-tight text-ink/75 short:text-xs">
-              {MODES[id].blurb}
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="grid gap-3 short:contents">
-        <Segment label="Bot skill" options={BOT_LEVELS} value={lobby.level} onPick={(v) => setLobby({ level: v })} />
+      <div className="my-3 grid grid-cols-2 gap-3">
         <Segment label="Bots" options={BOT_COUNTS} value={lobby.bots as (typeof BOT_COUNTS)[number]} onPick={(v) => setLobby({ bots: v })} />
+        <Segment label="Skill" options={BOT_LEVELS} value={lobby.level} onPick={(v) => setLobby({ level: v })} />
       </div>
-      <div className="short:col-span-2">
-        <MissionList />
-      </div>
-      <div className="sticky -bottom-3 z-10 -mx-3 -mb-3 border-t border-white/10 bg-on-accent p-3 short:col-span-2 short:-bottom-2 short:-mx-2 short:-mb-2 short:flex short:flex-wrap short:gap-2 short:p-2 shadow-[0_-10px_16px_-6px_rgba(0,0,0,0.7)]">
-        <ChainStatus />
+      <div>
         <button type="button" onClick={() => loadPickedMap() || onStart()} disabled={!worldReady} className="btn-primary w-full py-3 text-2xl tracking-[0.2em] short:w-auto short:flex-1 short:py-2 short:text-xl">
           {!worldReady ? 'Loading' : picked !== MAP ? `Load ${MAPS[picked].name}` : live ? 'Start match' : 'Start practice'}
         </button>
@@ -148,6 +133,9 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
             Edit controls
           </button>
         )}
+        <button className="my-2 block text-lg font-semibold uppercase tracking-widest hover:text-accent" onClick={() => setLobby({mode:'friends'})}>With friends</button>
+        <ChainStatus />
+        <details><summary className="cursor-pointer uppercase tracking-wider text-white/80">Missions</summary><MissionList /></details>
         {hint}
       </div>
       {isIosBrowserTab() && (
