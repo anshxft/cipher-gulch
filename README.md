@@ -77,6 +77,59 @@ A two-player friends match on 13 December 2026. The transactions are real; the k
 
 ## How it works
 
+### Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    game["Game<br/>React, three.js, Rapier"]
+    key["Player key<br/>guest key or wallet"]
+    sdk["Zama relayer SDK<br/>encrypt, user-decrypt"]
+  end
+  subgraph Server["Game server (Render)"]
+    api["HTTP API<br/>relays signed requests, pays gas"]
+    ws["WebSocket relay<br/>friend rooms"]
+  end
+  subgraph Sepolia
+    arena["DustArena + DustCoin"]
+    loot["DustLoot"]
+    vault["DustVault"]
+    market["BlackMarket"]
+  end
+  zama["Zama coprocessor,<br/>relayer and KMS"]
+
+  game -- signed request --> api
+  game <-- positions, shots --> ws
+  api -- transactions --> arena & loot & vault & market
+  arena & loot & vault & market -- encrypted operations --> zama
+  sdk -- user decryption with the player's permit --> zama
+  game -- reads handles and proofs --> arena
+  key --- game
+  key --- sdk
+```
+
+### Where the secret lives: one sealed crate
+
+```mermaid
+sequenceDiagram
+  participant P as Your browser
+  participant S as Game server
+  participant C as DustArena (Sepolia)
+  participant Z as Zama KMS
+  P->>S: signature: open crate N of match M
+  S->>C: openCrate (server pays gas)
+  C->>C: roll = FHE.randEuint8, coins = FHE.select(...)
+  C-->>C: allow(roll, coins) to you only
+  Note over P,C: on-chain there are only ciphertext handles
+  P->>Z: user decryption, signed permit
+  Z-->>P: roll and coins, re-encrypted to your throw-away key
+  P->>S: signature: match result
+  S->>C: settleMatch: roll becomes publicly decryptable
+  S->>Z: public decrypt
+  Z-->>S: clear roll + KMS proof
+  S->>C: revealCrate: the contract checks the proof
+```
+
 **Opening a crate**
 
 1. You press F at a crate. Your browser key signs "open crate N in match M".
@@ -234,6 +287,8 @@ npx vitest run                     # game logic
 npm run build                      # type check and production build
 cd contracts && npx hardhat test   # contracts
 ```
+
+The same checks run on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): lint, tests, type check and build for the game, compile and tests for the contracts. The contract tests use the FHEVM mock, so they need no key and send no transaction.
 
 ## Frontend interaction example
 

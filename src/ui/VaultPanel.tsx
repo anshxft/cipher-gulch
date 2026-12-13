@@ -3,7 +3,7 @@ import { addressUrl, txUrl } from '../chain/api'
 import { vaultError } from './vaultError'
 import { HowZama, Once, SecretValue, StepTrail } from './Zama'
 import { CRATE_STEPS, VAULT_STEPS, type DecryptStep, type VaultStep } from './zamaSteps'
-import { connectPlayerWallet, hasWalletExtension, switchToGuest, type Player } from '../chain/identity'
+import { connectPlayerWallet, hasWalletExtension, onWalletChange, switchToGuest, type Player } from '../chain/identity'
 import { CRATE_PRICE, pendingPerk, savePerk, STREAK_CAP, vault, VAULT_PERKS, type VaultState } from '../chain/vault'
 
 type Busy = null | 'daily' | 'crate' | 'decrypt' | 'connect'
@@ -76,6 +76,20 @@ export function VaultPanel() {
       void refresh(p, false) // coins stay locked until the player decrypts them
     })
   }, [refresh])
+
+  // the account changed inside the wallet: lock the coins again and show the new one
+  useEffect(
+    () =>
+      onWalletChange(() => {
+        setCoins(null)
+        setReveal(null)
+        void vault.player().then((p) => {
+          setPlayer(p)
+          void refresh(p, false)
+        })
+      }),
+    [refresh],
+  )
 
   const switchTo = async (to: 'wallet' | 'guest') => {
     setBusy('connect')

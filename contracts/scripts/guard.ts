@@ -33,6 +33,20 @@ export function publicError(e: unknown): string {
   return text.replace(/\b(?:https?|wss?):\/\/[^\s"'`,)}\]]+/gi, "[url]").slice(0, MAX_ERROR_CHARS);
 }
 
+/**
+ * A Map that forgets its oldest entry past `max`. The server keeps one entry per job and runs for days, so an
+ * unbounded one only ever grows; a job is polled for a few minutes, long before it can be the oldest of thousands.
+ */
+export function createBoundedMap<K, V>(max: number): Map<K, V> {
+  return new (class extends Map<K, V> {
+    set(key: K, value: V): this {
+      super.set(key, value);
+      if (this.size > max) this.delete(this.keys().next().value as K);
+      return this;
+    }
+  })();
+}
+
 /** One budget shared by every caller, so many addresses together still cannot empty the gas wallet in an hour. */
 export function createHourCap(max: number, now: () => number = Date.now): () => boolean {
   let used: number[] = [];

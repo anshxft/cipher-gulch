@@ -4,7 +4,7 @@ import http from "node:http";
 import { AddressInfo } from "node:net";
 
 import { ArenaDeps, createArena } from "../scripts/arena";
-import { createHourCap, createRateLimit, originRefused, publicError, readsChain } from "../scripts/guard";
+import { createBoundedMap, createHourCap, createRateLimit, originRefused, publicError, readsChain } from "../scripts/guard";
 import { attachRelay } from "../scripts/relay";
 import { clientIp, createIpLimits, IP_LIMITS, MatchInfo, parseMatches, serializeMatches, tokenRefusal } from "../scripts/limits";
 
@@ -18,6 +18,17 @@ describe("server guards", function () {
     expect(originRefused("POST", "https://game.example", allowed)).to.eq(false);
     expect(originRefused("POST", undefined, allowed)).to.eq(false);
     expect(originRefused("GET", "https://evil.example", allowed)).to.eq(false);
+  });
+
+  it("keeps only the newest jobs, so memory cannot grow for as long as the server runs", function () {
+    const jobs = createBoundedMap<string, number>(2);
+    jobs.set("a", 1);
+    jobs.set("b", 2);
+    jobs.set("a", 10); // an update is not a new job
+    expect([...jobs.keys()]).to.deep.eq(["a", "b"]);
+    jobs.set("c", 3);
+    expect([...jobs.keys()]).to.deep.eq(["b", "c"]);
+    expect(jobs.get("c")).to.eq(3);
   });
 
   it("limits the reads that reach the chain, never the polling of a job", function () {

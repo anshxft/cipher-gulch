@@ -17,7 +17,10 @@ const KIND_KEY = 'dust-player-kind-v2'
 export const SEPOLIA_CHAIN_ID = 11155111
 const SEPOLIA_HEX = '0xaa36a7'
 
-type Injected = Eip1193Provider & { on?: (event: string, fn: (...args: unknown[]) => void) => void }
+type Injected = Eip1193Provider & {
+  on?: (event: string, fn: (...args: unknown[]) => void) => void
+  removeListener?: (event: string, fn: (...args: unknown[]) => void) => void
+}
 
 function storage(): Storage | null {
   try {
@@ -54,8 +57,9 @@ export async function connectWallet(): Promise<Player> {
   try {
     await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: SEPOLIA_HEX }] })
   } catch {
-    // the wallet may not know Sepolia yet or the user said no; signatures below say which chain they are for anyway
+    // the wallet may not know Sepolia yet or the user said no; the check below says so in words
   }
+  if (Number(await eth.request({ method: 'eth_chainId' })) !== SEPOLIA_CHAIN_ID) throw new Error('wrong chain: Sepolia needed')
   const signer = await new BrowserProvider(eth).getSigner()
   return { kind: 'wallet', address: await signer.getAddress(), signer }
 }
@@ -91,6 +95,22 @@ export function switchToGuest(): Player {
   current = guestPlayer()
   storage()?.setItem(KIND_KEY, 'guest')
   return current
+}
+
+/**
+ * Calls `changed` when the player switches or disconnects the account inside their wallet, after forgetting the old
+ * one. Returns the function that stops listening. A guest is not affected by what the wallet does.
+ */
+export function onWalletChange(changed: () => void): () => void {
+  const eth = typeof window === 'undefined' ? null : injected()
+  if (!eth?.on) return () => {}
+  const forget = () => {
+    if (storage()?.getItem(KIND_KEY) !== 'wallet') return
+    current = null
+    changed()
+  }
+  eth.on('accountsChanged', forget)
+  return () => eth.removeListener?.('accountsChanged', forget)
 }
 
 /** Typed-data signing shared by both kinds (ethers Signer API). */

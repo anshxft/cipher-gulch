@@ -44,7 +44,7 @@ import path from "node:path";
 import { deployments, ethers, fhevm, network } from "hardhat";
 
 import { createArena, payBounty } from "./arena";
-import { createHourCap, createRateLimit, originRefused, publicError, readsChain } from "./guard";
+import { createBoundedMap, createHourCap, createRateLimit, originRefused, publicError, readsChain } from "./guard";
 import {
   everySeatSettled,
   clientIp,
@@ -93,9 +93,11 @@ const ROOM_END_WAIT_MS = 30_000;
 const STATE_FILE = env.STATE_FILE ?? path.join(process.cwd(), ".chain-server-state.json");
 
 type Job = { status: "pending" | "done" | "error"; [k: string]: unknown };
-const crateJobs = new Map<string, Job>();
-const dailyJobs = new Map<string, Job>();
-const vaultCrateJobs = new Map<string, Job>();
+/** finished jobs stay readable until this many newer ones arrive */
+const MAX_JOBS = 2000;
+const crateJobs = createBoundedMap<string, Job>(MAX_JOBS);
+const dailyJobs = createBoundedMap<string, Job>(MAX_JOBS);
+const vaultCrateJobs = createBoundedMap<string, Job>(MAX_JOBS);
 const vaultCrateTimes = new Map<string, number[]>();
 
 function playerAddress(v: unknown): string {
@@ -122,7 +124,7 @@ function takeVaultCrateSlot(player: string): boolean {
   vaultCrateTimes.set(player, recent);
   return true;
 }
-const matchJobs = new Map<string, Job>();
+const matchJobs = createBoundedMap<string, Job>(MAX_JOBS);
 /** Matches this server started. Only these can have crates opened or be ended. */
 const ownMatches = loadState();
 const ipLimits = createIpLimits();
