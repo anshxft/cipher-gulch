@@ -261,6 +261,8 @@ export function Bot({ id, grid, difficulty, spawns, start, color, mask, outfit }
     pos.current.set(s[0], 0, s[2])
     hp.current = MAX_HP
     deadFor.current = -1
+    nextPathAt.current = 0
+    underFireUntil.current = 0
     brain.current = initialBrain()
     gun.current = initGun(RIFLE)
     path.current = []
@@ -384,10 +386,12 @@ export function Bot({ id, grid, difficulty, spawns, start, color, mask, outfit }
     const shot = recentShotNear(pos.current.toArray() as [number, number, number], id, nowSec, HEAR_RANGE)
     const heard = shot && holdsDepot(id) && Math.hypot(shot[0] - DEPOT.x, shot[1] - DEPOT.z) > HOLD_RADIUS ? null : shot
 
+    const previousMode = brain.current.mode
     brain.current = decide(
       brain.current,
       {
         targetVisible: !!t,
+        targetId: t?.actor.id,
         targetDist: t?.dist ?? Infinity,
         hp: hp.current,
         underFire: nowSec < underFireUntil.current,
@@ -436,7 +440,9 @@ export function Bot({ id, grid, difficulty, spawns, start, color, mask, outfit }
     } else if (mode === 'cover' || mode === 'flee') {
       vel.current = { side: 0, fwd: 0 }
       crouched.current = false
-      if (!path.current.length) {
+      // A patrol waypoint is not a cover destination. Respect the existing path budget.
+      if (previousMode !== mode) path.current = []
+      if (!path.current.length && nowSec >= nextPathAt.current) {
         const threat = lastSeen.current ?? pos.current
         if (mode === 'flee') {
           const enemies = [threat.toArray() as [number, number, number]]
@@ -445,16 +451,20 @@ export function Bot({ id, grid, difficulty, spawns, start, color, mask, outfit }
         } else {
           // nearest spot the threat cannot see: rings outward, a few headings each
           const spin = Math.random() * Math.PI * 2
+          const candidate = new THREE.Vector3()
+          const origin = threat.clone().setY(EYE_H)
           search: for (const r of COVER_RINGS) {
             for (let i = 0; i < 8; i += 1) {
               const a = spin + (i / 8) * Math.PI * 2
               const cand: Point2 = [pos.current.x + Math.cos(a) * r, pos.current.z + Math.sin(a) * r]
               if (!isOpen(grid, cand[0], cand[1])) continue
-              if (canSee(new THREE.Vector3(cand[0], EYE_H, cand[1]), threat.clone().setY(EYE_H))) continue
+              if (canSee(candidate.set(cand[0], EYE_H, cand[1]), origin)) continue
               goTo(cand)
-              if (path.current.length) break search
+              break search // goTo starts the cooldown even when no path exists
             }
           }
+          // No usable point this tick. Avoid up to 32 visibility queries every frame.
+          if (!path.current.length) nextPathAt.current = Math.max(nextPathAt.current, nowSec + 1 / SENSE_HZ)
         }
       }
       walk(RUN_SPEED * slow, dt)

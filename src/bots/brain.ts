@@ -37,6 +37,7 @@ export type BotMode = 'roam' | 'investigate' | 'engage' | 'cover' | 'flee'
 
 export type Perception = {
   targetVisible: boolean
+  targetId?: string
   targetDist: number
   hp: number
   underFire: boolean
@@ -47,6 +48,7 @@ export type Perception = {
 
 export type BrainState = {
   mode: BotMode
+  targetId?: string
   /** seconds the current target has been continuously visible */
   seenFor: number
   wantsFire: boolean
@@ -71,14 +73,15 @@ const RELOAD_COVER_M = 25
 
 export function decide(prev: BrainState, p: Perception, d: Difficulty, dt: number): BrainState {
   const visible = p.targetVisible && p.targetDist <= d.range
-  const seenFor = visible ? prev.seenFor + dt : 0
+  const targetId = visible ? p.targetId : undefined
+  const seenFor = visible ? (targetId === prev.targetId ? prev.seenFor : 0) + dt : 0
 
-  if (p.hp <= FLEE_HP) return { mode: 'flee', seenFor, wantsFire: visible && seenFor >= d.reaction && p.targetDist < 12 }
-  if (p.hp <= COVER_HP && p.underFire) return { mode: 'cover', seenFor, wantsFire: false }
-  if (p.reloading && visible && p.targetDist < RELOAD_COVER_M) return { mode: 'cover', seenFor, wantsFire: false }
-  if (visible) return { mode: 'engage', seenFor, wantsFire: seenFor >= d.reaction }
-  if (p.heardShotAt) return { mode: 'investigate', seenFor, wantsFire: false }
-  return { mode: prev.mode === 'investigate' ? 'investigate' : 'roam', seenFor, wantsFire: false }
+  if (p.hp <= FLEE_HP) return { mode: 'flee', targetId, seenFor, wantsFire: visible && seenFor >= d.reaction && p.targetDist < 12 }
+  if (p.hp <= COVER_HP && p.underFire) return { mode: 'cover', targetId, seenFor, wantsFire: false }
+  if (p.reloading && visible && p.targetDist < RELOAD_COVER_M) return { mode: 'cover', targetId, seenFor, wantsFire: false }
+  if (visible) return { mode: 'engage', targetId, seenFor, wantsFire: seenFor >= d.reaction }
+  if (p.heardShotAt) return { mode: 'investigate', targetId, seenFor, wantsFire: false }
+  return { mode: prev.mode === 'investigate' ? 'investigate' : 'roam', targetId, seenFor, wantsFire: false }
 }
 
 /** Error per metre of distance: far shots spread like a real rifle in a hurry. */

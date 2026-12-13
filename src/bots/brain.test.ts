@@ -13,6 +13,15 @@ describe('decide', () => {
     expect(b.wantsFire).toBe(true)
     expect(b.mode).toBe('engage')
   })
+  it.each(['easy', 'normal', 'pro'] as const)('restarts reaction on a direct target change (%s)', level => {
+    const d = DIFFICULTY[level]
+    const first = decide(initialBrain(), see({ targetId: 'a' }), d, d.reaction)
+    expect(first.wantsFire).toBe(true)
+    const next = decide(first, see({ targetId: 'b' }), d, 0.05)
+    expect(next.wantsFire).toBe(false)
+    expect(next.seenFor).toBe(0.05)
+    expect(decide(next, see({ targetId: 'b' }), d, d.reaction).wantsFire).toBe(true)
+  })
   it('forgets the reaction progress when sight is lost', () => {
     let b = decide(initialBrain(), see(), normal, normal.reaction * 0.9)
     b = decide(b, see({ targetVisible: false }), normal, 0.05)
