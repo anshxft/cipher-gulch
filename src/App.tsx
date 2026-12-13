@@ -29,7 +29,7 @@ import { GroundGuns } from './game/GroundGuns'
 import { BountyBanner, BountyIntro, ChainBadge, CratePrompt, Toast } from './ui/ChainHud'
 import { FheLog } from './ui/FheLog'
 import { LootCard } from './ui/LootCard'
-import { getSettings } from './ui/settings'
+import { getSettings, useSettings } from './ui/settings'
 import { SpatialAudio } from './audio/SpatialAudio'
 import { Radar } from './ui/Radar'
 import { ParticleLayer } from './weapons/ParticleLayer'
@@ -54,7 +54,8 @@ const DEV_AT = import.meta.env.DEV ? new URLSearchParams(window.location.search)
 const SPAWN = DEV_AT && DEV_AT.length === 2 && DEV_AT.every(Number.isFinite) ? ([DEV_AT[0], 1.2, DEV_AT[1]] as typeof TOWN_SPAWNS[number]['pos']) : TOWN_SPAWNS[PLAYER_SPAWN_INDEX].pos
 const SAVED_QUALITY = getSettings().quality
 const GPU = shortGpuName(gpuName())
-const QUALITY_LEVEL = SAVED_QUALITY === 'auto' ? detectQuality() : SAVED_QUALITY
+const AUTO_LEVEL = detectQuality()
+const QUALITY_LEVEL = SAVED_QUALITY === 'auto' ? AUTO_LEVEL : SAVED_QUALITY
 
 /** Frames slower than this read as a hitch (30 fps)... */
 const HITCH_SEC = 1 / 30
@@ -140,6 +141,13 @@ export default function App() {
   // auto mode steps down one level at a time if the frame rate sags (high -> medium: no AO, SMAA or heat haze;
   // medium -> low: no post at all, lower resolution) and never steps back up (no flip-flopping)
   const [level, setLevel] = useState<Quality>(QUALITY_LEVEL)
+  // a new choice in the settings applies at once; only auto may step down from it
+  const choice = useSettings((s) => s.quality)
+  const [applied, setApplied] = useState(choice)
+  if (choice !== applied) {
+    setApplied(choice)
+    setLevel(choice === 'auto' ? AUTO_LEVEL : choice)
+  }
   const lower = STEP_DOWN[level]
   const inLobby = !useMatch(() => hasStarted())
   const lobby = useLobby() // mode, bot skill and count: the lobby changes them in place
@@ -163,9 +171,9 @@ export default function App() {
     <div className={`absolute inset-0 ${idle ? 'invisible' : ''}`}>
     {/* offsetSize: measure the layout box, never a CSS-transformed one, or the gun sights sit off the crosshair */}
     <Canvas resize={{ offsetSize: true }} shadows dpr={QUALITY[level].dpr} frameloop={idle ? 'never' : 'always'} camera={{ fov: 75, near: 0.05, far: 500 }} gl={{ toneMapping: THREE.CustomToneMapping }}>
-      {/* on every setting but an explicit 'low': a choice of 'high' on a PC that can't hold it would just lag */}
+      {/* auto only: a setting the player picked stays as picked */}
       {BENCH && <Bench setFx={setFx} />}
-      {!BENCH && SAVED_QUALITY !== 'low' && lower && (
+      {!BENCH && choice === 'auto' && lower && (
         // keyed by level: each step gets a fresh measurement before it may step down again
         // high steps down below 55 fps or on stutter; medium only below 30 (low is a last resort)
         <FrameRateGuard key={level} onSlow={() => setLevel(lower)} minFps={STEP_DOWN_BELOW[level]} hitches={level === 'high' || level === 'ultra'} />

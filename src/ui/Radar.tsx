@@ -28,6 +28,8 @@ const GROUND = SNOW ? '#5d6b75' : '#7a6240'
 const ROOF = SNOW ? '#d9e0e6' : '#d8bd8a'
 
 /** The heading strip across the top of the screen: north is -z. */
+const REDRAW_MS = 1000 / 31
+
 function drawCompass(g: CanvasRenderingContext2D, fx: number, fz: number) {
   const heading = (Math.atan2(fx, -fz) * 180) / Math.PI
   g.clearRect(0, 0, COMPASS_W, COMPASS_H)
@@ -62,8 +64,12 @@ export function Radar() {
   const compass = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     let id = 0
-    const draw = () => {
+    let drawn = 0
+    const draw = (stamp: number) => {
       id = requestAnimationFrame(draw)
+      // 30 redraws a second look the same as one per frame and leave the frame to the game
+      if (stamp - drawn < REDRAW_MS) return
+      drawn = stamp
       const g = ref.current?.getContext('2d')
       if (!g) return
       const p = listenerPose

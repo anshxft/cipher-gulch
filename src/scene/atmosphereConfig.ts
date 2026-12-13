@@ -64,6 +64,15 @@ export const QUALITY = {
   low: { dust: 400, tumbleweeds: 3, shadowMap: 2048, postFx: false, dpr: 0.75 },
 } as const
 
+/**
+ * Draw distance, resolution and effects change at once. Textures (light below high) and the shadow map's size are
+ * fixed when the town is built, so only a reload changes those.
+ */
+export function needsReload(built: Quality, wanted: Quality): boolean {
+  const light = (q: Quality) => q === 'medium' || q === 'low'
+  return light(built) !== light(wanted) || QUALITY[built].shadowMap !== QUALITY[wanted].shadowMap
+}
+
 /** Where auto quality steps down to when the frame rate sags (one step at a time), or null at the bottom. */
 export const STEP_DOWN: Record<Quality, Quality | null> = { ultra: 'high', high: 'medium', medium: 'low', low: null }
 

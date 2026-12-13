@@ -1,3 +1,4 @@
+import { builtQuality, qualityNeedsReload } from '../scene/builtQuality'
 import { updateSettings, useSettings, type QualitySetting } from './settings'
 
 const row = 'flex min-h-11 items-center justify-between gap-4 border-b border-white/10 py-1.5 short:min-h-9 short:py-0'
@@ -24,7 +25,7 @@ export function SettingsMenu({ onClose }: { onClose: () => void }) {
       <Slider label="Master volume" value={s.master} min={0} max={1} step={0.05} onChange={(v) => updateSettings({ master: v })} />
       <Slider label="SFX volume" value={s.sfx} min={0} max={1} step={0.05} onChange={(v) => updateSettings({ sfx: v })} />
       <label className={row}>
-        <span>Quality (on reload)</span>
+        <span>Quality</span>
         <select value={s.quality} onChange={(e) => updateSettings({ quality: e.target.value as QualitySetting })} className="rounded-[3px] border border-white/15 bg-[#171a20] px-3 py-1 uppercase text-white">
           <option value="auto">auto</option>
           <option value="ultra">ultra</option>
@@ -33,6 +34,14 @@ export function SettingsMenu({ onClose }: { onClose: () => void }) {
           <option value="low">low</option>
         </select>
       </label>
+      {qualityNeedsReload(s.quality) && (
+        <div className={`${row} text-sm font-medium text-white/70`}>
+          <span>Resolution and effects changed. Textures and shadows change after a reload (this match restarts).</span>
+          <button type="button" onClick={() => window.location.reload()} className="shrink-0 rounded-[3px] border border-accent px-3 py-1 font-bold uppercase text-accent" title={`Loaded now: ${builtQuality}`}>
+            Reload
+          </button>
+        </div>
+      )}
       <label className={row}>
         <span>Crosshair colour</span>
         <input type="color" value={s.crosshairColor} onChange={(e) => updateSettings({ crosshairColor: e.target.value })} className="h-8 w-14 rounded-[3px] border border-white/15 bg-transparent p-0.5" />

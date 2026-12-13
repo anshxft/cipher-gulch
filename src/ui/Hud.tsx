@@ -423,8 +423,12 @@ function DeathScreen({ respawnIn, killer, headshot, killcam }: { respawnIn: numb
   )
 }
 
+/** Subscribes to the spread on its own: it changes nearly every frame while you move or fire. */
+function LiveCrosshair() {
+  return <Crosshair spread={useHud((s) => s.spread)} />
+}
+
 export function Hud() {
-  const spread = useHud((s) => s.spread)
   const ammo = useHud((s) => s.ammo)
   const mag = useHud((s) => s.mag)
   const reloading = useHud((s) => s.reloading)
@@ -449,7 +453,7 @@ export function Hud() {
   const flashMs = useHud((s) => s.flashMs)
   return (
     <>
-      {dead ? null : scoped ? <ScopeOverlay optic={scoped} /> : aiming ? <AimDot /> : <Crosshair spread={spread} />}
+      {dead ? null : scoped ? <ScopeOverlay optic={scoped} /> : aiming ? <AimDot /> : <LiveCrosshair />}
       {!dead && <WeaponBar active={slot} name={gunName} slots={slotNames} />}
       {!dead && <HealthBar hp={hp} helmet={helmet} />}
       <PickupToast pickup={pickup} />
