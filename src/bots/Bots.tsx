@@ -7,6 +7,7 @@ import type { BotLevel } from '../game/lobbyConfig'
 import { buildNavGrid } from './navGrid'
 import { buildNavMesh } from './navMesh'
 import { BOT_MASKS } from './soldierMasks'
+import { outfitFor } from './botOutfits'
 
 export const BOT_NAMES = ['Jesse', 'Cole', 'Hank', 'Wyatt', 'Doc', 'Billy', 'Clay', 'Ruby', 'Belle', 'Silas', 'Mae', 'Rusty', 'Ike']
 
@@ -29,7 +30,7 @@ export function Bots({ count = 9, playerSpawn = 1, level = 'normal' }: { count?:
   return (
     <>
       {starts.map((s, i) => (
-        <Bot key={i} id={`bot-${i}`} grid={grid} difficulty={difficulty} spawns={TOWN_SPAWNS} start={s.pos} color={COLORS[i % COLORS.length]} mask={BOT_MASKS[i % BOT_MASKS.length]} />
+        <Bot key={i} id={`bot-${i}`} grid={grid} difficulty={difficulty} spawns={TOWN_SPAWNS} start={s.pos} color={COLORS[i % COLORS.length]} mask={BOT_MASKS[i % BOT_MASKS.length]} outfit={outfitFor(i)} />
       ))}
     </>
   )

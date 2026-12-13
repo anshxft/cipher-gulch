@@ -9,6 +9,7 @@ import { GUNS } from '../weapons/loadout'
 import { LOW_QUALITY } from '../map/materials'
 import { wearMask, type MaskKind } from './soldierMasks'
 import { winterMaterial, wearWinter } from './winterGear'
+import { outfitMaterial, wearHat, type BotOutfit } from './botOutfits'
 import { SNOW } from '../map/theme'
 
 export type BotAnim = 'idle' | 'walk' | 'run' | 'shoot' | 'death'
@@ -93,7 +94,7 @@ const viewMatrix = new THREE.Matrix4()
 const bodySphere = new THREE.Sphere(new THREE.Vector3(), BODY_RADIUS)
 
 /** Animated soldier for one bot. Purely cosmetic: never raycast, the hitbox meshes in Bot stay the truth. */
-export function BotModel({ look, color, mask, gun, display = false }: { look: RefObject<BotLook>; color: string; mask?: MaskKind | null; gun?: BotGunKind; display?: boolean }) {
+export function BotModel({ look, color, mask, outfit, gun, display = false }: { look: RefObject<BotLook>; color: string; mask?: MaskKind | null; outfit?: BotOutfit; gun?: BotGunKind; display?: boolean }) {
   // soldier.glb: scripts/blender/soldier.py, the same skeleton and clips under a modelled uniform and kit
   const gltf = useGLTF('/models/soldier.glb')
   // extra clips from the CC0 Quaternius animation library (same skeleton): reload, flinches, aim poses, crouch, sprint
@@ -112,6 +113,7 @@ export function BotModel({ look, color, mask, gun, display = false }: { look: Re
     root.scale.setScalar(MODEL_SCALE)
     if (mask) wearMask(root, mask)
     if (SNOW) wearWinter(root, !display) // goggles, parka collar, red armband on the enemy
+    if (outfit) wearHat(root, outfit)
     const mats: THREE.MeshStandardMaterial[] = []
     root.traverse((o) => {
       const m = o as THREE.Mesh
@@ -138,6 +140,7 @@ export function BotModel({ look, color, mask, gun, display = false }: { look: Re
         if (c.name === 'uniform' || c.name === 'vest' || c.name === 'helmet') c.roughness = Math.max(c.roughness, 0.95)
         if (SNOW) winterMaterial(c) // snow camouflage, white helmet cover, frosted boots
         else if (c.name === 'uniform' || c.name === 'vest' || c.name === 'helmet') c.color.multiply(WORN_TINT)
+        if (outfit) outfitMaterial(c, outfit)
         mats.push(c)
         return c
       })
@@ -175,7 +178,7 @@ export function BotModel({ look, color, mask, gun, display = false }: { look: Re
     breath.raycast = noRay // sprites throw when raycast without a camera, and the puff is never a target
     headBone?.add(breath)
     return { root, mixer, actions, mats, botGun, arms, spine, neckBone, headBone, breath }
-  }, [gltf, extra, rifle, idleClips, gunModel, gunKind, mask])
+  }, [gltf, extra, rifle, idleClips, gunModel, gunKind, mask, outfit])
 
   /** current blend weight of every action that is fading in, playing or fading out */
   const weights = useRef(new Map<string, number>())
