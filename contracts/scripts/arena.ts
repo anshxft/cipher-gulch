@@ -14,6 +14,7 @@ import { ethers } from "hardhat";
 
 import type { DustArena } from "../types";
 import { createBoundedMap } from "./guard";
+import { SIGNATURE_DELAYS_MS, withRetry } from "./retry";
 import { crateRefusal, everySeatSettled, IpLimits, MATCH_TTL_MS, MatchInfo, matchPlayers, settleRefusal, takeSeat, tokenRefusal } from "./limits";
 
 type Job = { status: "pending" | "done" | "error"; [k: string]: unknown };
@@ -244,8 +245,13 @@ export function createArena(d: ArenaDeps) {
     const deadline = d.deadline(b.deadline);
     const signature = d.signature(b.signature);
     if (claimJobs.get(player)?.status === "pending") return ok(claimJobs.get(player));
-    const nonce = await arena.claimNonces(player);
-    await checkSigned(await arena.ACTION_CLAIM(), player, ["address", "uint256", "uint256"], [to, nonce, deadline], signature);
+    const action = await arena.ACTION_CLAIM();
+    // read again on a mismatch: a node that is behind still reports the previous claim number
+    await withRetry(
+      async () => checkSigned(action, player, ["address", "uint256", "uint256"], [to, await arena.claimNonces(player), deadline], signature),
+      () => true,
+      SIGNATURE_DELAYS_MS,
+    );
     if ((await arena.stats(player)).matches === 0n) return fail(400, "finish a match before claiming");
     // the contract refuses a relayed claim to a contract (EIP-7702 delegated wallets are fine)
     const code = await ethers.provider.getCode(to);

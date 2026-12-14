@@ -58,6 +58,7 @@ import {
 } from "./limits";
 import { createMarket } from "./market";
 import { createEndGate } from "./endGate";
+import { isRetryableSend, SEND_DEADLINE_MS, SEND_DELAYS_MS, SIGNATURE_DELAYS_MS, withDeadline, withRetry } from "./retry";
 import { keepAwake } from "./keepAwake";
 import { attachRelay } from "./relay";
 import { MAX_PEERS } from "./rooms";
@@ -89,7 +90,6 @@ const DECRYPT_RETRY_MS = 3000;
 const MIN_SPONSOR_ETH = Number(env.MIN_SPONSOR_ETH ?? 0.002);
 /** A signed vault request may be at most this far in the future (seconds). */
 const MAX_DEADLINE_SEC = 3600;
-const SEND_RETRIES = 3;
 const STATE_FILE = env.STATE_FILE ?? path.join(process.cwd(), ".chain-server-state.json");
 
 type Job = { status: "pending" | "done" | "error"; [k: string]: unknown };
@@ -145,22 +145,11 @@ function takeMatchSlot(): boolean {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Send errors worth another try: RPC hiccups and nonce races, not reverts. */
-const TRANSIENT = /nonce (too low|has already been used)|replacement (fee too low|transaction underpriced)|timeout|ETIMEDOUT|ECONNRESET|socket hang up|network|429|503|502|rate limit/i;
 
 // Every transaction goes through one queue so nonces never collide; transient failures are retried.
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> {
-  const attempt = async () => {
-    for (let i = 0; ; i++) {
-      try {
-        return await fn();
-      } catch (e) {
-        if (i + 1 >= SEND_RETRIES || !TRANSIENT.test(String((e as Error)?.message ?? e))) throw e;
-        await sleep(1500 * (i + 1));
-      }
-    }
-  };
+  const attempt = () => withRetry(() => withDeadline(fn(), SEND_DEADLINE_MS), isRetryableSend, SEND_DELAYS_MS);
   const run = queue.then(attempt, attempt);
   queue = run.catch(() => undefined);
   return run;
@@ -252,9 +241,13 @@ async function main() {
   /** Off-chain copy of the contract's signature check, so a bad request is refused before it costs gas. */
   const checkSigned = async (action: string, player: string, deadline: number, signature: string) => {
     if (!vault) throw new Error("vault contract not deployed");
-    const nonce = await vault.nonces(player);
-    const digest = await vault.actionDigest(action, player, nonce, deadline);
-    if (ethers.verifyMessage(ethers.getBytes(digest), signature) !== player) throw new Error("signature does not match player");
+    // the player signed for the newest nonce; a node that is behind still reports the old one
+    const check = async () => {
+      const nonce = await vault.nonces(player);
+      const digest = await vault.actionDigest(action, player, nonce, deadline);
+      if (ethers.verifyMessage(ethers.getBytes(digest), signature) !== player) throw new Error("signature does not match player");
+    };
+    await withRetry(check, () => true, SIGNATURE_DELAYS_MS);
   };
 
   const eventArgs = (receipt: Awaited<ReturnType<Awaited<ReturnType<typeof loot.openCrate>>["wait"]>>, name: string) => {
@@ -267,12 +260,13 @@ async function main() {
 
   const runCrate = async (matchId: number, index: number, job: Job) => {
     try {
-      job.openTx = await serial(async () => {
+      const opened = await serial(async () => {
         const tx = await loot.openCrate(matchId, index);
-        await tx.wait();
-        return tx.hash;
+        return { hash: tx.hash, receipt: await tx.wait() };
       });
-      const handle = await loot.getCrateHandle(matchId, index);
+      job.openTx = opened.hash;
+      // from the transaction's own event: a node that is behind would still return an empty handle
+      const handle = String(eventArgs(opened.receipt, "CrateOpened")?.[2] ?? (await loot.getCrateHandle(matchId, index)));
       const dec = await publicDecryptWithRetry([handle]);
       job.roll = String(dec.clearValues[handle]);
       // Read the result from the transaction's own event: load-balanced RPC nodes can lag behind a fresh write.
@@ -364,14 +358,18 @@ async function main() {
       });
       job.openTx = opened.hash;
       let id: bigint | null = null;
+      let handle = "";
       for (const log of opened.receipt?.logs ?? []) {
         const parsed = vault.interface.parseLog(log);
-        if (parsed?.name === "CrateRequested") id = parsed.args.requestId as bigint;
+        if (parsed?.name === "CrateRequested") {
+          id = parsed.args.requestId as bigint;
+          // taken from the event too: asking a node that is behind would return an empty handle
+          handle = String(parsed.args[2]);
+        }
       }
       if (id === null) throw new Error("crate request event missing");
       const requestId = id;
       job.id = requestId.toString();
-      const handle = await vault.getCrateHandle(requestId);
       const dec = await publicDecryptWithRetry([handle]);
       const result = Number(dec.clearValues[handle]);
       job.result = result;
@@ -628,6 +626,9 @@ async function main() {
   });
   await new Promise(() => undefined); // keep `hardhat run` alive
 }
+
+// one stray rejection must not take the server, and every running match, down with it
+process.on("unhandledRejection", (reason) => console.error(`unhandled rejection: ${publicError(reason)}`));
 
 main().catch((e) => {
   console.error(errorText(e));
