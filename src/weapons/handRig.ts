@@ -233,7 +233,12 @@ export function palmProbes(h: Hand, scale: number): Probe[] {
 }
 
 export function handProbes(h: Hand, scale: number, moving = false): Probe[] {
-  return [...palmProbes(h, scale), ...h.chains.flatMap((c) => fingerProbes(c, scale)), ...fingerProbes(h.thumb, scale, moving ? 0 : 1)]
+  const probes = [...palmProbes(h, scale), ...h.chains.flatMap((c) => fingerProbes(c, scale)), ...fingerProbes(h.thumb, scale, moving ? 0 : 1)]
+  if (moving) {
+    const wrist = jointPos(h.hand)
+    probes.push({ a: wrist, b: wrist.clone().lerp(jointPos(h.forearm), 0.45), r: 0.032 * scale })
+  }
+  return probes
 }
 
 const ray = new THREE.Ray()

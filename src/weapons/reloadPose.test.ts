@@ -40,11 +40,19 @@ describe('reloadPose', () => {
     expect(reloadPose('carbine', 0.15, g).hand).toEqual([0, -0.2, 0.3])
   })
 
-  it('rifle: the left hand pulls the mag out to the side, brings a fresh one, then racks the handle on the right', () => {
+  it('rifle: the left hand pulls the mag out to the side, brings a fresh one, then arcs back on the left', () => {
     expect(reloadPose('rifle', 0.28).hand[0]).toBeLessThan(-0.1)
     expect(reloadPose('rifle', 0.37).hand[1]).toBeLessThan(-0.3) // old mag carried down and away
     expect(reloadPose('rifle', 0.5).magInHand).toBe(true)
-    expect(reloadPose('rifle', 0.76).hand[0]).toBeGreaterThan(0.08)
+    let last = reloadPose('rifle', 0.62).hand
+    for (let i = 621; i <= 970; i++) {
+      const hand = reloadPose('rifle', i / 1000).hand
+      expect(hand[0]).toBeLessThanOrEqual(0)
+      expect(Math.hypot(...hand.map((v, j) => v - last[j]))).toBeLessThan(0.003)
+      last = hand
+    }
+    expect(last).toEqual([0, 0, 0])
+    expect(reloadPose('rifle', 0.79).hand[0]).toBeLessThan(-0.1)
     expect(reloadPose('rifle', 0.5).rx).toBeGreaterThan(0.3)
   })
 

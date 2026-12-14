@@ -128,14 +128,16 @@ function work(style: ReloadStyle, p: number, g: GunParts): Work {
   const { mag, grip } = g
   switch (style) {
     case 'rifle': {
-      // AK: the left hand rocks the banana mag forward and out to the side, brings a fresh one, rocks it home, then
-      // reaches over the top to rack the charging handle
       const out = add(mag, -0.15, -0.09, -0.06)
-      const rack = add(mag, 0.09, 0.14, 0.02)
       const jolt = bump(p, 0.78, 0.86)
       const slap = bump(p, 0.56, 0.66)
-      const h = track(p, [[0.05, 0.18, mag], [0.19, 0.28, out], [0.28, 0.37, POUCH], [0.42, 0.54, out], [0.55, 0.62, mag], [0.66, 0.76, rack], [0.88, 0.97, ZERO]])
-      return { rx: slap * 0.06, rz: -jolt * 0.08, ty: slap * 0.014, hand: add(h, 0, 0, jolt * 0.09), reach: hold(p, 0.03, 0.1, 0.88, 0.97), magInHand: p > 0.18 && p < 0.62 }
+      // Sweep outside the silhouette so the sleeve never needs to cross the centre.
+      const t = ease(span(p, 0.63, 0.96))
+      const arc = 4 * t * (1 - t)
+      const h = p < 0.63
+        ? track(p, [[0.05, 0.18, mag], [0.19, 0.28, out], [0.28, 0.37, POUCH], [0.42, 0.54, out], [0.55, 0.62, mag]])
+        : add(lerp3(mag, ZERO, t), -0.115 * arc, -0.035 * arc, 0.04 * arc)
+      return { rx: slap * 0.06, rz: -jolt * 0.05, ty: slap * 0.014, hand: h, reach: hold(p, 0.03, 0.1, 0.8, 0.97), magInHand: p > 0.18 && p < 0.62 }
     }
     case 'smg': {
       // mag out from below, fresh one in, cocking handle pulled back up front and slapped down
