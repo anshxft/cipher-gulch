@@ -5,7 +5,7 @@
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
-Western FPS deathmatch game where loot and rewards stay sealed until revealed, powered by the Zama Protocol.
+**A full 3D western shooter in your browser, with its secrets encrypted on-chain by the Zama Protocol.** Sealed loot, hidden bounties and a secret-price black market sit inside real gameplay, not a demo button.
 
 Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Ethereum Sepolia. No wallet or signup is needed to play.
 
@@ -18,6 +18,15 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 **510+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 15 December 2026: 129 Hardhat tests (contracts and server rules) and 397 vitest game tests. See [Tests](#tests).
 
 ![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
+
+## Highlights
+
+- **A complete game:** two towns, Quick Draw, Deathmatch, High Noon, Bomb Squad and friend rooms, with touch controls on phones.
+- **Play in one click:** no wallet, no ETH and no signup.
+- **FHE at the core of the rewards:** encrypted randomness, `FHE.select`, `FHE.mul`, sealed comparisons and ERC-7984 confidential coins.
+- **Six contracts on Sepolia,** all verified on Sourcify.
+- **Verifiable fairness:** crate rolls and bounty targets are published with KMS proofs that the contracts check.
+- **Well tested:** 510+ tests, run in CI on every push.
 
 ## Why this needs FHE
 
