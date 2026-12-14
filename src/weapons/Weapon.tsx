@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { MOVE } from '../player/movement'
+import { landing } from '../player/landing'
 import { EJECT, moverAngle, RELOAD_CUES, RELOAD_STYLE, reloadPose, type GunParts } from './reloadPose'
 import { registerTracer } from './fxBus'
 import { casing, impact, impactFor, muzzleSmoke, type Vec3 } from './particles'
@@ -720,6 +721,8 @@ export function Weapon({ player }: Props) {
       vm.translateX(Math.sin(bobT.current) * bob)
       vm.translateY(-Math.abs(Math.cos(bobT.current)) * bob * 0.8)
       vm.rotateZ(Math.sin(bobT.current) * bob * 1.4)
+      // the gun sags a little further than the view when the feet hit the ground
+      vm.translateY(-landing.x * 0.6 * (1 - a))
       // aiming brings the gun in so the red dot (or the iron sights) lands on the screen centre. Sideways too: models
       // are centred on their bounding box, so a gun with a handle on one side has its sight line off to the other
       const sight = modelKey ? POINTS[modelKey]?.sight : undefined

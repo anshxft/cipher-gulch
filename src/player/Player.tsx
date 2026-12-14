@@ -12,6 +12,7 @@ import { isPlaying, isTouchPlaying } from '../input/touch'
 import { aimSlowdown, STRENGTH } from './aimAssist'
 import type { MoveInput } from '../input/input'
 import { MOVE, nextVelocity } from './movement'
+import { landKick, landing, stepSpring } from './landing'
 import { getHud, setHud } from '../ui/hudStore'
 import { registerTarget } from '../weapons/targets'
 import { TAG_SEC, tagSpeedMult } from '../weapons/wallbang'
@@ -99,6 +100,8 @@ export function Player({ ref, spawn = [0, 2, 8], spawns, sensitivity = 0.0022 }:
   const rung = useRef(0)
   const lean = useRef(0)
   const stepDist = useRef(0)
+  const airTime = useRef(0)
+  const reducedMotion = useRef(typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const sprinting = useRef(false)
   const hp = useRef(MAX_HP)
   const deadFor = useRef(-1)
@@ -437,6 +440,14 @@ export function Player({ ref, spawn = [0, 2, 8], spawns, sensitivity = 0.0022 }:
     controller.computeColliderMovement(collider, desired, rapier.QueryFilterFlags.EXCLUDE_SENSORS)
     const moved = controller.computedMovement()
     grounded.current = controller.computedGrounded()
+    // landing weight: a dip and a thud after a real fall
+    const kick = grounded.current ? landKick(-velY.current, airTime.current) : 0
+    airTime.current = grounded.current ? 0 : airTime.current + dt
+    if (kick > 0 && !dead) {
+      sfx.play('step', 1.7)
+      if (!reducedMotion.current) landing.v += kick
+    }
+    Object.assign(landing, stepSpring(landing, dt))
     if (grounded.current && velY.current < 0) velY.current = 0
     if (!grounded.current && desired.y > 0 && moved.y < desired.y * 0.5) velY.current = 0
 
@@ -481,7 +492,9 @@ export function Player({ ref, spawn = [0, 2, 8], spawns, sensitivity = 0.0022 }:
       const room = hit ? Math.max(0, hit.timeOfImpact - 0.15) : LEAN_DIST
       leanX = Math.sign(lean.current) * Math.min(room, Math.abs(lean.current) * LEAN_DIST)
     }
-    camera.position.set(next.x + cos * leanX, next.y - FOOT_TO_CENTER + eyeHeight.current - Math.abs(leanX) * 0.12, next.z - sin * leanX)
+    // not while aiming: shots start at the camera
+    const dip = inp.aim || dead ? 0 : landing.x
+    camera.position.set(next.x + cos * leanX, next.y - FOOT_TO_CENTER + eyeHeight.current - Math.abs(leanX) * 0.12 - dip, next.z - sin * leanX)
     camera.rotation.order = 'YXZ'
     if (deadFor.current >= 0) {
       const killerId = getHud().killedBy?.id
