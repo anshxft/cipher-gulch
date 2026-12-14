@@ -289,10 +289,6 @@ Source: [contracts/contracts](contracts/contracts). Function reference: [contrac
 - The server holds the operator key, pays gas and relays requests. In `DustArena`, `DustVault` and `BlackMarket` it cannot act in your name (each request needs your signature) and it cannot decrypt your values. In `DustLoot` it alone starts, opens and ends matches, but cannot choose what is inside.
 - If the chain or relayer is unavailable, the game keeps working and labels those results as not verified.
 
-## Loading time
-
-On a laptop with an RTX 3050 (Chrome, 14 December 2026), with the files already cached the live game reached the lobby in a median **14.2 s on High, 11.1 s on Medium and 9.5 s on Low**. A first load with an empty cache (30 MB) took 21 to 62 s on High in an earlier session, which was also slower when cached (22 s), so treat these as approximate. Hardware, every run and the limits of these numbers: [docs/frontend-qa.md](docs/frontend-qa.md).
-
 ## How to run and demo
 
 ### Play
