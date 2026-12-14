@@ -170,7 +170,7 @@ function StartBar({ onStart, hint }: { onStart: () => void; hint: ReactNode }) {
   const hostLabel = hostName === DEFAULT_PROFILE.name ? 'the host' : hostName
   const alone = net.peers.length === 0
   // a round begun before the chain server answers is practice for the whole room
-  const connecting = useChain((s) => s.mode === 'checking')
+  const connecting = useChain((s) => s.mode === 'checking' && !s.slow)
   return (
     <div className="grid gap-2">
       {hosting ? (

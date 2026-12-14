@@ -116,7 +116,8 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
   const picked = usePickedMap()
   const worldReady = useWorldReady()
   const chainMode = useChain((s) => s.mode)
-  const start = startGate({ worldReady, loadName: picked !== MAP ? MAPS[picked].name : null, mode: chainMode })
+  const slow = useChain((s) => s.slow)
+  const start = startGate({ worldReady, loadName: picked !== MAP ? MAPS[picked].name : null, mode: chainMode, slow })
   const step = (direction: number) => {
     const index = (soloModes.indexOf(lobby.mode) + direction + soloModes.length) % soloModes.length
     setLobby({ mode: soloModes[index] })

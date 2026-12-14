@@ -42,6 +42,8 @@ export type ChainState = {
   offlineReason?: string
   /** the first health check failed and the server is being woken */
   waking?: boolean
+  /** still no answer after START_WAIT_MS: Start stops waiting */
+  slow?: boolean
   contract?: string
   matchId?: string
   startTx?: string
@@ -65,6 +67,8 @@ const ROOM_END_POLL_MAX_MS = 780000 // the server may wait out the whole 10 minu
 /** how long a guest waits for the host's match before playing practice (the host's own start may take 90 s) */
 const ROOM_WAIT_MS = 120000
 const OFFLINE_OPEN_MS = 1200
+/** a sleeping free server usually wakes within this; past it, Start offers practice instead */
+const START_WAIT_MS = 120000
 
 let state: ChainState = { mode: 'checking', crates: [], end: { status: 'idle', verified: false }, arena: false, reward: { status: 'idle' }, toast: null, nearCrate: null, crateDistance: null }
 const listeners = new Set<() => void>()
@@ -113,8 +117,10 @@ export function connectChain(): Promise<void> {
 }
 
 async function connect(): Promise<void> {
-  set({ mode: 'checking', waking: false, offlineReason: undefined })
+  set({ mode: 'checking', waking: false, slow: false, offlineReason: undefined })
+  const patience = setTimeout(() => set({ slow: true }), START_WAIT_MS)
   const h = await waitForServer(api.health, () => set({ waking: true }), () => state.mode === 'checking')
+  clearTimeout(patience)
   // a match that started in the meantime stays practice to its end
   if (state.mode !== 'checking') return
   if (!h) {

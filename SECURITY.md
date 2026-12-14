@@ -26,7 +26,8 @@ still has to be trusted.
   kills it did not make. Contracts and server cap the amount (50 per match, per-hour budgets) but cannot prove it.
 - **The operator** chooses when to reveal and can refuse to relay, but cannot change an outcome.
 - **The guest key** is stored in the browser's local storage. Clearing site data loses it; claim to a wallet to keep
-  rewards.
+  rewards. The browser also keeps the Zama decryption permit (its key pair and signature, valid for 1 day) there, so a
+  script running on this site could read whatever that player can read. Nothing here protects against that.
 - **DustLoot's operator address is fixed.** Changing the server key means deploying DustLoot again, then the arena
   and market that point at it.
 - The server keeps its limits in memory, so they reset when it restarts.

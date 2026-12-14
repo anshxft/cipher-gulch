@@ -8,6 +8,10 @@ describe('startGate', () => {
     expect(startGate({ ...base, mode: 'checking' })).toEqual({ disabled: true, label: 'Connecting to chain…' })
   })
 
+  it('stops waiting after a long silence, so nobody is locked out of the game', () => {
+    expect(startGate({ ...base, mode: 'checking', slow: true })).toEqual({ disabled: false, label: 'Start practice' })
+  })
+
   it('starts an on-chain match when the server is live', () => {
     expect(startGate(base)).toEqual({ disabled: false, label: 'Start match' })
   })

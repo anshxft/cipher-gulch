@@ -49,6 +49,31 @@ High was much quicker here (14.2 s) than in the first session (22.4 s) on the sa
 
 The author's screenshot of a live on-chain match (match #108, 14 December 2026) shows **115 FPS, 14 ms per frame**, on the **Medium** preset with **9 bots**, on their own computer. It is a single moment from the in-game counter, not an average or a low, and which of the laptop's two GPUs the browser used was not recorded.
 
+### In a match: measured runs
+
+Same laptop on mains power, Chrome 159 driven by Playwright, live site, Quick Draw with 9 bots, the player standing still. The game's canvas reported the RTX 3050.
+
+| | Silver Creek | Dust Gulch |
+|---|---:|---:|
+| Preset | Auto, stepped down to Low | Medium (forced) |
+| Canvas width | 1152 | 1305 |
+| Sampled | 272 s of one match | 90 s of one match |
+| Average FPS | 37.1 | 57.8 |
+| 1% low FPS | 16.9 | 21.8 |
+| Frame time p50 / p95 / p99 | 27.7 / 35.0 / 41.7 ms | 14.5 / 27.6 / 34.0 ms |
+| Longest frame | 783 ms | 491 ms |
+| Frames over 50 ms | 13 | 3 |
+| JavaScript heap, start / peak / end | 225 / 243 / 211 MB | 251 / 276 / 183 MB |
+
+- **These are well below the 115 FPS reading above**, taken by the author in their own browser. The two are not comparable: different browser setup, and the maps and moments may differ. Why the automated runs are slower is not established.
+- In the automated browser the limit was the CPU, not the graphics card. `?bench` on Dust Gulch at Medium: 39 fps normally, 36 at half resolution, 65 with props hidden, 76 with nothing drawn (CPU 23 ms per frame, then 13 and 11 ms). Those rows run one after another during a live fight, so compare them loosely.
+- Heap did not keep growing within a match. Leaving a match or changing map reloads the page, so memory does not carry from one to the next. **A 30-minute soak was not run.**
+- The first change to Dust Gulch, with its files not cached, took 50.6 s until the lobby was ready.
+
+### Live confidential checks · 14 December 2026
+
+On the live site with a new guest key, on Sepolia: a daily claim (32 coins, decrypted in the browser), match #111 (crate rolls and bounty drawn, reward minted encrypted and decrypted as 48 GULCH, bounty targets opened with a verified KMS proof), a stranger key refused by Zama, and a sealed black market offer of 40 (not sold, the dealer's price decrypted as 89 for the player, [transaction](https://sepolia.etherscan.io/tx/0xe73b84f9b219e1283cea5605cef6ba2d920d6177f5312228a6f41c096c8a3b46)). No console errors. Not exercised in this pass: opening a crate inside a match, a vault crate, claiming to a wallet, and a two-player room.
+
 ### Backend readiness, a different clock
 
 With the chain server already awake, its `/health` check answered in 0.7 to 0.8 s. The table shows when the lobby first displayed "Zama FHE · Sepolia live", which also includes starting the page, so it is not server time alone.
