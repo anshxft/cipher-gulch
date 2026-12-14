@@ -58,8 +58,8 @@ export class SealedPending extends Error {}
 class JobFailed extends Error {}
 
 const DECRYPT_TRIES = 3
-const POLL_MS = 2500
-const POLL_LIMIT = 60
+const POLL_MS = 1500
+const POLL_LIMIT = 100
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function waitFor<T extends Job>(path: string, first: T, read: (path: string) => Promise<T> = call<T>): Promise<T> {

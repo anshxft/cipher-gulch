@@ -69,8 +69,8 @@ async function call<T>(path: string, init?: RequestInit, timeoutMs = 20000): Pro
   }
 }
 
-const POLL_MS = 2500
-const POLL_LIMIT = 80
+const POLL_MS = 1500
+const POLL_LIMIT = 135
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function poll<T extends { status: string; error?: string }>(get: () => Promise<T>): Promise<T> {

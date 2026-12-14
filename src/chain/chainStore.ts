@@ -60,7 +60,7 @@ export type ChainState = {
   crateDistance: number | null
 }
 
-const POLL_MS = 2000
+const POLL_MS = 1500
 const POLL_MAX_MS = 120000
 /** a room match ends with one result per player, all queued behind each other */
 const ROOM_END_POLL_MAX_MS = 780000 // the server may wait out the whole 10 minute round for a missing player
