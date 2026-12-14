@@ -98,7 +98,7 @@ export function TownMap() {
   }, [])
   const sand = useSurfaceMaterial(SNOW ? 'snow' : 'sand', SNOW ? '#ffffff' : '#e8d2b0', 1)
   const road = useRoadMaterial()
-  // snow map: drifts, paths, tracks, dirt and glitter on the ground and the street
+  // snow map: drifts, paths, tracks and dirt on the ground and the street
   useMemo(() => {
     if (!SNOW) return
     const tex = snowTexture()

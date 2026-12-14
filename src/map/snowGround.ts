@@ -135,7 +135,7 @@ export function bakeSnowGround(): Uint8Array {
   return data
 }
 
-/** Teach a ground material to read the baked detail, and to glitter where the snow is untouched. */
+/** Use baked snow detail and lamp light without view-dependent glitter. */
 export function dressSnow(mat: THREE.MeshStandardMaterial, tex: THREE.DataTexture, light: THREE.DataTexture) {
   if (mat.userData.snow) return // React runs the caller twice in development: patching twice breaks the shader
   mat.userData.snow = true
@@ -183,14 +183,7 @@ export function dressSnow(mat: THREE.MeshStandardMaterial, tex: THREE.DataTextur
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-  {
-    totalEmissiveRadiance += vec3(.12,.055,.014) * baked.g;
-    // glitter: a few 2 cm flakes catch the light, which ones depends on where you look from
-    vec2 cell = floor(vSnowW.xz * 45.0);
-    float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-    float twinkle = fract(h * 91.7 + dot(normalize(vViewPosition), vec3(11.0, 7.0, 5.0)));
-    totalEmissiveRadiance += step(0.994, h) * step(0.8, twinkle) * (1.0 - snowD.b) * (1.0 - snowD.a) * (1.0 - smoothstep(4.0, 22.0, length(vViewPosition))) * vec3(1.6, 1.8, 2.2);
-  }`,
+  totalEmissiveRadiance += vec3(.12,.055,.014) * baked.g;`,
         )
   }
   mat.customProgramCacheKey = () => `${key}-snow`
