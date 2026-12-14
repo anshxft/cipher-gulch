@@ -51,7 +51,7 @@ The author's screenshot of a live on-chain match (match #108, 14 December 2026) 
 
 ### In a match: measured runs
 
-Same laptop on mains power, Chrome 159 driven by Playwright, live site, Quick Draw with 9 bots, the player standing still. The game's canvas reported the RTX 3050.
+Same laptop on mains power, Chrome 159 driven by Playwright, live site, Quick Draw with 9 bots, the player standing still. The game's canvas reported the RTX 3050. Taken before the two later commits of the same day that changed the Silver Creek storefronts and startup handling.
 
 | | Silver Creek | Dust Gulch |
 |---|---:|---:|
