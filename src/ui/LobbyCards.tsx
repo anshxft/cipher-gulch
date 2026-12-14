@@ -1,8 +1,9 @@
 import { useRef, type ReactNode } from 'react'
 import { PRIMARIES } from '../game/loadoutPref'
-import { DAILY_KILL_GOAL, dailyKillsOn, dayKey, levelOf, MAX_NAME, rankOf, renameProfile, useProfile, xpOf } from '../game/profile'
+import { levelOf, MAX_NAME, rankOf, renameProfile, useProfile, xpOf } from '../game/profile'
 import { GUNS, type GunId } from '../weapons/loadout'
 import { GunIcon, NewsIcon, TargetIcon } from './icons'
+import { LobbyMissions } from './Missions'
 
 const MS_PER_DAY = 86_400_000
 
@@ -23,27 +24,6 @@ function Progress({ value, max }: { value: number; max: number }) {
     <div className="h-1.5 overflow-hidden rounded bg-white/10" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
       <div className="h-full rounded bg-accent transition-[width] duration-500" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
     </div>
-  )
-}
-
-function DailyMission() {
-  const profile = useProfile()
-  const kills = Math.min(DAILY_KILL_GOAL, dailyKillsOn(profile, dayKey(new Date())))
-  return (
-    <Card icon={<TargetIcon size={16} />} title="Daily mission">
-      <div className="flex items-baseline justify-between text-lg font-bold uppercase leading-tight">
-        <span>Land {DAILY_KILL_GOAL} kills</span>
-        <span className="tabular-nums text-accent">
-          {kills}/{DAILY_KILL_GOAL}
-        </span>
-      </div>
-      <div className="mt-2">
-        <Progress value={kills} max={DAILY_KILL_GOAL} />
-      </div>
-      <p className="mt-1.5 text-base text-ink/85">
-        {kills >= DAILY_KILL_GOAL ? 'Complete. A new mission starts tomorrow.' : 'Counts finished matches played today.'}
-      </p>
-    </Card>
   )
 }
 
@@ -100,7 +80,9 @@ function News() {
 export function LeftCards({ onOpenLoadout }: { onOpenLoadout: () => void }) {
   return (
     <div className="record-extra">
-      <DailyMission />
+      <Card icon={<TargetIcon size={16} />} title="Missions">
+        <LobbyMissions limit={4} />
+      </Card>
       <FeaturedWeapon onOpen={onOpenLoadout} />
       <News />
     </div>

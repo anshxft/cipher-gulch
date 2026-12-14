@@ -13,11 +13,19 @@ export type Profile = {
   /** local date (YYYY-MM-DD) the daily counter belongs to, and the kills landed on it */
   dailyDay: string
   dailyKills: number
-  /** XP earned from match missions */
+  /** XP earned from match and lobby missions */
   missionXp: number
+  headshots: number
+  crates: number
+  /** the rest of today's counters, same day as dailyKills */
+  dailyMatches: number
+  dailyHeadshots: number
+  dailyCrates: number
+  /** lobby missions already collected (career: the id, daily: day:id) */
+  claimed: string[]
 }
 
-export const DEFAULT_PROFILE: Profile = { name: 'Player', kills: 0, deaths: 0, matches: 0, wins: 0, dailyDay: '', dailyKills: 0, missionXp: 0 }
+export const DEFAULT_PROFILE: Profile = { name: 'Player', kills: 0, deaths: 0, matches: 0, wins: 0, dailyDay: '', dailyKills: 0, missionXp: 0, headshots: 0, crates: 0, dailyMatches: 0, dailyHeadshots: 0, dailyCrates: 0, claimed: [] }
 export const PROFILE_KEY = 'dust-profile-v1'
 export const DAILY_KILL_GOAL = 10
 export const MAX_NAME = 16
@@ -61,6 +69,12 @@ export function sanitizeProfile(raw: unknown): Profile {
     dailyDay: typeof r.dailyDay === 'string' ? r.dailyDay : '',
     dailyKills: count(r.dailyKills),
     missionXp: count(r.missionXp),
+    headshots: count(r.headshots),
+    crates: count(r.crates),
+    dailyMatches: count(r.dailyMatches),
+    dailyHeadshots: count(r.dailyHeadshots),
+    dailyCrates: count(r.dailyCrates),
+    claimed: Array.isArray(r.claimed) ? r.claimed.filter((v): v is string => typeof v === 'string').slice(-100) : [],
   }
 }
 
@@ -69,8 +83,11 @@ export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1
 /** Kills landed today (the counter restarts on a new local day). */
 export const dailyKillsOn = (p: Profile, day: string) => (p.dailyDay === day ? p.dailyKills : 0)
 
+export type MatchSummary = { kills: number; deaths: number; won: boolean; headshots?: number; crates?: number }
+
 /** Pure update after a finished match. */
-export function withMatch(p: Profile, m: { kills: number; deaths: number; won: boolean }, day: string): Profile {
+export function withMatch(p: Profile, m: MatchSummary, day: string): Profile {
+  const same = p.dailyDay === day
   return {
     ...p,
     kills: p.kills + m.kills,
@@ -79,6 +96,11 @@ export function withMatch(p: Profile, m: { kills: number; deaths: number; won: b
     wins: p.wins + (m.won ? 1 : 0),
     dailyDay: day,
     dailyKills: dailyKillsOn(p, day) + m.kills,
+    headshots: p.headshots + (m.headshots ?? 0),
+    crates: p.crates + (m.crates ?? 0),
+    dailyMatches: (same ? p.dailyMatches : 0) + 1,
+    dailyHeadshots: (same ? p.dailyHeadshots : 0) + (m.headshots ?? 0),
+    dailyCrates: (same ? p.dailyCrates : 0) + (m.crates ?? 0),
   }
 }
 
@@ -102,7 +124,7 @@ function load(): Profile {
 let state = load()
 const listeners = new Set<() => void>()
 
-function commit(next: Profile): void {
+export function commit(next: Profile): void {
   state = next
   try {
     storage()?.setItem(PROFILE_KEY, JSON.stringify(state))
@@ -113,7 +135,7 @@ function commit(next: Profile): void {
 }
 
 export const getProfile = () => state
-export const recordMatch = (m: { kills: number; deaths: number; won: boolean }) => commit(withMatch(state, m, dayKey(new Date())))
+export const recordMatch = (m: MatchSummary) => commit(withMatch(state, m, dayKey(new Date())))
 export const addMissionXp = (xp: number) => commit({ ...state, missionXp: state.missionXp + count(xp) })
 export const renameProfile = (name: string) => commit(sanitizeProfile({ ...state, name }))
 

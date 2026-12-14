@@ -8,6 +8,7 @@ import { setEditingLayout, useTouchLayout } from '../input/touchLayout'
 import { Lobby } from './Lobby'
 import { ChainResult } from './ChainHud'
 import { recordMatch } from '../game/profile'
+import { getChain } from '../chain/chainStore'
 import { BOMB_GOAL } from '../game/bombSquad'
 import { getBombs } from '../game/bombStore'
 import { getLobby } from '../game/boot'
@@ -204,7 +205,13 @@ export function MatchOver() {
     saved.current = true
     const me = m.scores[PLAYER_ID]
     const won = getLobby().mode === 'bomb' ? getBombs().result === 'won' : m.winner === PLAYER_ID
-    recordMatch({ kills: me?.kills ?? 0, deaths: me?.deaths ?? 0, won })
+    recordMatch({
+      kills: me?.kills ?? 0,
+      deaths: me?.deaths ?? 0,
+      won,
+      headshots: m.log.filter((k) => k.killer === PLAYER_ID && k.victim !== PLAYER_ID && k.headshot).length,
+      crates: getChain().crates.filter((c) => c.status === 'open').length,
+    })
     sfx.play(won ? 'win' : 'lose')
   }, [m])
   if (!m.over) return null

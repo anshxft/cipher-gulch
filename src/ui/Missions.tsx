@@ -4,7 +4,9 @@ import { heal, setDamageBuff } from '../game/effects'
 import { MAX_HP } from '../game/health'
 import { useMatch } from '../game/matchStore'
 import { MISSIONS, missionProgress } from '../game/missions'
-import { addMissionXp } from '../game/profile'
+import { collectMission, lobbyMissions, readyCount, type LobbyMissionState } from '../game/career'
+import { addMissionXp, dayKey, levelOf, useProfile, xpOf } from '../game/profile'
+import { sfx } from '../audio/sfx'
 import { CheckIcon, TargetIcon } from './icons'
 
 const PLAYER_ID = 'player'
@@ -53,6 +55,89 @@ export function MissionHud() {
         </div>
       )}
     </>
+  )
+}
+
+const order = (m: LobbyMissionState) => (m.claimed ? 2 : m.done ? 0 : 1)
+
+function MissionRow({ m }: { m: LobbyMissionState }) {
+  return (
+    <li className={`flex items-center gap-3 py-1.5 ${m.claimed ? 'opacity-50' : ''}`}>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-2 text-sm font-semibold">
+          <span>{m.title}</span>
+          <span className="shrink-0 tabular-nums text-ink/70">
+            {m.value}/{m.goal}
+          </span>
+        </div>
+        <div className="mt-1 h-1 overflow-hidden rounded bg-white/10">
+          <div className={`h-full rounded ${m.done ? 'bg-success' : 'bg-accent'}`} style={{ width: `${(m.value / m.goal) * 100}%` }} />
+        </div>
+      </div>
+      {m.done && !m.claimed ? (
+        <button
+          type="button"
+          onClick={() => {
+            collectMission(m.id)
+            sfx.play('win')
+          }}
+          aria-label={`Collect ${m.xp} XP for ${m.title}`}
+          className="w-24 shrink-0 rounded bg-accent py-1 text-sm font-bold uppercase text-black hover:bg-accent-hi"
+        >
+          Get {m.xp} XP
+        </button>
+      ) : (
+        <span className="w-24 shrink-0 text-center text-sm font-bold uppercase text-ink/60">{m.claimed ? 'Collected' : `${m.xp} XP`}</span>
+      )}
+    </li>
+  )
+}
+
+/** Missions collected in the lobby. `limit` keeps the profile card short; ready ones always come first. */
+export function LobbyMissions({ limit }: { limit?: number }) {
+  const profile = useProfile()
+  const all = lobbyMissions(profile, dayKey(new Date())).sort((a, b) => order(a) - order(b))
+  const xp = xpOf(profile)
+  const level = levelOf(xp)
+  const group = (label: string, daily: boolean) => (
+    <>
+      <h3 className="mt-2 text-xs font-bold uppercase tracking-widest text-ink/60">{label}</h3>
+      <ul>
+        {all.filter((m) => m.daily === daily).map((m) => (
+          <MissionRow key={m.id} m={m} />
+        ))}
+      </ul>
+    </>
+  )
+  return (
+    <div>
+      <p className="text-sm font-semibold text-accent">
+        Level {level.level} · {level.into}/{level.span} XP to the next
+      </p>
+      {limit ? (
+        <ul>
+          {all.slice(0, limit).map((m) => (
+            <MissionRow key={m.id} m={m} />
+          ))}
+        </ul>
+      ) : (
+        <>
+          {group('Today', true)}
+          {group('Career', false)}
+        </>
+      )}
+    </div>
+  )
+}
+
+/** "Missions", with how many are waiting to be collected. */
+export function MissionSummary() {
+  const ready = readyCount(useProfile(), dayKey(new Date()))
+  return (
+    <summary className="cursor-pointer uppercase tracking-wider text-white/80">
+      Missions
+      {ready > 0 && <span className="ml-2 rounded bg-accent px-1.5 text-sm font-bold text-black">{ready} to collect</span>}
+    </summary>
   )
 }
 

@@ -12,6 +12,7 @@ import { ControlsPanel, LoadoutPanel, PlayPanel, ZamaPanel } from './LobbyPanels
 import { uiSound } from './uiSound'
 import { VaultCard, type VaultTab } from './VaultCard'
 import { JudgeGuide } from './JudgeGuide'
+import { GulchTotal } from './GulchTotal'
 
 type Tab = 'loadout' | 'play' | 'zama' | 'controls'
 const TABS: Array<{ id: Tab; label: string }> = [
@@ -109,6 +110,7 @@ export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSe
       <WinterFilm key={picked} scene="Lobby" sand={picked === 'sand'} />
       <div className="winter-shade absolute inset-0" />
       <TopBar tab={tab} onTab={showTab} onSettings={onSettings} />
+      <GulchTotal />
       {tab === null ? (
         <main className="career">
           <section className="record">

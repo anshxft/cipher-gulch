@@ -3,13 +3,13 @@ import { addressUrl, txUrl } from '../chain/api'
 import { arenaPlayer, claimToWallet, decryptCoins, type ArenaPlayer } from '../chain/arena'
 import { connectWallet, guestPlayer, hasWalletExtension, type Player } from '../chain/identity'
 import { peekAsStranger } from '../chain/proofs'
+import { isEmptyHandle, keepCoins } from '../chain/coinStore'
 import { vaultError } from './vaultError'
 import { HowZama, Once, SecretValue } from './Zama'
 import type { DecryptStep } from './zamaSteps'
 import { sfx } from '../audio/sfx'
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`
-const isEmptyHandle = (handle: string) => /^0x0+$/.test(handle)
 const secondary = 'rounded border border-white/25 px-3 py-1.5 text-sm font-bold uppercase tracking-wider text-ink transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40'
 
 // DustArena.sol and DustCoin.sol, said plainly
@@ -68,7 +68,9 @@ export function RewardsVault() {
     run('decrypt', async () => {
       const fresh = await arenaPlayer(guest.address)
       setInfo(fresh)
-      setCoins(await decryptCoins(guest, fresh.balanceHandle, setStep))
+      const value = await decryptCoins(guest, fresh.balanceHandle, setStep)
+      setCoins(value)
+      keepCoins({ handle: fresh.balanceHandle, value })
     })
 
   const decryptWallet = (w: Player) =>
@@ -91,6 +93,7 @@ export function RewardsVault() {
       const w = wallet ?? (await connectWallet(false)) // only its address is used here, so any network will do
       setWallet(w)
       const tx = await claimToWallet(w.address)
+      keepCoins(null)
       setCoins(null)
       setWalletCoins(null)
       setNote({ text: `Coins moved to ${short(w.address)}, still encrypted.`, tx })

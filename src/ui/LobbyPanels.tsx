@@ -4,7 +4,7 @@ import { Fragment, useRef, type ReactNode } from 'react'
 import { useChain } from '../chain/chainStore'
 import { startGate } from './startGate'
 import { ChainStatus } from './ChainStatus'
-import { MissionList } from './Missions'
+import { LobbyMissions, MissionList, MissionSummary } from './Missions'
 import { addressUrl } from '../chain/api'
 import { setLobby, useLobby } from '../game/boot'
 import { BOT_COUNTS, BOT_LEVELS, MODES, type ModeId } from '../game/lobbyConfig'
@@ -198,7 +198,13 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
           With friends
         </button>
         <ChainStatus />
-        <details><summary className="cursor-pointer uppercase tracking-wider text-white/80">Missions</summary><MissionList /></details>
+        <details>
+          <MissionSummary />
+          <div className="rounded-[3px] bg-black/35 px-3 py-1.5">
+            <LobbyMissions />
+          </div>
+          <MissionList />
+        </details>
         {hint}
       </div>
       {isIosBrowserTab() && (
