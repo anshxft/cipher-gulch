@@ -2,7 +2,7 @@ import { SNOW } from '../map/theme'
 import { getSettings } from '../ui/settings'
 
 /** Procedural placeholder sounds (WebAudio). Self-made, no asset files. Replace with recorded CC0 sounds in polish. */
-export type SfxName = 'shot' | 'shot_pistol' | 'shot_heavy' | 'shot_sniper' | 'shot_smg' | 'shot_shotgun' | 'tail' | 'hit' | 'headshot' | 'kill' | 'reload' | 'step' | 'switch' | 'boom' | 'pop' | 'wind' | 'mag_out' | 'mag_in' | 'bolt' | 'clip' | 'pump' | 'animal' | 'ui_hover' | 'ui_click'
+export type SfxName = 'shot' | 'shot_pistol' | 'shot_heavy' | 'shot_sniper' | 'shot_smg' | 'shot_shotgun' | 'tail' | 'hit' | 'headshot' | 'kill' | 'reload' | 'step' | 'switch' | 'boom' | 'pop' | 'wind' | 'mag_out' | 'mag_in' | 'bolt' | 'clip' | 'pump' | 'animal' | 'ui_hover' | 'ui_click' | 'ui_start' | 'cipher' | 'win' | 'lose' | 'deny' | 'sold'
 
 type XYZ = { x: number; y: number; z: number }
 
@@ -59,7 +59,7 @@ function tone(a: AudioContext, out: AudioNode, at: number, dur: number, from: nu
 /** Recorded shots (public/sounds, credits in ASSET_CREDITS.md). Synth fallback until decoded or if decoding fails. */
 const STEPS = ['step_1', 'step_2', 'step_3', 'step_4', 'step_5', 'step_6', 'step_7', 'step_8']
 /** A sound is one file, or several takes of which one is picked at random each time (footsteps). */
-const SAMPLE: Partial<Record<SfxName, [file: string | string[], rate: number]>> = {
+export const SAMPLE: Partial<Record<SfxName, [file: string | string[], rate: number]>> = {
   step: [STEPS, 1],
   hit: [['hit_1', 'hit_2', 'hit_3'], 1],
   headshot: [['head_1', 'head_2'], 1],
@@ -80,6 +80,15 @@ const SAMPLE: Partial<Record<SfxName, [file: string | string[], rate: number]>> 
   bolt: ['reload_bolt', 1],
   clip: ['reload_clip', 1],
   pump: ['reload_pump', 1],
+  // menus and the confidential moments; their loudness is baked into the files
+  ui_hover: ['ui_hover', 1],
+  ui_click: ['ui_click', 1],
+  ui_start: ['ui_start', 1],
+  cipher: ['cipher', 1],
+  win: ['win', 1],
+  lose: ['lose', 1],
+  deny: ['deny', 1],
+  sold: ['sold', 1],
 }
 const buffers = new Map<string, AudioBuffer>()
 let loading = false

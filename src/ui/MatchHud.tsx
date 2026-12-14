@@ -14,6 +14,8 @@ import { getLobby } from '../game/boot'
 import { leaveRoom } from '../net/netStore'
 import { NO_KILL_LIMIT } from '../game/lobbyConfig'
 import { MAP, MAPS } from '../map/theme'
+import { sfx } from '../audio/sfx'
+import { uiSound } from './uiSound'
 
 const PLAYER_ID = 'player'
 const FEED_SHOW_MS = 6000
@@ -203,6 +205,7 @@ export function MatchOver() {
     const me = m.scores[PLAYER_ID]
     const won = getLobby().mode === 'bomb' ? getBombs().result === 'won' : m.winner === PLAYER_ID
     recordMatch({ kills: me?.kills ?? 0, deaths: me?.deaths ?? 0, won })
+    sfx.play(won ? 'win' : 'lose')
   }, [m])
   if (!m.over) return null
   const place = ranking(m).findIndex((r) => r.id === PLAYER_ID) + 1
@@ -211,7 +214,7 @@ export function MatchOver() {
   const won = bomb ? getBombs().result === 'won' : m.winner === PLAYER_ID
   const title = bomb ? (won ? 'Town saved' : 'Town lost') : won ? 'Victory' : `${winner} wins`
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/70 pb-[max(0.75rem,var(--sab))] pl-[max(0.75rem,var(--sal))] pr-[max(0.75rem,var(--sar))] pt-[max(0.75rem,var(--sat))] font-ui text-ink backdrop-blur-sm">
+    <div {...uiSound} className="absolute inset-0 flex items-center justify-center bg-black/70 pb-[max(0.75rem,var(--sab))] pl-[max(0.75rem,var(--sal))] pr-[max(0.75rem,var(--sar))] pt-[max(0.75rem,var(--sat))] font-ui text-ink backdrop-blur-sm">
       <div className="glass grid max-h-full w-full max-w-sm animate-[card-in_0.45s_var(--ease-out)_both] grid-rows-[auto_minmax(0,1fr)_auto] gap-4 p-5 text-center font-semibold short:max-w-3xl short:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] short:grid-rows-[minmax(0,1fr)_auto] short:gap-x-4 short:gap-y-2 short:p-3">
         <header className="stagger short:self-center">
           <h2 className={`text-6xl font-extrabold uppercase leading-none short:text-4xl ${won ? 'text-accent' : 'text-white'}`}>{title}</h2>

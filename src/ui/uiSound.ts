@@ -14,6 +14,7 @@ const buttonOf = (e: { target: EventTarget }) => (e.target as Element).closest?.
 
 export const uiSound = {
   onPointerOver(e: PointerEvent) {
+    if (e.pointerType === 'touch') return // a tap would play hover and click together
     const b = buttonOf(e)
     if (b === lastHover) return
     lastHover = b

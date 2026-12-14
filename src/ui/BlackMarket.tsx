@@ -6,6 +6,7 @@ import { checkOffer, defaultOffer } from './offer'
 import { vaultError } from './vaultError'
 import { HowZama, Once, StepTrail } from './Zama'
 import { OFFER_STEPS, type OfferStep } from './zamaSteps'
+import { sfx } from '../audio/sfx'
 
 const button = 'rounded px-3 py-1.5 text-sm font-bold uppercase tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-40'
 const primary = `${button} bg-accent text-on-accent hover:bg-accent-hi`
@@ -78,6 +79,7 @@ export function BlackMarket({ onSettled }: { onSettled: () => void }) {
       )
       setResult({ ...outcome, offered: value })
       if (outcome.sold) setBought((bits) => bits | (1 << item))
+      sfx.play(outcome.sold ? 'sold' : 'deny')
       onSettled() // the balance has a new ciphertext, whether or not the dealer sold
     } catch (e) {
       const message = String((e as Error)?.message ?? e)

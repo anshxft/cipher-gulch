@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
+import { sfx } from '../audio/sfx'
 
 const HEX = '0123456789abcdef'
 const SCRAMBLE_MS = 700
 const TICK_MS = 45
+/** several numbers can arrive together; one chime is enough */
+const CHIME_GAP_MS = 400
+let chimedAt = -CHIME_GAP_MS
 
 const scramble = (length: number) => Array.from({ length }, () => HEX[Math.floor(Math.random() * HEX.length)]).join('')
 
@@ -15,6 +19,10 @@ export function CipherNumber({ value, prefix = '' }: { value: number; prefix?: s
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const started = performance.now()
+    if (started - chimedAt >= CHIME_GAP_MS) {
+      chimedAt = started
+      sfx.play('cipher')
+    }
     const id = setInterval(() => {
       if (performance.now() - started >= SCRAMBLE_MS) {
         clearInterval(id)

@@ -13,6 +13,7 @@ import { setEditingLayout } from '../input/touchLayout'
 import { GUNS, type GunId } from '../weapons/loadout'
 import { ChevronIcon } from './icons'
 import { loadPickedMap, MAP, MAPS, pickMap, usePickedMap, type MapId } from '../map/theme'
+import { sfx } from '../audio/sfx'
 
 const CONTROLS: Array<[string, string]> = [
   ['W A S D', 'Move'],
@@ -177,7 +178,7 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
         <Segment label="Skill" options={BOT_LEVELS} value={lobby.level} onPick={(v) => setLobby({ level: v })} />
       </div>
       <div>
-        <button type="button" onClick={() => loadPickedMap() || onStart()} disabled={start.disabled} className="btn-primary w-full py-3 text-2xl tracking-[0.2em] short:w-auto short:flex-1 short:py-2 short:text-xl">
+        <button type="button" onClick={() => { if (loadPickedMap()) return; sfx.play('ui_start'); onStart() }} disabled={start.disabled} className="btn-primary w-full py-3 text-2xl tracking-[0.2em] short:w-auto short:flex-1 short:py-2 short:text-xl">
           {start.label}
         </button>
         {isTouchDevice() && (

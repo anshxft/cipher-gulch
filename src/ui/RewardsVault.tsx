@@ -6,6 +6,7 @@ import { peekAsStranger } from '../chain/proofs'
 import { vaultError } from './vaultError'
 import { HowZama, Once, SecretValue } from './Zama'
 import type { DecryptStep } from './zamaSteps'
+import { sfx } from '../audio/sfx'
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`
 const isEmptyHandle = (handle: string) => /^0x0+$/.test(handle)
@@ -82,6 +83,7 @@ export function RewardsVault() {
         return
       }
       setPeeked({ handle, ...(await peekAsStranger(handle)) })
+      sfx.play('deny')
     })
 
   const claim = () =>
