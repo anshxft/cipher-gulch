@@ -1,6 +1,6 @@
 import type { DecryptStep } from '../ui/zamaSteps'
 import { AbiCoder, getBytes, id, keccak256 } from 'ethers'
-import { api, call, matchToken, post } from './api'
+import { api, call, crateStatus, matchToken, post } from './api'
 import { decryptMine } from './fheDecrypt'
 import { guestPlayer, type Player } from './identity'
 
@@ -62,13 +62,13 @@ const POLL_MS = 2500
 const POLL_LIMIT = 60
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-async function waitFor<T extends Job>(path: string, first: T): Promise<T> {
+async function waitFor<T extends Job>(path: string, first: T, read: (path: string) => Promise<T> = call<T>): Promise<T> {
   let job = first
   for (let i = 0; job.status !== 'done'; i += 1) {
     if (job.status === 'error') throw new JobFailed(job.error ?? 'chain error')
     if (i >= POLL_LIMIT) throw new Error('timed out waiting for the chain')
     await sleep(POLL_MS)
-    job = await call<T>(path)
+    job = await read(path)
   }
   return job
 }
@@ -86,9 +86,15 @@ export async function openSealedCrate(matchId: string, index: number, onDrawn: (
   const me = guestPlayer()
   const { arena } = await arenaInfo()
   const signature = await sign(me, ACTION_CRATE, ['uint256', 'uint256'], [matchId, index])
+  const path = `/arena/crate/${me.address}/${matchId}/${index}`
   const started = await post<CrateJob>('/arena/crate', { player: me.address, matchId: Number(matchId), index, signature, token: matchToken(matchId) })
+    .catch(async (error) => {
+      const recovered = await crateStatus<CrateJob>(path)
+      if (recovered.status === 'unknown') throw error
+      return recovered
+    })
   try {
-    const job = await waitFor(`/arena/crate/${me.address}/${matchId}/${index}`, started)
+    const job = await waitFor(path, started, crateStatus<CrateJob>)
     if (!job.rollHandle || !job.coinsHandle || !job.tx) throw new Error('crate result is incomplete')
     onDrawn(job.tx)
     const [roll, coins] = await retry(DECRYPT_TRIES, () => decryptMine(me, arena, [job.rollHandle!, job.coinsHandle!]))
