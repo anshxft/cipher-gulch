@@ -6,13 +6,18 @@ import * as THREE from 'three'
  */
 export function drawEverything(gl: Pick<THREE.WebGLRenderer, 'render' | 'getViewport' | 'setViewport'>, scene: THREE.Scene, camera: THREE.Camera) {
   const viewport = gl.getViewport(new THREE.Vector4())
-  const undo: Array<() => void> = []
+  const hidden: THREE.Object3D[] = []
+  const culled: THREE.Object3D[] = []
   scene.traverse((o) => {
     if ((o as THREE.Light).isLight) return // a different light count would compile every shader again
-    const { visible, frustumCulled } = o
-    undo.push(() => Object.assign(o, { visible, frustumCulled }))
-    o.visible = true
-    o.frustumCulled = false
+    if (!o.visible) {
+      hidden.push(o)
+      o.visible = true
+    }
+    if (o.frustumCulled) {
+      culled.push(o)
+      o.frustumCulled = false
+    }
   })
   const mask = camera.layers.mask
   camera.layers.enableAll()
@@ -23,6 +28,7 @@ export function drawEverything(gl: Pick<THREE.WebGLRenderer, 'render' | 'getView
   } finally {
     gl.setViewport(viewport)
     camera.layers.mask = mask
-    undo.forEach((f) => f())
+    for (const o of hidden) o.visible = false
+    for (const o of culled) o.frustumCulled = true
   }
 }

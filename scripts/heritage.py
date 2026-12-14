@@ -6,7 +6,7 @@ import bmesh
 from mathutils import Matrix
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-snow, oak, ivory, soot, brass = 'edf4fa', '503429', 'e3cfaa', '282522', 'ce9c51'
+snow, oak, ivory, soot, brass = 'edf4fa', '49382e', 'b9ab90', '302f2c', '947247'
 
 
 def paint(result, tint):
@@ -62,34 +62,39 @@ def storefront(style, siding, trim):
                            (height-.36,10.4,.08,trim),(height,10.65,.18,trim),
                            (height+.15,10.74,.14,snow)]:
         block(0,-5.12,z,w,.45,h,tint)
-    for i in range(-10,11):
-        block(i*.48,-5.24,height-.19,.17,.2,.27,trim)
-    for s in (-1,1):
-        for x in (3.85,4.88):
-            block(x*s,-5.21,height/2,.22,.22,height,trim)
-            block(x*s,-5.23,height-.43,.37,.29,.16,brass)
-        block(4.36*s,-5.19,height*.43,.42,.12,.42,brass,m.pi/4)
-    if style != 1:
-        for i, width in enumerate([[6,4,2.5],[],[3.4],[5,3]][style]):
-            z = height+.32+i*.36
-            block(0,-5,z,width,.46,.43,siding)
-            block(0,-5,z+.21,width+.14,.54,.12,snow)
-    if style == 2:
-        z = height+.3
-        disk(-5.32,z,.83,soot)
-        disk(-5.38,z,.75,brass)
-        disk(-5.44,z,.65,ivory)
-        for j in range(12):
-            t = m.pi*j/6
-            block(.54*m.sin(t),-5.5,z+.54*m.cos(t),.046,.04,.14,soot,t)
-        block(-.14,-5.52,z+.09,.06,.05,.38,soot,-1)
-        block(.16,-5.53,z+.16,.055,.05,.48,soot,.78)
+    # Recessed panels, paired pilasters and a deep shadow line below the cornice.
+    block(0,-5.22,height-.11,10.46,.32,.075,oak)
+    for i in range(-5,6):
+        block(i*.94,-5.25,height-.23,.13,.22,.175,trim)
+    for side in (-1,1):
+        for x in (3.67,4.92):
+            block(x*side,-5.21,height/2,.17,.21,height,trim)
+            block(x*side,-5.24,height-.46,.29,.27,.105,oak)
+            block(x*side,-5.23,.215,.27,.23,.225,trim)
+        block(4.29*side,-5.18,(height-.2)/2,.91,.045,height-.75,oak)
+        block(4.29*side,-5.21,(height-.2)/2,.77,.03,height-.89,siding)
+    if style == 0:  # stepped parapet on the masonry block
+        for i,w in enumerate((7.7,5.6,3.2)):
+            block(0,-5,height+.31+i*.29,w,.43,.31,siding)
+            block(0,-5,height+.47+i*.29,w+.12,.52,.075,snow)
+    elif style == 2:  # copper clock housing, dial painted into the atlas
+        z = height+.27
+        block(0,-5.03,z,2.05,.49,.65,siding)
+        block(0,-5.03,z+.35,2.26,.56,.09,snow)
+        disk(-5.32,z,.61,soot)
+        disk(-5.38,z,.566,brass)
+        disk(-5.44,z,.51,ivory)
+    elif style == 3:  # shallow pitched crown
+        for side in (-1,1):
+            angle = side * .147
+            block(side*1.57,-5.03,height+.215,3.2,.4,.5,siding,angle)
+            block(side*1.57,-5.03,height+.49,3.25,.54,.09,snow,angle)
     chimney(3)
 
 
-for name, tint, trim in [('Bank','814e3f',ivory), ('Barber','39655e',ivory),
-                         ('Exchange','314354','c6ac82'), ('Post','794037','dabf95'),
-                         ('Barn','894639','d9bea1'), ('Cabin','876146','422d24')]:
+for name, tint, trim in [('Bank','835444',ivory), ('Barber','53675c',ivory),
+                         ('Exchange','475660','a39880'), ('Post','754a3e','b4a38b'),
+                         ('Barn','804f42','bba78b'), ('Cabin','876146','422d24')]:
     bm = bmesh.new()
     color = bm.faces.layers.int.new('paint')
     # Store RGB as a packed integer on each flat face.
@@ -97,15 +102,39 @@ for name, tint, trim in [('Bank','814e3f',ivory), ('Barber','39655e',ivory),
         lodge(2.55 if name == 'Barn' else 1.85, tint, trim)
     else:
         storefront(['Bank','Barber','Exchange','Post'].index(name), tint, trim)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
+    # Project each face into one of the atlas regions in src/map/storefront.ts.
+    mesh.uv_layers.new(name='Weathering')
     colors = mesh.color_attributes.new(name='Color', type='BYTE_COLOR', domain='CORNER')
+    uv = mesh.uv_layers.active
     values = mesh.attributes['paint'].data
     for face in mesh.polygons:
         rgb = values[face.index].value
+        cx, cy, cz = face.center
+        nx, ny, nz = face.normal
+        dial = name == 'Exchange' and cy < -5.47 and ny < -.99
+        timber = rgb == int(tint, 16) and abs(nz) < .1
+        masonry = rgb == int('794338', 16) or (name == 'Bank' and timber)
+        shade = .70 if nz < -.5 else (.86 if abs(nx) > .7 else 1.)
         for k in face.loop_indices:
-            colors.data[k].color_srgb = (*[((rgb >> n) & 255)/255 for n in (16,8,0)],1)
+            x,y,z = mesh.vertices[mesh.loops[k].vertex_index].co
+            u = y if abs(nx) > .7 else x
+            v = y if abs(nz) > .7 else z
+            if dial:
+                a,b = 896+x*231,128-(z-2.33)*231
+            elif rgb == int(snow,16):
+                a,b = 992,480
+            elif masonry:
+                a,b = 385+u*67,395-z*36
+            elif timber:
+                a,b = 384+u*67,241-z*75
+            else:
+                a,b = 385+u*65,456-v*7
+            uv.data[k].uv = (a/1024, 1-b/512)
+            colors.data[k].color_srgb = (*[min(1,((rgb >> n) & 255)/255*shade) for n in (16,8,0)],1)
     bpy.context.collection.objects.link(bpy.data.objects.new(name, mesh))
 
 bpy.ops.export_scene.gltf(filepath=str(Path('public/models/heritage.glb').resolve()),

@@ -10,7 +10,9 @@ const FULL_DRAW_FRAME = 8
 
 /** Lives inside the Suspense boundary: mounts only when every model and texture has loaded. */
 export function WorldWarmup({ onMounted, low }: { low: boolean; onMounted: (ready: boolean) => void }) {
-  const { gl, scene, camera } = useThree()
+  const gl = useThree(s => s.gl)
+  const scene = useThree(s => s.scene)
+  const camera = useThree(s => s.camera)
   // DrawDistance builds on frame four. Low has no post chain to settle.
   const uploadFrame = low ? 5 : FULL_DRAW_FRAME
   const frames = useRef(-1)

@@ -1,3 +1,4 @@
+import { storefrontAtlas } from './storefront'
 import { useFrame } from '@react-three/fiber'
 import { LOW_QUALITY } from './materials'
 import { useGLTF } from '@react-three/drei'
@@ -10,8 +11,8 @@ import { SNOW } from './theme'
 if (SNOW && typeof window !== 'undefined') useGLTF.preload('/models/heritage.glb')
 
 const paint = {
-  Bank: '#8a5a44', Barber: '#679688', Exchange: '#5c7586',
-  Post: '#a45744', Barn: '#a45744', Cabin: '#976843',
+  Bank: '#8a5a44', Barber: '#829789', Exchange: '#788993',
+  Post: '#905747', Barn: '#905747', Cabin: '#886d54',
 }
 type Style = keyof typeof paint
 const shops: Record<string, Style> = {
@@ -95,7 +96,7 @@ function ChimneyMist() {
 export function Heritage() {
   const { nodes } = useGLTF('/models/heritage.glb')
   const batches = useMemo(() => {
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true })
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true, map: storefrontAtlas() })
     return Array.from(transforms, ([style, placements]) => {
       const mesh = new THREE.InstancedMesh((nodes[style] as THREE.Mesh).geometry, material, placements.length)
       placements.forEach((matrix, index) => mesh.setMatrixAt(index, matrix))
