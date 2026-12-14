@@ -11,7 +11,7 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Live demo:** https://dust-deathmatch.vercel.app
 
-**470+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 14 December 2026: 124 Hardhat tests (contracts and server rules) and 381 vitest game tests. See [Tests](#tests).
+**470+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 14 December 2026: 124 Hardhat tests (contracts and server rules) and 385 vitest game tests. See [Tests](#tests).
 
 ![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
 
