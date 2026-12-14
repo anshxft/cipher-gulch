@@ -282,7 +282,7 @@ Source: [contracts/contracts](contracts/contracts). Function reference: [contrac
 
 ## Loading time
 
-On a laptop with an RTX 3050 (Chrome, High preset, 1536 x 720), the live game reached the lobby in a median **26.8 s with a cold cache** and **22.4 s with a warm one** (three runs each, 14 December 2026; 30 MB on a first load). The free chain server can add its own wake-up time before a match can start. Hardware, every run and the limits of these numbers: [docs/frontend-qa.md](docs/frontend-qa.md). That file also holds software-rendering runs, which are far slower and do not describe normal play.
+On a laptop with an RTX 3050 (Chrome, 14 December 2026), with the files already cached the live game reached the lobby in a median **14.2 s on High, 11.1 s on Medium and 9.5 s on Low**. A first load with an empty cache (30 MB) took 21 to 62 s on High in an earlier session, which was also slower when cached (22 s), so treat these as approximate. The free chain server can add its own wake-up time before a match can start. Hardware, every run and the limits of these numbers: [docs/frontend-qa.md](docs/frontend-qa.md). That file also holds software-rendering runs, which do not describe normal play.
 
 ## How to run and demo
 

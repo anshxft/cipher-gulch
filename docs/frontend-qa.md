@@ -14,6 +14,10 @@ The live site (commit 09951f8) on a physical GPU. Use these, not the software-re
 
 **Game loading time** is measured from navigation until the loading screen is gone and the lobby shows.
 
+### First session: cold and warm, Auto preset (High)
+
+Runs in this order: cold 1, three warm, cold 2, cold 3.
+
 | Run | Cold cache | Warm cache |
 |---|---:|---:|
 | 1 | 62.4 s | 24.5 s |
@@ -23,20 +27,35 @@ The live site (commit 09951f8) on a physical GPU. Use these, not the software-re
 | Downloaded | 30.3 MB | 7.5 MB |
 
 - Cold means the browser's HTTP cache and the site's storage were cleared first. DNS and the GPU driver's shader cache were not, so this is not a first-ever visit.
-- Warm is a second load with the cache kept. Both lobby films were downloaded again.
-- The 62.4 s run is kept. The later cold runs were far quicker on the same machine; network speed was not recorded, so the cause is not established.
-- Separately, the author reports the game opening in about 10 s on their own PC and phone. That was not instrumented, and the browser, phone model and settings were not recorded.
-- Match frame rate was not measured here, and no phone was measured.
+- Warm is a later load with the cache kept. Both lobby films were downloaded again.
+- Cold 1 followed an attempt that died with `ERR_NETWORK_IO_SUSPENDED` (the machine's network was suspended). Its 62.4 s is kept; network speed was not recorded, so the cause is not established.
 
-**Backend readiness** is a different clock: the time until the lobby shows "Zama FHE · Sepolia live". The game loads without it, but Start waits for it.
+### Second session, later the same day: warm loads by preset
 
-| Run | Cold cache | Warm cache |
+A new browser session, preset forced with `?quality=`, three warm loads each. The first load of each preset is left out because its cache state was not controlled.
+
+| Preset | Canvas | Runs | Median |
+|---|---|---|---:|
+| High | 1536 wide | 14.5, 14.2, 12.2 s | **14.2 s** |
+| Medium | 1305 wide | 11.4, 10.1, 11.1 s | **11.1 s** |
+| Low | 1152 wide | 9.5, 9.4, 11.0 s | **9.5 s** |
+
+High was much quicker here (14.2 s) than in the first session (22.4 s) on the same machine and site. The conditions that differed were not recorded well enough to say why, so read any single figure as approximate.
+
+- The author reports the game opening in about 10 s on their own PC and phone. That was not instrumented, and the browser, phone model and settings were not recorded. Phones start on Low.
+- No phone was measured, and match frame rate was not measured.
+
+### Backend readiness, a different clock
+
+With the chain server already awake, its `/health` check answered in 0.7 to 0.8 s. The table shows when the lobby first displayed "Zama FHE · Sepolia live", which also includes starting the page, so it is not server time alone.
+
+| First session run | Cold cache | Warm cache |
 |---|---:|---:|
 | 1 | 61.6 s | 3.6 s |
 | 2 | 5.5 s | 3.6 s |
 | 3 | 3.0 s | 3.4 s |
 
-These are from navigation, with the chain server already awake (its health check answered in under 1 s). **A sleeping server's cold start was not measured.** The free host sleeps when idle and can take a minute or more to wake, whatever the hardware.
+The game loads without the chain, but Start waits for it. **A sleeping server's cold start was not measured.** The free host sleeps when idle and can take a minute or more to wake, whatever the hardware.
 
 ## Software rendering: before and after · 13 December 2026
 
