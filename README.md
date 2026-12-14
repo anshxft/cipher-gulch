@@ -11,6 +11,8 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Live demo:** https://dust-deathmatch.vercel.app
 
+**Demo video (2 min 35 s):** https://youtu.be/7ok1pwz0_hs
+
 **510+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 15 December 2026: 129 Hardhat tests (contracts and server rules) and 397 vitest game tests. See [Tests](#tests).
 
 ![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
@@ -86,10 +88,6 @@ The log on the right shows the real steps: the draw with `FHE.randEuint8`, then 
 | Black market offer and the dealer's price | Your offer is yours alone; the dealer's price is drawn sealed as it arrives | Only you can read the dealer's price; everyone learns sold or not sold |
 | A lobby vault crate (not a match crate) | Public as soon as it is revealed | Public |
 
-### Why not commit-reveal
-
-Commit-reveal hides a value that somebody already knows, until that somebody comes back to reveal it. Here the crate contents and the bounty target are drawn by the contract and known to nobody, so there is no one who could leak them or walk away. The contract also computes on them while they stay sealed: it turns a crate's roll into coins, multiplies a bounty bonus by the number of hits, and compares your black market offer with the dealer's price.
-
 ### A match played in the browser
 
 Match #99 on 13 December 2026: one player against bots, played by hand on the live site (21 kills, one sealed crate).
@@ -119,7 +117,7 @@ A friends match on 13 December 2026. This was a scripted integration test, not t
 
 ## Tests
 
-470+ tests run on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)), together with lint, type check and build.
+510+ tests run on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)), together with lint, type check and build.
 
 | Area | What is tested |
 |---|---|
@@ -258,6 +256,7 @@ The secret bounty of each round is `roll % playerCount`, with the roll uniform i
 | `DustLoot` | Draws the three encrypted bounty targets when a match starts and reveals them when it ends. It can also run crates with a public reveal. | Yes: every on-chain match starts and ends here (its match id is the one `DustArena` uses, and `DustArena` reads its targets to pay the bounty). Its crates are only the fallback if a sealed crate fails |
 | `DustVault` | Daily login coins and the lobby's vault crate, with its own encrypted balance. | Yes: the daily reward and vault crate in the lobby |
 | `BlackMarket` | Sealed offers for three cosmetic badges against the dealer's hidden price. | Yes: the Black market in the lobby |
+| `WinterCouncil` | Optional squad expedition: an encrypted map vote and private goals, with one public total ([how it works](docs/winter-council.md)). | Optional: from the Zama tab |
 
 Network: **Sepolia** (chain id 11155111)
 
