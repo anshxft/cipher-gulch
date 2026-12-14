@@ -1,6 +1,7 @@
 # Cipher Gulch
 
 [![ci](https://github.com/anshxft/dust-deathmatch/actions/workflows/ci.yml/badge.svg)](https://github.com/anshxft/dust-deathmatch/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-470%2B%20passing-brightgreen)](#tests)
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
@@ -10,19 +11,32 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Live demo:** https://dust-deathmatch.vercel.app
 
+**470+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 14 December 2026: 118 Hardhat tests (contracts and server rules) and 355 vitest game tests. See [Tests](#tests).
+
 ![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
 
-**Would it break if the state were public?** Yes. A loot crate here is a mystery box with published odds and a private result: on a transparent chain anyone would read what you drew. Each round's bounty target stays sealed until your kill counts are signed, so you cannot farm the marked player.
+## Why this needs FHE
 
-## For judges: five things to try
+On a public chain every value can be read by anyone, so a mystery box is not a mystery and a secret target is not secret. These mechanics only work because the contracts compute on values that nobody can read.
 
-| Try this | What it shows |
-|---|---|
-| Lobby, **Zama vault**, **Daily**, then **Claim daily** | Coins drawn on-chain with FHE randomness, readable only in your browser. |
-| Play a match and press F at a glowing crate | A mystery box with published odds and a private result. |
-| On the result screen, press **Decrypt my reward** | The reward is decrypted for you, and the KMS proof and bounty targets are shown. |
-| Vault, **Rewards**, then **Try to peek as a stranger** | Zama refuses a key that does not own the balance. |
-| Vault, **Black market**, send a sealed offer | An encrypted offer meets an encrypted price; only sold or not sold goes public. |
+| Mechanic | If the state were public | With Zama FHE | Where |
+|---|---|---|---|
+| Sealed loot crate | Anyone reads what you drew, and the draw can be seen before you act on it | `FHE.randEuint8` draws the roll, `FHE.select` turns it into coins, only you can decrypt | [DustArena.openCrate](contracts/contracts/DustArena.sol) |
+| Secret bounty | The marked player is known from the first second, so friends can farm them | Each round's target is an encrypted random number, opened after the match with a KMS proof | [DustLoot.startMatch, revealBounties](contracts/contracts/DustLoot.sol) |
+| Bounty bonus | Everyone sees what each hit paid | `FHE.mul` of a hidden rate by your hits | [DustArena.payBounty](contracts/contracts/DustArena.sol) |
+| Black market | Anyone reads the dealer's price before offering, so there is nothing to guess | Offer and price are both ciphertexts, compared with `FHE.ge` and `FHE.le`; only sold or not sold goes public | [BlackMarket.makeOffer](contracts/contracts/BlackMarket.sol) |
+| Coins | Everyone knows who is rich | ERC-7984 confidential token; only you can decrypt your balance | [DustCoin](contracts/contracts/DustCoin.sol) |
+| Fair draws | Whoever runs the server could pick outcomes | Randomness is made on-chain; the server cannot choose or preview it | all of the above |
+
+## For judges: try the encrypted parts first
+
+No wallet or ETH is needed. Wait for the **Zama FHE · Sepolia live** badge (the free chain server can take a minute or two to wake). Sepolia is slow, so a draw or a decryption takes several seconds and a black market offer about a minute.
+
+1. **Open a sealed crate.** Start a match, walk to a glowing chest and press F. The panel shows sealed, drawn, then decrypted for you only. The coins are yours at once, so you can stop here: press Esc, then **Leave to lobby**.
+2. **See your sealed balance.** In the lobby open **Zama vault**, then **Rewards**, and press **Decrypt Vault**.
+3. **Try to peek as a stranger.** On the same screen. The game asks Zama to decrypt your balance with a brand-new key, and Zama refuses.
+4. **Place a sealed offer.** Open **Black market**, pick a badge and press **Send sealed**. The chain only ever sees a ciphertext. With the coins of one crate, "no deal" is likely: the cheapest badge costs 30 to 93.
+5. **Claim a confidential reward.** Finish a match and press **Decrypt my reward**, or use **Daily**, then **Claim daily** in the vault for a sealed daily amount without playing.
 
 With a friend: choose **With Friends**, share the room code and start. You both play one on-chain match, and neither can see who the marked player is. Use two devices, or a normal and a private window: two tabs of one browser share the same guest key.
 
@@ -49,17 +63,6 @@ The log on the right shows the real steps: the draw with `FHE.randEuint8`, then 
 | ![Silver Creek seen from a balcony](docs/media/silver-creek.jpg) | ![A sniper scope on the Dust Gulch main street](docs/media/dust-gulch-scope.jpg) |
 | **Zama's telegraph poster** | **The result screen** |
 | ![A period Zama Private Telegraph poster on a Silver Creek wall](docs/media/zama-poster.jpg) | ![Victory screen with the match reward being sealed on-chain and the fairness proof links](docs/media/victory-proof.jpg) |
-
-## Why FHE matters
-
-A game on a public blockchain has no secrets: every value is readable by everyone. This is what the encryption hides here.
-
-| If the state were public | With Zama FHE |
-|---|---|
-| Anyone could see what you found in a crate. | The loot is drawn as a ciphertext when you open the crate. Only you can decrypt it during the match. |
-| The secret bounty target would be known from the start. | Each round's target is an encrypted random number, revealed after the match ends. |
-| Anyone could read your coin balance. | Balances are an ERC-7984 confidential token. Only you can decrypt yours. |
-| Whoever runs the server could pick the outcomes. | Randomness is generated on-chain (`FHE.randEuint8`). The server cannot choose or preview it. |
 
 ## Who can see what, and when
 
@@ -105,6 +108,27 @@ A friends match on 13 December 2026. This was a scripted integration test, not t
 | Both results recorded, rewards minted encrypted | [0xe384049e…](https://sepolia.etherscan.io/tx/0xe384049e16b9e45c1d02379d07e85a8e00d4d5f6b8f6e45a090abf22df55a955), [0x9a477381…](https://sepolia.etherscan.io/tx/0x9a477381e27829cec825060f1d16ff6168fa7d58fd62883426cd03da7d41210f) |
 | Targets opened, then revealed with proof | [0x116a1f99…](https://sepolia.etherscan.io/tx/0x116a1f99d053e26010eb2b06c44f6b4abf85045510bca36e6e4018070aa65814), [0xf612acc7…](https://sepolia.etherscan.io/tx/0xf612acc7a8fc42095650b1d33affe3253dec1e903bf67f59a185e1013c9ef45d) |
 | Bounty bonus paid | [0x36e46285…](https://sepolia.etherscan.io/tx/0x36e46285ed1e71d95bf358b69017d7ecfa0cf55617dff36f85c5d2e9e8666c30) |
+
+## Tests
+
+470+ tests run on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)), together with lint, type check and build.
+
+| Area | What is tested |
+|---|---|
+| Sealed crates and rewards | Draws, who is allowed to decrypt, KMS proof checks, claims to a wallet, operator rotation |
+| Secret bounty | Encrypted targets, reveal with proof, bonus on the right hits only, targets stay sealed until results are in |
+| Black market | Sealed offer against the hidden price, settlement proof, change returned |
+| Daily vault | Streaks, signatures and replay protection, encrypted balance checks |
+| Server rules | Anti-farming pacing and caps, friends match seats and end conditions, room code guessing |
+| Game logic | Weapons and damage, bots, maps and collision, game modes, player, input, chain client and UI helpers |
+
+The contract tests use the FHEVM mock, so they need no key and send no transaction. They check the contract logic, not the real Sepolia coprocessor; the live Sepolia runs above do that. This is a count of tests, not a coverage percentage.
+
+```bash
+npx vitest run                     # game logic
+npm run build                      # type check and production build
+cd contracts && npx hardhat test   # contracts
+```
 
 ## Features
 
@@ -323,16 +347,6 @@ npm run deploy:sepolia    # DustLoot, DustVault, DustArena (which creates DustCo
 ```
 
 Set `DUSTLOOT_ADDRESS`, `DUSTVAULT_ADDRESS`, `DUSTARENA_ADDRESS` and `BLACKMARKET_ADDRESS` on the chain server's host (see [docs/DEPLOY.md](docs/DEPLOY.md)). The deployer becomes the owner and the operator; the owner can move the operator role to a new key with `setOperator`.
-
-### Tests
-
-```bash
-npx vitest run                     # game logic
-npm run build                      # type check and production build
-cd contracts && npx hardhat test   # contracts
-```
-
-The same checks run on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)): lint, tests, type check and build for the game, compile and tests for the contracts. The contract tests use the FHEVM mock, so they need no key and send no transaction.
 
 ## Frontend interaction example
 
