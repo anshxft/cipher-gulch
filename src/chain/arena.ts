@@ -57,7 +57,9 @@ export function arenaInfo(): Promise<ArenaInfo> {
 export class SealedPending extends Error {}
 class JobFailed extends Error {}
 
-const DECRYPT_TRIES = 3
+// about 20 seconds: a fresh ciphertext is not always readable by the relayer straight away
+const DECRYPT_TRIES = 8
+const DECRYPT_WAIT_MS = 2500
 const POLL_MS = 1500
 const POLL_LIMIT = 100
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -97,7 +99,7 @@ export async function openSealedCrate(matchId: string, index: number, onDrawn: (
     const job = await waitFor(path, started, crateStatus<CrateJob>)
     if (!job.rollHandle || !job.coinsHandle || !job.tx) throw new Error('crate result is incomplete')
     onDrawn(job.tx)
-    const [roll, coins] = await retry(DECRYPT_TRIES, () => decryptMine(me, arena, [job.rollHandle!, job.coinsHandle!]))
+    const [roll, coins] = await retry(DECRYPT_TRIES, () => decryptMine(me, arena, [job.rollHandle!, job.coinsHandle!]), DECRYPT_WAIT_MS)
     return { roll: Number(roll), coins: Number(coins), tx: job.tx }
   } catch (e) {
     if (e instanceof JobFailed) throw e // the draw never happened
@@ -105,13 +107,13 @@ export async function openSealedCrate(matchId: string, index: number, onDrawn: (
   }
 }
 
-async function retry<T>(tries: number, work: () => Promise<T>): Promise<T> {
+export async function retry<T>(tries: number, work: () => Promise<T>, waitMs = POLL_MS): Promise<T> {
   for (let i = 1; ; i += 1) {
     try {
       return await work()
     } catch (e) {
       if (i >= tries) throw e
-      await sleep(POLL_MS)
+      await sleep(waitMs)
     }
   }
 }

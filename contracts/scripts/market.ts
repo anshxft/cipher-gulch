@@ -36,6 +36,8 @@ const MAX_OFFERS_PER_HOUR = 30;
 const LOOKBACK = 100;
 /** Public RPC nodes can lag a block or two behind the node that mined our transaction. */
 const RETRIES = 20;
+/** The relayer can take a while to serve a fresh ciphertext. Settling again is safe: a settled offer is only read. */
+const SETTLE_TRIES = 3;
 let offerTimes: number[] = [];
 const jobs = createBoundedMap<string, Job>(2000);
 
@@ -142,7 +144,14 @@ export function createMarket(d: MarketDeps) {
         job.tx = tx.hash;
         return Number(emitted(await tx.wait(), "OfferMade", 1));
       });
-      await settle(id, job);
+      for (let attempt = 1; ; attempt++) {
+        try {
+          return await settle(id, job);
+        } catch (e) {
+          if (attempt >= SETTLE_TRIES) throw e;
+          await new Promise((r) => setTimeout(r, d.retryMs ?? 5000));
+        }
+      }
     });
   };
 

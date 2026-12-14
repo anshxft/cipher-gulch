@@ -1,6 +1,6 @@
 import { hexlify, id } from 'ethers'
 import { api, call, post } from './api'
-import { arenaDigest, ACTION_CLAIM, arenaInfo, arenaPlayer } from './arena'
+import { arenaDigest, ACTION_CLAIM, arenaInfo, arenaPlayer, retry } from './arena'
 import { decryptMine, encryptAmount } from './fheDecrypt'
 import { guestPlayer } from './identity'
 
@@ -74,6 +74,7 @@ export async function makeOffer(item: number, amount: number, onSealed: (handle:
   }
   if (!job.reserveHandle || !job.paidHandle) throw new Error('offer result is incomplete')
   onOpening?.()
-  const [price, paid] = await decryptMine(me, market, [job.reserveHandle, job.paidHandle])
+  const handles = [job.reserveHandle, job.paidHandle]
+  const [price, paid] = await retry(8, () => decryptMine(me, market, handles), 2500)
   return { sold: Boolean(job.sold), price: Number(price), paid: Number(paid), tx: job.tx, sealed: offer }
 }

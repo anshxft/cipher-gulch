@@ -3,6 +3,8 @@ import { expect } from "chai";
 import { createMarket, MarketDeps } from "../scripts/market";
 
 const player = "0x630742b28e8277dE70Ec3d7163fBd0a2BEB0db2c";
+// jobs are kept per player across routes, so each test that sends an offer uses its own
+const other = "0x62004A0000000000000000000000000000000001";
 
 /** A market whose reads answer from a node that has not caught up with the last transaction for a few calls. */
 function laggingMarket(staleReads: number) {
@@ -80,6 +82,37 @@ describe("market route", function () {
     expect(job.sold).to.equal(true);
     expect(job.reserveHandle).to.equal("0x1b");
     expect(decrypted).to.deep.equal(["0x0b"]);
+  });
+
+  it("finishes the offer when the relayer is slow to decrypt it the first time", async function () {
+    const market = laggingMarket(0);
+    let calls = 0;
+    const route = createMarket({
+      market: market as unknown as MarketDeps["market"],
+      serial: (fn) => fn(),
+      publicDecrypt: async () => {
+        if (++calls === 1) throw new Error("relayer is not ready");
+        return { abiEncodedClearValues: "0x", decryptionProof: "0x" };
+      },
+      readBody: async () => ({ player: other, item: 0, offer: `0x${"11".repeat(32)}`, inputProof: "0x22" }),
+      intIn: (v) => Number(v),
+      address: (v) => String(v),
+      signature: () => "0x33",
+      deadline: () => 1,
+      errorText: (e) => String(e),
+      balanceHandle: async () => `0x${"01".repeat(32)}`,
+      retryMs: 1,
+    });
+
+    await route("POST", ["market", "offer"]);
+    let job: Record<string, unknown> = { status: "pending" };
+    for (let i = 0; i < 200 && job.status === "pending"; i++) {
+      await new Promise((r) => setTimeout(r, 5));
+      job = (await route("GET", ["market", "offer", other])).body as Record<string, unknown>;
+    }
+
+    expect(job.status).to.equal("done");
+    expect(calls).to.equal(2);
   });
 
   it("tells a player with no coins what to do, before anything is sent", async function () {
