@@ -1,3 +1,5 @@
+import { WinterBirds } from './WinterBirds'
+import { advanceClouds } from './winterFlight'
 import { weatherMotion } from './weatherMotion'
 import { StaticShadows } from './StaticShadows'
 import { useEffect, useMemo, useRef } from 'react'
@@ -110,9 +112,14 @@ function bakeFarCountry(gl: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
 }
 
 const skyVertex = `
+uniform vec2 drift;
 varying vec3 vDir;
+varying vec3 vCloud;
 void main() {
   vDir = normalize(position);
+  // Wind nudges the overhead clouds more than the horizon. Keep land and sun fixed.
+  vCloud = vDir;
+  vCloud.xz -= drift * max(vDir.y, 0.0);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`
 const skyFragment = `
@@ -120,16 +127,18 @@ uniform vec3 haze;
 uniform sampler2D clouds;
 uniform vec3 sunDir;
 uniform vec3 sunColor;
-uniform float time;
+uniform float turn;
 uniform sampler2D far;
 varying vec3 vDir;
+varying vec3 vCloud;
 ${SKY_HAZE_GLSL}
 void main() {
   vec3 d = normalize(vDir);
   float h = max(d.y, 0.0);
   // the horizon is the fog's own colour in this direction, so distant land melts into the sky without a seam
   // a real overcast sky (a photographed cloud layer, brightened and tinted), melting into the fog at the horizon
-  vec2 at = vec2(atan(d.z, d.x) / 6.2831853 + 0.5 + time * 0.0006, asin(min(h, 1.0)) / 1.5707963);
+  vec3 c = normalize(vCloud);
+  vec2 at = vec2(atan(c.z, c.x) / 6.2831853 + 0.5 + turn, asin(clamp(c.y, 0.0, 1.0)) / 1.5707963);
   // The photograph gets brighter overhead. Centre the contrast curve on
   // each latitude instead of clipping most of the zenith to pale grey.
   float mid = 0.49 + 0.23 * smoothstep(0.0, 0.56, at.y);
@@ -177,16 +186,20 @@ function SkyDome() {
       clouds: { value: clouds },
       sunDir: { value: SUN_DIR.clone() },
       sunColor: { value: new THREE.Color('#fff0d2') },
-      time: { value: 0 },
+      turn: { value: 0 },
+      drift: { value: new THREE.Vector2() },
     }),
     [far, clouds],
   )
   // the dome rides with the camera: fixed at the town centre, its far side went past the 500 m far plane near the
   // map edge and was clipped, showing a flat polygon of fog colour where you aimed
   const dome = useRef<THREE.Mesh>(null)
-  useFrame(({ camera, clock }) => {
+  useFrame(({ camera, clock }, dt) => {
     dome.current?.position.copy(camera.position)
-    uniforms.time.value = clock.elapsedTime
+    const turn = advanceClouds(uniforms.turn.value, dt, weather.wind, gustLevel(clock.elapsedTime))
+    uniforms.turn.value = turn
+    const phase = turn * Math.PI * 2
+    uniforms.drift.value.set(.13 * Math.sin(phase * 5), .075 * Math.sin(phase * 7))
   })
   return (
     <mesh ref={dome} scale={SKY_RADIUS} frustumCulled={false} renderOrder={-1} onUpdate={(o) => o.layers.set(FX_LAYER)}>
@@ -582,6 +595,7 @@ export function Atmosphere({ quality, shadowQuality = quality, fx = true, calm =
       <color attach="background" args={[HAZE]} />
       <fogExp2 attach="fog" args={[HAZE, 0.0058]} />
       <SkyDome />
+      {!calm && quality !== 'low' && <WinterBirds />}
       {/* procedural winter sky and reflected snow */}
       <Environment resolution={64} environmentIntensity={0.44}>
         <SkyLight />
