@@ -1,6 +1,48 @@
-# Cipher Gulch frontend QA · 13 December 2026
+# Cipher Gulch frontend QA
 
-## How to read these results
+## Real hardware: load times · 14 December 2026
+
+The live site (commit 09951f8) on a physical GPU. Use these, not the software-rendering table below, for what loading is like on a PC.
+
+| | |
+|---|---|
+| Machine | Laptop, Intel Core i5-12450H (8 cores, 12 threads), 16 GB RAM, NVIDIA GeForce RTX 3050 Laptop GPU (the renderer the browser reported) and Intel UHD |
+| System | Windows 11 Home, build 26300, Balanced power plan; on battery when the session began, on mains when it ended |
+| Browser | Chrome 159, a visible window driven by Playwright with its own profile |
+| Window | 1536 x 720 CSS pixels, device pixel ratio 1.25, screen 1536 x 864 |
+| Graphics | Auto (no saved setting). The canvas rendered at 1536 x 720, the render scale of the High preset |
+
+**Game loading time** is measured from navigation until the loading screen is gone and the lobby shows.
+
+| Run | Cold cache | Warm cache |
+|---|---:|---:|
+| 1 | 62.4 s | 24.5 s |
+| 2 | 26.8 s | 22.4 s |
+| 3 | 21.1 s | 21.9 s |
+| **Median** | **26.8 s** | **22.4 s** |
+| Downloaded | 30.3 MB | 7.5 MB |
+
+- Cold means the browser's HTTP cache and the site's storage were cleared first. DNS and the GPU driver's shader cache were not, so this is not a first-ever visit.
+- Warm is a second load with the cache kept. Both lobby films were downloaded again.
+- The 62.4 s run is kept. The later cold runs were far quicker on the same machine; network speed was not recorded, so the cause is not established.
+- Separately, the author reports the game opening in about 10 s on their own PC and phone. That was not instrumented, and the browser, phone model and settings were not recorded.
+- Match frame rate was not measured here, and no phone was measured.
+
+**Backend readiness** is a different clock: the time until the lobby shows "Zama FHE · Sepolia live". The game loads without it, but Start waits for it.
+
+| Run | Cold cache | Warm cache |
+|---|---:|---:|
+| 1 | 61.6 s | 3.6 s |
+| 2 | 5.5 s | 3.6 s |
+| 3 | 3.0 s | 3.4 s |
+
+These are from navigation, with the chain server already awake (its health check answered in under 1 s). **A sleeping server's cold start was not measured.** The free host sleeps when idle and can take a minute or more to wake, whatever the hardware.
+
+## Software rendering: before and after · 13 December 2026
+
+**Not representative of normal play.** These runs had no graphics card: every pixel was drawn by the CPU. They only compare two versions of the code under the same handicap.
+
+### How to read these results
 
 One run per map and version against local Vite production builds with the same renderer probe enabled. Each run used a fresh headless Chromium 141 process with SwiftShader, Low, 480 × 270 CSS pixels and DPR 1. Baseline was 7d9c168. No physical GPU was available. The measurements include software rendering, browser scheduling and shared host contention. They cannot predict a gaming PC's frame rate or isolate individual causes.
 
@@ -22,7 +64,7 @@ Times start at navigation. Screen is the first observed loading indicator, world
 | Long tasks | 197 | 190 | 205 | 110 |
 | Longest task (ms) | 90916 | 98275 | 31014 | 40794 |
 
-## Changes and checks
+### Changes and checks
 
 - Limited pre-mount rendering to invalidations. Kept full match resolution and existing manual presets. The hidden upload pass uses a 2 × 2 viewport and restores camera, visibility and viewport on failure. Removed intermediate per-vertex arrays during LOD construction and avoided recomposing static building transforms.
 - Preserved the upstream Silver Creek floor offset. Both maps, assets, branding, weather and animation remain. The map selector still loads a different town by page navigation when a match starts.
@@ -32,11 +74,11 @@ Times start at navigation. Screen is the first observed loading indicator, world
 - Settings checks in Chromium at 320 × 568 and 844 × 390 with DPR 2 and 1440 × 900 with DPR 1 covered focus, Escape, four reopen cycles per size, quality changes, reduced motion and simulated context events. No horizontal dialog overflow. The injected events check the notice only.
 - No added project dependencies. No contracts, chain code, reward logic, APIs or multiplayer protocols changed. The upstream floor placement change in SilverBlock was reviewed before reapplying the local optimization.
 
-## Limits
+### Limits
 
 The test does not measure match FPS. The very long stalls deserve a hardware trace of shader compilation, texture upload and garbage collection before any claim of smoothness. Silver Creek's p95 improved but its p99 and total lobby time increased. Preview switching is not full map unloading. Real GPU loss, prolonged matches, repeated full match exits, live multiplayer, listening tests, a room-by-room visual pass and Chrome, Edge, Safari and Firefox releases remain unverified.
 
-## Changed source files
+### Changed source files
 
 - `src/App.tsx`
 - `src/audio/AudioLifecycle.tsx`
@@ -62,7 +104,7 @@ The test does not measure match FPS. The very long stalls deserve a hardware tra
 - `src/ui/settings.test.ts`
 - `src/ui/settings.ts`
 
-## Release checks
+### Release checks
 
 All 345 Vitest cases across 79 files passed. The normal production build passed without the development probe. Vite flagged chunks larger than 500 kB. Lint reported one existing unused parameter in contracts/scripts/limits.ts, outside the frontend scope.
 
