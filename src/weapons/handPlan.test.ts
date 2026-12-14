@@ -44,3 +44,17 @@ describe('planHand', () => {
     expect(offsetAt(path, 1)[1]).toBe(0)
   })
 })
+
+it('eases through turns without overshooting or drifting off pinned poses', () => {
+  const path: Vec3[] = [[0,0,0], [0,0,0], [-.01,.02,0], [-.03,.01,0], [0,0,0]]
+  path.forEach((pose, i) => expect(offsetAt(path, i / 4)).toEqual(pose))
+  for (let i = 0; i < 400; i++) {
+    const a = path[Math.floor(i / 100)]
+    const b = path[Math.floor(i / 100) + 1]
+    offsetAt(path, i / 400).forEach((v, k) => {
+      expect(v).toBeGreaterThanOrEqual(Math.min(a[k], b[k]) - 1e-10)
+      expect(v).toBeLessThanOrEqual(Math.max(a[k], b[k]) + 1e-10)
+    })
+  }
+  expect(Math.abs(offsetAt(path, .501)[1] - .02)).toBeLessThan(.00001)
+})

@@ -94,12 +94,26 @@ export function* planHand({ samples, blocked, pinned, grabs }: PlanInput): Gener
   }
 }
 
-/** The planned offset at progress p (0..1), between the two samples around it. */
+// Monotone Hermite interpolation. Stop at direction changes and pinned
+// samples instead of overshooting a checked pose or snapping through a corner.
+function tangent(a: number, b: number) {
+  return a * b <= 0 ? 0 : (2 * a * b) / (a + b)
+}
+
 export function offsetAt(path: Vec3[], p: number): Vec3 {
-  const x = Math.min(1, Math.max(0, p)) * (path.length - 1)
+  const last = path.length - 1
+  const x = Math.min(1, Math.max(0, p)) * last
   const i = Math.floor(x)
   const a = path[i]
-  const b = path[Math.min(path.length - 1, i + 1)]
+  const b = path[Math.min(last, i + 1)]
+  const prev = path[Math.max(0, i - 1)]
+  const next = path[Math.min(last, i + 2)]
   const t = x - i
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+  const u = 1 - t
+  const axis = (k: number) => {
+    const d = b[k] - a[k]
+    return a[k] + d * t * t * (3 - 2 * t)
+      + u * t * (u * tangent(a[k] - prev[k], d) - t * tangent(d, next[k] - b[k]))
+  }
+  return [axis(0), axis(1), axis(2)]
 }
