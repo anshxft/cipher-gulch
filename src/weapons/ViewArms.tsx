@@ -151,7 +151,7 @@ function* planReload(spare: Rig, gun: ArmGun, fit: Record<Side, Fit>, reload: Ar
           way: offset,
         }).pose()
         // a little stricter than what is drawn, so the steps between samples stay clear too
-        return hits(handProbes(h, ARM_SCALE), now.magOut ? gun.bare : gun.solid, null, 0.85, [], 1) > 0
+        return hits(handProbes(h, ARM_SCALE, true), now.magOut ? gun.bare : gun.solid, null, 0.95, [], 1, true) > 0
       },
     })
   return { R: yield* way('R'), L: yield* way('L') }
@@ -231,6 +231,7 @@ export function ViewArms({ api }: { api: RefObject<ArmsUpdate | null> }) {
       for (const side of ['R', 'L'] as Side[]) {
         const h = hands[side]
         const anchor = side === 'R' ? targets.right : targets.left
+        const reach = side === 'L' ? targets.reach : targets.rreach
         const { wrist, n, pose, open } = holdHand(h, side, {
           fit: fit ? fit[side] : null,
           grip: names ? names[side === 'R' ? 0 : 1] : null,
@@ -238,7 +239,7 @@ export function ViewArms({ api }: { api: RefObject<ArmsUpdate | null> }) {
           parked: TUCK[side].clone().multiplyScalar(targets.scale).applyQuaternion(camera.quaternion).add(camera.position),
           elbow: ELBOW[side].clone().multiplyScalar(targets.scale).applyQuaternion(camera.quaternion).add(camera.position),
           frame,
-          reach: side === 'L' ? targets.reach : targets.rreach,
+          reach,
           gunScale: targets.scale,
           scale,
           way: way && reload && reload.p > 0 ? offsetAt(way[side], reload.p) : null,
@@ -249,20 +250,34 @@ export function ViewArms({ api }: { api: RefObject<ArmsUpdate | null> }) {
         let steps = 0
         if (anchor && solid && toGun) {
           const down = new THREE.Vector3(0, -1, 0).applyQuaternion(frame)
-          stuck = hits(handProbes(h, scale), solid, toGun, 0.8)
-          const move = (dir: 1 | -1) => {
-            wrist.addScaledVector(n, -0.01 * targets.scale * dir).addScaledVector(down, 0.007 * targets.scale * dir)
-            open(0.85 ** dir)
+          const moving = reach > 0.001
+          const check = () => hits(handProbes(h, scale, moving), solid, toGun, 0.8 + reach * 0.1, [], 1, moving)
+          stuck = check()
+          const moveTo = (value: number) => {
+            const delta = value - steps
+            wrist.addScaledVector(n, -0.01 * targets.scale * delta).addScaledVector(down, 0.007 * targets.scale * delta)
+            open(0.85 ** delta)
             pose()
-            stuck = hits(handProbes(h, scale), solid, toGun, 0.8)
-            steps += dir
+            steps = value
+            stuck = check()
           }
-          while (stuck > 0 && steps < 14) move(1)
-          // ease home a step per frame rather than snapping back, but never into the gun to do it
-          while (stuck === 0 && steps < held[side] - 1) {
-            move(1)
-            if (stuck > 0) {
-              move(-1)
+          while (stuck && steps < 14) moveTo(steps + 1)
+          // Refine the first clear interval during motion. Always return to
+          // a tested clear pose if a smaller correction still intersects.
+          if (moving && steps > 0 && !stuck) {
+            let clear = steps
+            for (const fraction of [0.5, 0.25]) {
+              moveTo(clear - fraction)
+              if (!stuck) clear = steps
+            }
+            if (stuck) moveTo(clear)
+          }
+          const release = Math.max(0, held[side] - (moving ? 0.5 : 1))
+          while (!stuck && steps < release) {
+            const clear = steps
+            moveTo(Math.min(release, steps + 1))
+            if (stuck) {
+              moveTo(clear)
               break
             }
           }

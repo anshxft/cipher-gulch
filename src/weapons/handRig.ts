@@ -232,8 +232,8 @@ export function palmProbes(h: Hand, scale: number): Probe[] {
   })
 }
 
-export function handProbes(h: Hand, scale: number): Probe[] {
-  return [...palmProbes(h, scale), ...h.chains.flatMap((c) => fingerProbes(c, scale)), ...fingerProbes(h.thumb, scale, 1)]
+export function handProbes(h: Hand, scale: number, moving = false): Probe[] {
+  return [...palmProbes(h, scale), ...h.chains.flatMap((c) => fingerProbes(c, scale)), ...fingerProbes(h.thumb, scale, moving ? 0 : 1)]
 }
 
 const ray = new THREE.Ray()
@@ -241,7 +241,7 @@ const near = { point: new THREE.Vector3(), distance: 0, faceIndex: 0 }
 const line = new THREE.Line3()
 
 /** How many of these probes are inside (or through) the gun. `toGun` takes probe points into the gun's space. */
-export function hits(probes: Probe[], bvh: MeshBVH, toGun: THREE.Matrix4 | null, give = 1, others: Probe[] = [], stopAt = 99): number {
+export function hits(probes: Probe[], bvh: MeshBVH, toGun: THREE.Matrix4 | null, give = 1, others: Probe[] = [], stopAt = 99, includeStart = false): number {
   let count = 0
   const a = new THREE.Vector3()
   const b = new THREE.Vector3()
@@ -259,7 +259,7 @@ export function hits(probes: Probe[], bvh: MeshBVH, toGun: THREE.Matrix4 | null,
     ray.origin.copy(a)
     ray.direction.copy(b).sub(a).normalize()
     let inside = len > 1e-5 && !!bvh.raycastFirst(ray, THREE.DoubleSide, 0, len)
-    for (let i = 1; i <= 3 && !inside; i += 1) {
+    for (let i = includeStart ? 0 : 1; i <= 3 && !inside; i += 1) {
       p.copy(a).lerp(b, i / 3)
       inside = !!bvh.closestPointToPoint(p, near, 0, r) && near.distance < r
       // the other hand is solid too
