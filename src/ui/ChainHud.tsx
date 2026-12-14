@@ -138,7 +138,7 @@ export function BountyBanner() {
         </span>{' '}
         {drawn ? 'one player is secretly marked' : 'waiting for encrypted draw'}
       </div>
-      {mission && <div className="text-gold">Scout · {mission.mask ? '' : mission.east ? 'East first · ' : 'West first · '}{districts(mission.mask)}/{mission.goal} districts</div>}
+      {mission && <div className="text-gold">Scout · {mission.mask ? '' : mission.east ? 'East first · ' : 'West first · '}{Math.min(districts(mission.mask), mission.goal)}/{mission.goal} districts</div>}
       {buff > 0 && <div className="mt-1 font-bold text-gold">Damage boost {buff}s</div>}
     </div>
   )

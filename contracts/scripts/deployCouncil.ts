@@ -7,6 +7,7 @@ async function main() {
   const [signer] = await ethers.getSigners();
   if (!signer) throw Error("Deployer not configured");
   const c = await (await ethers.getContractFactory("WinterCouncil", signer)).deploy();
+  console.log("deployTx=" + c.deploymentTransaction()?.hash);
   await c.waitForDeployment();
   console.log("VITE_COUNCIL_ADDRESS=" + (await c.getAddress()));
 }

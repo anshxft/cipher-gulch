@@ -83,7 +83,7 @@ describe("DustLoot", function () {
       await expect(loot.openCrate(1, 2)).to.emit(loot, "CrateOpened");
       const handle = await loot.getCrateHandle(1, 2);
       const res = await fhevm.publicDecrypt([handle]);
-      const roll = res.clearValues[handle] as bigint;
+      const roll = res.clearValues[handle as `0x${string}`] as bigint;
       expect(roll).to.be.lessThan(128n);
 
       await expect(loot.connect(stranger).revealCrate(1, 2, res.abiEncodedClearValues, res.decryptionProof))
@@ -96,7 +96,7 @@ describe("DustLoot", function () {
       await loot.openCrate(1, 0);
       const handle = await loot.getCrateHandle(1, 0);
       const res = await fhevm.publicDecrypt([handle]);
-      const roll = res.clearValues[handle] as bigint;
+      const roll = res.clearValues[handle as `0x${string}`] as bigint;
       const forged = ethers.AbiCoder.defaultAbiCoder().encode(["uint8"], [(roll + 1n) % 128n]);
       await expect(loot.revealCrate(1, 0, forged, res.decryptionProof)).to.be.reverted;
     });
@@ -141,7 +141,7 @@ describe("DustLoot", function () {
       const players = await loot.getBountyPlayers(1);
       expect(players.length).to.eq(3);
       handles.forEach((h, i) => {
-        const roll = res.clearValues[h] as bigint;
+        const roll = res.clearValues[h as `0x${string}`] as bigint;
         expect(players[i]).to.eq(roll % 7n);
       });
     });

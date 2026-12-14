@@ -2,6 +2,10 @@
 
 This optional Sepolia contract is independent of the game's existing deployments. The verification center for DustLoot works without Council. Council is hidden unless the build has a VITE_COUNCIL_ADDRESS. Never put a signing key in a frontend variable.
 
+## Deployment
+
+Sepolia: `0x983B06b13d5BbDC03793785e15C0F0398f12e308` (source matched on Sourcify). On 14 December 2026, `contracts/scripts/councilSmoke.ts` ran it with three throwaway wallets: known votes gave the expected public decision, each wallet decrypted its own goal, another wallet was refused, and three reports published the expected total.
+
 ## Release
 
 1. From contracts, install the locked packages with npm ci and run npx hardhat test test/WinterCouncil.ts. The local FHEVM mock does not test the live coprocessor.

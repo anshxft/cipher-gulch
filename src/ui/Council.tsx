@@ -48,9 +48,13 @@ export function Council({ result = false }: { result?: boolean }) {
     } catch (e) {
       const text = e instanceof Error ? e.message : ''
       setMessage(
-        /^(Paste |Invite |This wallet|Open your own|No active)/.test(text)
+        /^(Paste |Invite |This wallet|Open your own|No active|No browser wallet)/.test(text)
           ? text
-          : 'Request interrupted. Check your wallet and refresh the record before retrying.',
+          : /insufficient funds/i.test(text)
+            ? 'This wallet has no Sepolia ETH for gas. Get some from a Sepolia faucet, then retry.'
+            : /wrong chain/i.test(text)
+              ? 'Switch your wallet to the Sepolia test network, then retry.'
+              : 'Request interrupted. Check your wallet and refresh the record before retrying.',
       )
     } finally {
       setBusy(false)
@@ -152,8 +156,8 @@ export function Council({ result = false }: { result?: boolean }) {
         {mine && (
           <>
             <p>
-              Private goal · Visit {active.goal} districts, {active.east ? 'east' : 'west'} first. Progress{' '}
-              {districts(active.mask)}/{active.goal}. Cross beyond both central streets to visit a district. Reloading
+              Private goal · Visit {active.goal} {active.goal === 1 ? 'district' : 'districts'}, {active.east ? 'east' : 'west'} first. Progress{' '}
+              {Math.min(districts(active.mask), active.goal)}/{active.goal}. Cross beyond both central streets to visit a district. Reloading
               clears progress.
             </p>
             {result && (

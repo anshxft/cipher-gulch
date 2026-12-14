@@ -15,7 +15,9 @@
     "resolveJsonModule": true,
     "sourceMap": true,
     "strict": true,
-    "target": "es2022" // get error cause (ErrorOptions)
+    "target": "es2022", // get error cause (ErrorOptions)
+    // only this package's types: the game's browser types one folder up do not compile here
+    "typeRoots": ["./node_modules/@types"]
   },
   "exclude": ["node_modules"],
   "files": ["./hardhat.config.ts"],

@@ -47,7 +47,7 @@ describe("DustVault", function () {
     const handle = await vault.getCrateHandle(id);
     const res = await fhevm.publicDecrypt([handle]);
     await vault.connect(stranger).revealCrate(id, res.abiEncodedClearValues, res.decryptionProof);
-    return { id, result: BigInt(res.clearValues[handle] as bigint), tier: (await vault.crates(id)).tier };
+    return { id, result: BigInt(res.clearValues[handle as `0x${string}`] as bigint), tier: (await vault.crates(id)).tier };
   };
 
   before(async function () {

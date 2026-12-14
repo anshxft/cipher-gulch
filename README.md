@@ -11,7 +11,7 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Live demo:** https://dust-deathmatch.vercel.app
 
-**470+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 14 December 2026: 121 Hardhat tests (contracts and server rules) and 377 vitest game tests. See [Tests](#tests).
+**470+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 14 December 2026: 124 Hardhat tests (contracts and server rules) and 381 vitest game tests. See [Tests](#tests).
 
 ![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
 
@@ -269,9 +269,10 @@ Network: **Sepolia** (chain id 11155111)
 | `DustCoin` (ERC-7984) | [`0xB677b2847563E5B79dF8025B3712E86aCc5191eC`](https://sepolia.etherscan.io/address/0xB677b2847563E5B79dF8025B3712E86aCc5191eC) | Balances, transfer amounts, total supply |
 | `DustLoot` | [`0x1ab0c71FcA20A7a12b75e31576Af99A615f7A219`](https://sepolia.etherscan.io/address/0x1ab0c71FcA20A7a12b75e31576Af99A615f7A219) | Secret bounty rolls (and crate rolls if `DustArena` is unreachable) |
 | `BlackMarket` | [`0x2a7Fd86D0b92d3201756E943d5CC3B2387fd7456`](https://sepolia.etherscan.io/address/0x2a7Fd86D0b92d3201756E943d5CC3B2387fd7456) | Offers, the dealer's price, the amount paid |
+| `WinterCouncil` | [`0x983B06b13d5BbDC03793785e15C0F0398f12e308`](https://sepolia.etherscan.io/address/0x983B06b13d5BbDC03793785e15C0F0398f12e308) | Optional squad expedition: encrypted map vote, private goals, one public total ([how it works](docs/winter-council.md)) |
 | `DustVault` | [`0x2E3CE9a96d38E46304E817A4aF5f27960Af12a17`](https://sepolia.etherscan.io/address/0x2E3CE9a96d38E46304E817A4aF5f27960Af12a17) | Daily login coins and their balance |
 
-All five contracts are verified on Sourcify: [DustArena](https://repo.sourcify.dev/11155111/0x014da3D94f7ea8f0CeA52eb8F4F432D413Cf408F), [DustCoin](https://repo.sourcify.dev/11155111/0xB677b2847563E5B79dF8025B3712E86aCc5191eC), [DustLoot](https://repo.sourcify.dev/11155111/0x1ab0c71FcA20A7a12b75e31576Af99A615f7A219), [BlackMarket](https://repo.sourcify.dev/11155111/0x2a7Fd86D0b92d3201756E943d5CC3B2387fd7456), [DustVault](https://repo.sourcify.dev/11155111/0x2E3CE9a96d38E46304E817A4aF5f27960Af12a17).
+All six contracts are verified on Sourcify: [WinterCouncil](https://repo.sourcify.dev/11155111/0x983B06b13d5BbDC03793785e15C0F0398f12e308), [DustArena](https://repo.sourcify.dev/11155111/0x014da3D94f7ea8f0CeA52eb8F4F432D413Cf408F), [DustCoin](https://repo.sourcify.dev/11155111/0xB677b2847563E5B79dF8025B3712E86aCc5191eC), [DustLoot](https://repo.sourcify.dev/11155111/0x1ab0c71FcA20A7a12b75e31576Af99A615f7A219), [BlackMarket](https://repo.sourcify.dev/11155111/0x2a7Fd86D0b92d3201756E943d5CC3B2387fd7456), [DustVault](https://repo.sourcify.dev/11155111/0x2E3CE9a96d38E46304E817A4aF5f27960Af12a17).
 
 Source: [contracts/contracts](contracts/contracts). Function reference: [contracts/README.md](contracts/README.md). Deployment history: [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
