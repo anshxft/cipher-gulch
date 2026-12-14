@@ -16,7 +16,7 @@
  * RATE_LIMIT_PER_MIN (POSTs per IP per minute, default 30), GET_LIMIT_PER_MIN (on-chain reads, default 240).
  *
  * Endpoints (JSON, CORS for the local game):
- *   GET  /health                               -> { ok, network, contract, vault, operator, balanceEth }
+ *   GET  /health                               -> { ok, network, contract, vault, operator, balanceEth, uptimeSec, selfPing }
  *   POST /match/start {crates,players,rounds}  -> { matchId, tx, token }
  *   POST /crate/open  {matchId,index,token}    -> { status: "pending" }   (work continues in the background)
  *   GET  /crate/:matchId/:index                -> { status, roll?, tier?, openTx?, revealTx?, error? }
@@ -58,6 +58,7 @@ import {
 } from "./limits";
 import { createMarket } from "./market";
 import { createEndGate } from "./endGate";
+import { keepAwake } from "./keepAwake";
 import { attachRelay } from "./relay";
 import { MAX_PEERS } from "./rooms";
 
@@ -387,6 +388,7 @@ async function main() {
     }
   };
 
+  const awake = keepAwake(process.env.RENDER_EXTERNAL_URL);
   const server = http.createServer(async (req, res) => {
     // a match is timed from here, before any waiting on the chain
     const arrivedAt = Date.now();
@@ -425,6 +427,8 @@ async function main() {
           operator: signer.address,
           balanceEth,
           lowBalance: balanceEth !== null && balanceEth < MIN_SPONSOR_ETH,
+          uptimeSec: Math.round(process.uptime()),
+          selfPing: awake.last(),
         });
       }
 
