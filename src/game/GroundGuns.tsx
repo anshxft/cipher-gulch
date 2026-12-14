@@ -110,7 +110,7 @@ function ItemOnGround({ item }: { item: Item }) {
       {item.kind === 'ammo' ? (
         <AmmoBox />
       ) : (
-        <group position={[0, item.kind === 'armor' ? 0.32 : 0.12, 0]}>
+        <group rotation-y={0.42}>
           <PickupModel kind={item.kind === 'armor' ? 'armor' : 'inhaler'} />
         </group>
       )}

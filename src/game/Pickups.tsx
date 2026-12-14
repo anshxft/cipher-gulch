@@ -1,6 +1,7 @@
+import type * as THREE from 'three'
 import { useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import * as THREE from 'three'
+import { pickupGeometry } from './pickupArt'
 import type { PlayerHandle } from '../player/Player'
 import { sfx } from '../audio/sfx'
 import { getHud, setHud } from '../ui/hudStore'
@@ -12,72 +13,19 @@ import { hasStarted } from './matchStore'
 
 const noRay = () => {}
 
+const models = new Map<PickupKind, ReturnType<typeof pickupGeometry>>()
+
 export function PickupModel({ kind }: { kind: PickupKind }) {
-  switch (kind) {
-    case 'medkit':
-      return (
-        <group>
-          <mesh castShadow raycast={noRay}>
-            <boxGeometry args={[0.45, 0.22, 0.32]} />
-            <meshStandardMaterial color="#efeae0" roughness={0.6} />
-          </mesh>
-          <mesh position={[0, 0.115, 0]} raycast={noRay}>
-            <boxGeometry args={[0.24, 0.01, 0.07]} />
-            <meshStandardMaterial color="#c4221c" />
-          </mesh>
-          <mesh position={[0, 0.115, 0]} raycast={noRay}>
-            <boxGeometry args={[0.07, 0.01, 0.24]} />
-            <meshStandardMaterial color="#c4221c" />
-          </mesh>
-        </group>
-      )
-    case 'bandage':
-      return (
-        <group>
-          {[-0.07, 0.07].map((x) => (
-            <mesh key={x} position={[x, 0, 0]} rotation-z={Math.PI / 2} castShadow raycast={noRay}>
-              <cylinderGeometry args={[0.07, 0.07, 0.12, 14]} />
-              <meshStandardMaterial color="#e2d4b4" roughness={0.9} />
-            </mesh>
-          ))}
-        </group>
-      )
-    case 'inhaler':
-      return (
-        <group>
-          <mesh castShadow raycast={noRay}>
-            <cylinderGeometry args={[0.05, 0.05, 0.2, 12]} />
-            <meshStandardMaterial color="#3d86cf" roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 0.12, 0]} raycast={noRay}>
-            <cylinderGeometry args={[0.035, 0.05, 0.05, 12]} />
-            <meshStandardMaterial color="#f2f2f2" />
-          </mesh>
-        </group>
-      )
-    case 'armor':
-      return (
-        <group>
-          <mesh castShadow raycast={noRay}>
-            <boxGeometry args={[0.5, 0.6, 0.16]} />
-            <meshStandardMaterial color="#4f6a3a" roughness={0.85} />
-          </mesh>
-          {[-0.12, 0.12].map((x) => (
-            <mesh key={x} position={[x, 0.33, 0]} raycast={noRay}>
-              <boxGeometry args={[0.1, 0.08, 0.14]} />
-              <meshStandardMaterial color="#3e5530" roughness={0.85} />
-            </mesh>
-          ))}
-        </group>
-      )
-    case 'helmet':
-      return (
-        <mesh castShadow raycast={noRay}>
-          <sphereGeometry args={[0.2, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color="#5d6450" roughness={0.6} metalness={0.2} side={THREE.DoubleSide} />
-        </mesh>
-      )
+  let geometry = models.get(kind)
+  if (!geometry) {
+    geometry = pickupGeometry(kind)
+    models.set(kind, geometry)
   }
+  return (
+    <mesh geometry={geometry} castShadow receiveShadow raycast={noRay}>
+      <meshStandardMaterial vertexColors roughness={0.84} />
+    </mesh>
+  )
 }
 
 const PICKUP_DRAW_DIST = 40
@@ -95,12 +43,9 @@ export function Pickups({ player }: { player: RefObject<PlayerHandle | null> }) 
       const g = items.current[i]
       if (!g) return
       const up = t >= backAt.current[i]
-      // far pickups are a few pixels but several draw calls each
+      // far pickups are a few pixels but can be culled
       g.visible = up && state.camera.position.distanceTo(g.position) < PICKUP_DRAW_DIST
       if (!up) return
-      const model = g.children[1]
-      model.position.y = 0.35 + Math.sin(t * 2 + i) * 0.06
-      model.rotation.y = t * 0.8 + i
       if (!feet || Math.hypot(feet.x - spot.pos[0], feet.z - spot.pos[2]) > PICKUP_REACH) return
       // medkits, bandages and inhalers go in the backpack; armor and helmets apply at once
       if (spot.kind === 'medkit' || spot.kind === 'bandage' || spot.kind === 'inhaler') {
@@ -125,10 +70,10 @@ export function Pickups({ player }: { player: RefObject<PlayerHandle | null> }) 
       {PICKUP_SPOTS.map((spot, i) => (
         <group key={i} ref={(g) => { items.current[i] = g }} position={spot.pos}>
           <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 0]} raycast={noRay} onUpdate={(o) => o.layers.set(FX_LAYER)}>
-            <ringGeometry args={[0.35, 0.5, 24]} />
-            <meshBasicMaterial color={PICKUP_INFO[spot.kind].color} transparent opacity={0.55} depthWrite={false} />
+            <ringGeometry args={[0.35, 0.39, 32]} />
+            <meshBasicMaterial color={PICKUP_INFO[spot.kind].color} transparent opacity={0.34} depthWrite={false} />
           </mesh>
-          <group>
+          <group rotation-y={i * 2.4}>
             <PickupModel kind={spot.kind} />
           </group>
         </group>
