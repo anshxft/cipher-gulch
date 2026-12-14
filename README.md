@@ -13,6 +13,8 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Demo video (2 min 35 s):** https://youtu.be/7ok1pwz0_hs
 
+**Introduction on X:** https://x.com/imalanxx/status/2132578174907433362
+
 **510+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 15 December 2026: 129 Hardhat tests (contracts and server rules) and 397 vitest game tests. See [Tests](#tests).
 
 ![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
