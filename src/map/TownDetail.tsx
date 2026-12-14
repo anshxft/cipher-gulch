@@ -274,22 +274,57 @@ function PostSet({ posts }: { posts: Post[] }) {
   )
 }
 
+const shopColors: Record<string, string> = {
+  TELEGRAPH: '#202c30', BANK: '#362923', BARBER: '#273931', STABLE: '#463126',
+  JAIL: '#2c2927', DOCTOR: '#273931', MERCANTILE: '#202c30', 'POST OFFICE': '#432821',
+}
+
 function signTexture(text: string): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = 512
   c.height = 128
   const ctx = c.getContext('2d')
   if (ctx) {
-    ctx.fillStyle = '#3b2616'
-    ctx.fillRect(0, 0, 512, 128)
-    ctx.strokeStyle = '#c99a52'
-    ctx.lineWidth = 8
-    ctx.strokeRect(10, 10, 492, 108)
-    ctx.fillStyle = '#ecd29a'
-    ctx.font = 'bold 64px Georgia, serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(text, 256, 68, 470)
+    const enamel = SNOW && shopColors[text]
+    if (enamel) {
+      ctx.fillStyle = enamel
+      ctx.fillRect(0, 0, 512, 128)
+      const shade = ctx.createLinearGradient(0, 0, 0, 128)
+      shade.addColorStop(0, '#060503cc')
+      shade.addColorStop(.24, '#f1cda01f')
+      shade.addColorStop(1, '#120d0888')
+      ctx.fillStyle = shade
+      ctx.fillRect(0, 0, 512, 128)
+      ctx.strokeStyle = '#b0905d'
+      ctx.lineWidth = 3
+      ctx.strokeRect(7, 7, 498, 114)
+      ctx.lineWidth = 1
+      ctx.strokeRect(13, 13, 486, 102)
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.font = 'bold 59px Georgia, serif'
+      ctx.fillStyle = '#100e0b'
+      ctx.fillText(text, 258, 71, 436)
+      ctx.fillStyle = '#e6d6b1'
+      ctx.fillText(text, 256, 68, 436)
+      for (const x of [24,488]) for (const y of [24,104]) {
+        ctx.fillStyle = '#a18860'
+        ctx.beginPath()
+        ctx.arc(x, y, 3, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    } else {
+      ctx.fillStyle = '#3b2616'
+      ctx.fillRect(0, 0, 512, 128)
+      ctx.strokeStyle = '#c99a52'
+      ctx.lineWidth = 8
+      ctx.strokeRect(10, 10, 492, 108)
+      ctx.fillStyle = '#ecd29a'
+      ctx.font = 'bold 64px Georgia, serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(text, 256, 68, 470)
+    }
     if (SNOW) {
       // Fine horizontal pigment loss on the painted timber, baked once per board.
       for (let i = 0; i < 180; i++) {
