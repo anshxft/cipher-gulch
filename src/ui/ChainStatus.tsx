@@ -10,6 +10,7 @@ const WHY = [
 /** The lobby's live/offline line, above Start: what a match started now will and will not record. */
 export function ChainStatus() {
   const mode = useChain((s) => s.mode)
+  const slow = useChain((s) => s.slow)
   const waking = useChain((s) => s.waking)
   const reason = useChain((s) => s.offlineReason)
   const color = mode === 'online' ? 'text-success' : 'text-warn'
@@ -18,7 +19,7 @@ export function ChainStatus() {
       <div className={`flex items-center gap-2 font-bold ${color}`}>
         <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full bg-current ${mode === 'checking' ? 'animate-pulse' : ''}`} />
         <span className="flex-1">
-          {mode === 'online' ? 'Zama FHE · Sepolia live' : mode === 'checking' ? (waking ? 'Waking the chain server, can take a few minutes' : 'Connecting to the chain') : 'Offline practice'}
+          {mode === 'online' ? 'Zama FHE · Sepolia live' : mode === 'checking' ? (slow ? 'Still connecting · practice is unrecorded' : waking ? 'Waking the chain server, can take a few minutes' : 'Connecting to the chain') : 'Offline practice'}
         </span>
         {mode === 'offline' && (
           <button type="button" className="btn-quiet px-2 py-0.5 text-sm" onClick={() => void connectChain()}>
@@ -27,7 +28,7 @@ export function ChainStatus() {
         )}
       </div>
       {mode === 'offline' && <p className="text-ink/70">{reason ? `The ${reason.replace(/^the /i, '')}. ` : ''}A match played now is not recorded on-chain.</p>}
-      {mode === 'checking' && <p className="text-ink/70 short:hidden">Wait for green to have crates and rewards recorded on-chain.</p>}
+      {mode === 'checking' && <p className="text-ink/70 short:hidden">Wait for green to play on Sepolia. Practice stays offline for the entire match.</p>}
       <details className="short:hidden">
         <summary className="cursor-pointer text-fhe underline decoration-dotted underline-offset-2">Why FHE matters here</summary>
         <ul className="mt-1 space-y-0.5 text-ink/75">

@@ -6,7 +6,7 @@ import { SettingsMenu } from './SettingsMenu'
 import { isPlaying, isTouchDevice, setTouchPlaying } from '../input/touch'
 import { setEditingLayout, useTouchLayout } from '../input/touchLayout'
 import { Lobby } from './Lobby'
-import { ChainResult } from './ChainHud'
+import { ChainResult, ScoutProgress } from './ChainHud'
 import { recordMatch } from '../game/profile'
 import { getChain } from '../chain/chainStore'
 import { BOMB_GOAL } from '../game/bombSquad'
@@ -67,6 +67,7 @@ export function TopBar() {
           {leaderKills}/{limit}
         </span>
       </div>
+      <ScoutProgress compact />
     </div>
   )
 }

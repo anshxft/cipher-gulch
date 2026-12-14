@@ -37,3 +37,13 @@ it('does not confirm missing, pending, or inconsistent draws', () => {
   expect(() => assessDraw(3, 1, true, true, handles, [2], [1])).toThrow('Mismatch')
   expect(assessDraw(3, 1, true, true, handles, [2], [2])).toContain('match this result')
 })
+
+it('separates pending totals from a confirmed zero and never guesses a winner', async () => {
+  const { publicSummary } = await import('./council')
+  expect(publicSummary(3, 2, 0, 0, false, 0).winner).toBeNull()
+  expect(publicSummary(3, 3, 2, 2, false, 0).completed).toBeNull()
+  expect(publicSummary(3, 3, 3, 2, true, 0).completed).toBe(0)
+  expect(publicSummary(3, 3, 3, 2, true, 2).winner).toEqual({ map: 'sand', east: false })
+  expect(() => publicSummary(0, 0, 0, 0, false, 0)).toThrow()
+  expect(() => publicSummary(3, 3, 1, 2, true, 1)).toThrow()
+})
