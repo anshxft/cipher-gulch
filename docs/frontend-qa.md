@@ -55,7 +55,7 @@ Same laptop on mains power, Chrome 159 driven by Playwright, live site, Quick Dr
 
 | | Silver Creek | Dust Gulch |
 |---|---:|---:|
-| Preset | Auto, stepped down to Low | Medium (forced) |
+| Preset | Auto, began on Medium and stepped down to Low | Medium (forced) |
 | Canvas width | 1152 | 1305 |
 | Sampled | 272 s of one match | 90 s of one match |
 | Average FPS | 37.1 | 57.8 |
@@ -65,7 +65,7 @@ Same laptop on mains power, Chrome 159 driven by Playwright, live site, Quick Dr
 | Frames over 50 ms | 13 | 3 |
 | JavaScript heap, start / peak / end | 225 / 243 / 211 MB | 251 / 276 / 183 MB |
 
-- **These are well below the 115 FPS reading above**, taken by the author in their own browser. The two are not comparable: different browser setup, and the maps and moments may differ. Why the automated runs are slower is not established.
+- **These are well below the 115 FPS reading above**, taken by the author in their own browser. The two are not comparable: different browser setup, and the maps and moments may differ. The machine was not quiet: it was also running other development work (one CPU reading during a run showed 57%), which may account for part of the gap. That was not isolated.
 - In the automated browser the limit was the CPU, not the graphics card. `?bench` on Dust Gulch at Medium: 39 fps normally, 36 at half resolution, 65 with props hidden, 76 with nothing drawn (CPU 23 ms per frame, then 13 and 11 ms). Those rows run one after another during a live fight, so compare them loosely.
 - Heap did not keep growing within a match. Leaving a match or changing map reloads the page, so memory does not carry from one to the next. **A 30-minute soak was not run.**
 - The first change to Dust Gulch, with its files not cached, took 50.6 s until the lobby was ready.
