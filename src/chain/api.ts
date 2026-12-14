@@ -36,6 +36,18 @@ export async function call<T>(path: string, init?: RequestInit, timeoutMs = 1500
   }
 }
 
+// A lost POST response does not mean the draw failed. Only retry reads of the same job.
+export async function crateStatus<T>(path: string): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call<T>(path, { cache: 'no-store' })
+    } catch (error) {
+      if (attempt >= 2) throw error
+      await new Promise((resolve) => setTimeout(resolve, 750 * (attempt + 1)))
+    }
+  }
+}
+
 export const post = <T>(path: string, body: unknown, timeoutMs?: number) => call<T>(path, { method: 'POST', body: JSON.stringify(body) }, timeoutMs)
 
 /** The secret each match's start returned: the server only takes crate, settle and end requests that carry it. */
@@ -53,7 +65,7 @@ export const api = {
     return started
   },
   openCrate: (matchId: string, index: number) => post<CrateJob>('/crate/open', { matchId: Number(matchId), index, token: matchToken(matchId) }),
-  crate: (matchId: string, index: number) => call<CrateJob>(`/crate/${matchId}/${index}`),
+  crate: (matchId: string, index: number) => crateStatus<CrateJob>(`/crate/${matchId}/${index}`),
   endMatch: (matchId: string) => post<EndJob>('/match/end', { matchId: Number(matchId), token: matchToken(matchId) }),
   result: (matchId: string) => call<EndJob>(`/match/${matchId}/result`),
 }

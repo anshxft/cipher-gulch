@@ -255,7 +255,7 @@ async function openOnChain(index: number): Promise<CrateState | null> {
   const matchId = await matchIdPromise
   if (!matchId) return null
   markStep(index, 1)
-  let job = await api.openCrate(matchId, index)
+  let job = await api.openCrate(matchId, index).catch(() => api.crate(matchId, index))
   const deadline = Date.now() + POLL_MAX_MS
   while (job.status === 'pending' && Date.now() < deadline) {
     if (job.openTx) markStep(index, 2, { openTx: job.openTx })
@@ -282,34 +282,31 @@ async function openOffline(): Promise<CrateState> {
   return { status: 'open', roll, tier: tierOf(roll), verified: false }
 }
 
-/** Opens a crate: on-chain reveal when online (falls back to offline if the chain fails). */
+/** Only practice rounds can draw locally. An interrupted online reveal stays retryable. */
 export async function openCrate(index: number): Promise<void> {
   const c = state.crates[index]
-  if (!c || c.status !== 'closed') return
-  setCrate(index, { status: 'opening', sealed: state.mode === 'online' && state.arena, stepAt: [performance.now()] })
-  let result: CrateState | null = null
-  if (state.mode === 'online' && state.arena) {
+  if (!c || c.status !== 'closed' || state.mode === 'checking') return
+  const practice = state.mode === 'offline'
+  const sealed = !practice && state.arena
+  setCrate(index, { status: 'opening', sealed, stepAt: [performance.now()] })
+  let final: CrateState | null
+  if (practice) {
+    final = { ...(await openOffline()), stepAt: state.crates[index]?.stepAt }
+  } else {
+    let message = 'Crate verification unavailable. Press F to retry.'
     try {
-      result = await openSealed(index)
+      final = await (sealed ? openSealed(index) : openOnChain(index))
     } catch (e) {
-      if (e instanceof SealedPending) {
-        // the crate is already drawn on-chain for this player: close it again so F fetches the same one
-        setCrate(index, { status: 'closed', stepAt: undefined })
-        toast('Crate is sealed to you but could not be decrypted yet. Open it again.', '#ffb35a')
-        return
-      }
-      setCrate(index, { sealed: false }) // nothing was drawn: fall back to the public reveal below
+      final = null
+      if (e instanceof SealedPending) message = 'Crate still sealed. Press F to retry decryption.'
+      else if (e instanceof Error && /limit reached|faster than/.test(e.message)) message = e.message
+    }
+    if (!final) {
+      setCrate(index, { status: 'closed', stepAt: undefined })
+      toast(message, '#ffb35a')
+      return
     }
   }
-  if (!result && state.mode === 'online') {
-    try {
-      result = await openOnChain(index)
-    } catch {
-      result = null
-    }
-    if (!result) toast('Chain slow — opened offline (not verified)', '#ffb35a')
-  }
-  const final = result ?? { ...(await openOffline()), stepAt: state.crates[index]?.stepAt }
   setCrate(index, final)
   markStep(index, 3)
   if (final.tier) {
