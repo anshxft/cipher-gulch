@@ -1,3 +1,4 @@
+import { weatherMotion } from './weatherMotion'
 import { StaticShadows } from './StaticShadows'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -255,6 +256,7 @@ const GUST_SPEED = 9
 /** Every so often a wall of dust rolls down the street with the wind, with a whistle of wind. */
 function DustGust() {
   const dot = useMemo(makeSoftDot, [])
+  useEffect(() => () => dot.dispose(), [dot])
   const camera = useThree((s) => s.camera)
   const group = useRef<THREE.Group>(null)
   const gust = useRef({ next: 6, age: -1, origin: new THREE.Vector3(), dir: new THREE.Vector3() })
@@ -305,6 +307,7 @@ function DustGust() {
 
 function DustClouds() {
   const dot = useMemo(makeSoftDot, [])
+  useEffect(() => () => dot.dispose(), [dot])
   const camera = useThree((s) => s.camera)
   const sprites = useRef<Array<THREE.Sprite | null>>([])
   const seeds = useMemo(() => Array.from({ length: CLOUDS }, () => ({
@@ -345,6 +348,8 @@ const LAYERS: Layer[] = [
 function Dust({ layer }: { layer: Layer }) {
   const { count, half } = layer
   const dot = useMemo(makeSoftDot, [])
+  useEffect(() => () => dot.dispose(), [dot])
+  const motion = useMemo(() => weatherMotion(count), [count])
   const points = useRef<THREE.Points>(null)
   const camera = useThree((s) => s.camera)
   const { positions, shown, speeds } = useMemo(() => {
@@ -373,13 +378,14 @@ function Dust({ layer }: { layer: Layer }) {
     if (!active) return
     const attr = pts.geometry.getAttribute('position') as THREE.BufferAttribute
     const arr = positions
+    motion.update(t)
     const cx = camera.position.x
     const cz = camera.position.z
     for (let i = 0; i < active; i += 1) {
       const k = speeds[i]
-      const sway = Math.sin(t * 0.7 + i * 0.13)
+      const sway = motion.sway(i)
       arr[i * 3] = wrapAround(arr[i * 3] + (WIND.x * k * push + sway * 0.4) * dt, cx, half)
-      arr[i * 3 + 1] = wrapAround(arr[i * 3 + 1] + (WIND.y * k * layer.fall * (0.7 + 0.5 * weather.snowfall) + Math.sin(t * 1.3 + i) * 0.25 + gust * 0.5) * dt, 6, 6)
+      arr[i * 3 + 1] = wrapAround(arr[i * 3 + 1] + (WIND.y * k * layer.fall * (0.7 + 0.5 * weather.snowfall) + motion.lift(i) * 0.25 + gust * 0.5) * dt, 6, 6)
       arr[i * 3 + 2] = wrapAround(arr[i * 3 + 2] + WIND.z * k * push * dt, cz, half)
     }
     hideUnderRoofs(positions, attr.array as Float32Array, active)
@@ -389,7 +395,7 @@ function Dust({ layer }: { layer: Layer }) {
   return (
     <points ref={points} frustumCulled={false} onUpdate={(o) => o.layers.set(FX_LAYER)}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[shown, 3]} />
+        <bufferAttribute attach="attributes-position" usage={THREE.DynamicDrawUsage} args={[shown, 3]} />
       </bufferGeometry>
       <pointsMaterial map={dot} alphaTest={0.01} size={layer.size} color="#ffffff" transparent opacity={layer.opacity} depthWrite={false} sizeAttenuation />
     </points>

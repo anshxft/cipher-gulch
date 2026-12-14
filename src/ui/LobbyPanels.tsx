@@ -149,11 +149,14 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
         </div>
       </div>
       <dialog className="mode-list" aria-label="Choose mode" ref={modeDialog} onKeyDown={e => {
-        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+        if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
         e.preventDefault()
         const rows = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('.mode-row'))
         const index = rows.findIndex(row => row === document.activeElement)
-        rows[(index + (e.key === 'ArrowUp' ? -1 : 1) + rows.length) % rows.length]?.focus()
+        const up = e.key === 'ArrowUp'
+        const start = index < 0 && up ? 0 : index
+        const next = (start + (up ? -1 : 1) + rows.length) % rows.length
+        rows[e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : next]?.focus()
       }} onClick={e => {
         if (e.target === e.currentTarget) modeDialog.current?.close()
       }}>

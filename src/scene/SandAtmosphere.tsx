@@ -1,6 +1,7 @@
+import { weatherMotion } from './weatherMotion'
 import { StaticShadows } from './StaticShadows'
 // The desert sky, light and weather of the sand map (theme.ts); the snow map uses Atmosphere.tsx.
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, N8AO, Noise, SMAA, ToneMapping, Vignette, wrapEffect } from '@react-three/postprocessing'
 import { Environment } from '@react-three/drei'
@@ -145,6 +146,7 @@ const GUST_SPEED = 9
 /** Every so often a wall of dust rolls down the street with the wind, with a whistle of wind. */
 function DustGust() {
   const dot = useMemo(makeSoftDot, [])
+  useEffect(() => () => dot.dispose(), [dot])
   const camera = useThree((s) => s.camera)
   const group = useRef<THREE.Group>(null)
   const gust = useRef({ next: 6, age: -1, origin: new THREE.Vector3(), dir: new THREE.Vector3() })
@@ -195,6 +197,7 @@ function DustGust() {
 
 function DustClouds() {
   const dot = useMemo(makeSoftDot, [])
+  useEffect(() => () => dot.dispose(), [dot])
   const camera = useThree((s) => s.camera)
   const sprites = useRef<Array<THREE.Sprite | null>>([])
   const seeds = useMemo(() => Array.from({ length: CLOUDS }, () => ({
@@ -226,6 +229,8 @@ function DustClouds() {
 
 function Dust({ count }: { count: number }) {
   const dot = useMemo(makeSoftDot, [])
+  useEffect(() => () => dot.dispose(), [dot])
+  const motion = useMemo(() => weatherMotion(count), [count])
   const points = useRef<THREE.Points>(null)
   const camera = useThree((s) => s.camera)
   const { positions, speeds } = useMemo(() => {
@@ -247,13 +252,14 @@ function Dust({ count }: { count: number }) {
     const t = state.clock.elapsedTime
     const attr = pts.geometry.getAttribute('position') as THREE.BufferAttribute
     const arr = attr.array as Float32Array
+    motion.update(t)
     const cx = camera.position.x
     const cz = camera.position.z
     for (let i = 0; i < count; i += 1) {
       const k = speeds[i]
-      const gust = 1 + 0.6 * Math.sin(t * 0.7 + i * 0.13)
+      const gust = 1 + 0.6 * motion.sway(i)
       arr[i * 3] = wrapAround(arr[i * 3] + WIND.x * k * gust * dt, cx, DUST_HALF)
-      arr[i * 3 + 1] = wrapAround(arr[i * 3 + 1] + (WIND.y + Math.sin(t * 1.3 + i) * 0.25) * dt, 6, 6)
+      arr[i * 3 + 1] = wrapAround(arr[i * 3 + 1] + (WIND.y + motion.lift(i) * 0.25) * dt, 6, 6)
       arr[i * 3 + 2] = wrapAround(arr[i * 3 + 2] + WIND.z * k * gust * dt, cz, DUST_HALF)
     }
     attr.needsUpdate = true
@@ -262,7 +268,7 @@ function Dust({ count }: { count: number }) {
   return (
     <points ref={points} frustumCulled={false} onUpdate={(o) => o.layers.set(FX_LAYER)}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-position" usage={THREE.DynamicDrawUsage} args={[positions, 3]} />
       </bufferGeometry>
       <pointsMaterial map={dot} alphaTest={0.01} size={0.1} color="#e9c995" transparent opacity={0.45} depthWrite={false} sizeAttenuation />
     </points>
