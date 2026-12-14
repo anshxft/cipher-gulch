@@ -125,7 +125,7 @@ export function BountyBanner() {
   const duration = useMatch((m) => m.durationSec)
   const round = bountyRound(elapsed, duration)
   const buff = buffSecondsLeft()
-  const mission = useExpedition()
+
   const mode = useLobby().mode
   const bomb = mode === 'bomb'
   const practice = useChain((s) => s.mode !== 'online')
@@ -138,7 +138,7 @@ export function BountyBanner() {
         </span>{' '}
         {drawn ? 'one player is secretly marked' : 'waiting for encrypted draw'}
       </div>
-      {mission && <div className="text-gold">Scout · {mission.mask ? '' : mission.east ? 'East first · ' : 'West first · '}{Math.min(districts(mission.mask), mission.goal)}/{mission.goal} districts</div>}
+      <ScoutProgress />
       {buff > 0 && <div className="mt-1 font-bold text-gold">Damage boost {buff}s</div>}
     </div>
   )
@@ -366,4 +366,15 @@ export function ChainResult() {
 function ExpeditionResult() {
   const [started] = useState(() => !!expedition())
   return started ? <Council result /> : null
+}
+
+
+export function ScoutProgress({compact=false}:{compact?:boolean}) {
+  const mission = useExpedition()
+  if (!mission) return null
+  const count = districts(mission.mask)
+  const label = count >= mission.goal ? 'Goal met' : count ? 'Scout' : mission.east ? 'East first' : 'West first'
+  return <div className={compact ? 'hidden touch:block rounded bg-black/70 px-2 text-xs font-semibold text-gold' : 'text-gold'}>
+    {label} · {Math.min(count,mission.goal)}/{mission.goal}
+  </div>
 }

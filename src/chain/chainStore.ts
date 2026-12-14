@@ -67,8 +67,8 @@ const ROOM_END_POLL_MAX_MS = 780000 // the server may wait out the whole 10 minu
 /** how long a guest waits for the host's match before playing practice (the host's own start may take 90 s) */
 const ROOM_WAIT_MS = 120000
 const OFFLINE_OPEN_MS = 1200
-/** a sleeping free server usually wakes within this; past it, Start offers practice instead */
-const START_WAIT_MS = 120000
+/** Offer optional practice while the full lobby connection retry schedule continues. */
+const START_WAIT_MS = 15_000
 
 let state: ChainState = { mode: 'checking', crates: [], end: { status: 'idle', verified: false }, arena: false, reward: { status: 'idle' }, toast: null, nearCrate: null, crateDistance: null }
 const listeners = new Set<() => void>()

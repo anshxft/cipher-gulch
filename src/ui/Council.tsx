@@ -47,6 +47,7 @@ export function Council({ result = false }: { result?: boolean }) {
       setMessage(next ? 'Squad record updated.' : 'Switching maps…')
     } catch (e) {
       const text = e instanceof Error ? e.message : ''
+      setSnapshot(undefined)
       setMessage(
         /^(Paste |Invite |This wallet|Open your own|No active|No browser wallet)/.test(text)
           ? text
@@ -93,6 +94,9 @@ export function Council({ result = false }: { result?: boolean }) {
           <input
             className={field}
             value={key}
+            spellCheck={false}
+            autoCapitalize="none"
+            onFocus={e => e.currentTarget.select()}
             onChange={(e) => {
               setKey(e.target.value)
               setSnapshot(undefined)
@@ -101,6 +105,16 @@ export function Council({ result = false }: { result?: boolean }) {
             }}
           />
         </label>
+        {/^0x[0-9a-f]{64}$/i.test(key) && (
+          <button className={button} onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(key)
+              setMessage('Squad ID copied.')
+            } catch {
+              setMessage('Select the squad ID above and copy it manually.')
+            }
+          }}>Copy squad ID</button>
+        )}
         <button className={button} onClick={() => void run('read')}>
           Connect & refresh
         </button>
