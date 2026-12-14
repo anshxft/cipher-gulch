@@ -3,19 +3,75 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { PickupKind } from './pickupRules'
 
+// One linear greyscale atlas. Keep the grain fixed to the model, even on
+// bevels and extruded panels whose original UVs have different scales.
+const TILE = 256
+export function pickupSurface() {
+  const size = TILE * 2
+  const data = new Uint8Array(size * size)
+  let seed = 7123
+  const random = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  for (let y = 0; y < TILE; y++) {
+    const streak = random() * 16
+    for (let x = 0; x < TILE; x++) {
+      const i = y * size + x
+      const grain = random() * 24
+      const weave = (x + (y >> 1) * 2) % 4 < 2
+      const fleck = random() < 0.013 ? 45 : 0
+      data[i] = 193 + grain + (weave ? 32 : 0) - fleck // canvas
+      data[i + TILE] = 208 + grain - fleck + 10 * Math.sin(x * .44 + y * .21) // leather
+      data[i + TILE * size] = 213 + streak + grain - fleck // brushed finish
+      data[i + TILE * size + TILE] = 189 + grain + (x % 3 && y % 3 ? 41 : 0) // gauze
+    }
+  }
+  // Standard materials sample RGB, so expand the mask once at creation.
+  const rgba = new Uint8Array(data.length * 4)
+  for (let i = 0; i < data.length; i++) {
+    rgba[4*i] = rgba[4*i+1] = rgba[4*i+2] = data[i]
+    rgba[4*i+3] = 255
+  }
+  const map = new T.DataTexture(rgba, size, size)
+  map.generateMipmaps = true
+  map.minFilter = T.LinearMipmapLinearFilter
+  map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+
 // Local +Z is the front. Bake all trim into one vertex-coloured mesh per kind.
-export function pickupGeometry(kind: PickupKind) {
+export function pickupGeometry(kind: PickupKind, snow = false) {
   const parts: T.BufferGeometry[] = []
   function put(raw: T.BufferGeometry, tint: string, x: number, y: number, z: number, angle = 0) {
     const g = raw.index ? raw.toNonIndexed() : raw
-    g.deleteAttribute('uv')
+    const uv = g.getAttribute('uv')
     g.rotateZ(angle).translate(x,y,z)
     const p = g.getAttribute('position')
     const rgb = new Float32Array(p.count * 3)
     const c = new T.Color(tint)
-    for (let i = 0; i < p.count; i++) {
-      const k = 0.92 + 0.08 * Math.sin(p.getX(i)*197 + p.getY(i)*139 + p.getZ(i)*71)
-      rgb.set([c.r*k,c.g*k,c.b*k],i*3)
+    const tile = kind === 'bandage' ? 3
+      : kind === 'helmet' || kind === 'inhaler' || tint === brass ? 2
+      : tint === trim || (kind === 'medkit' && tint !== linen) ? 1 : 0
+    const normal = g.getAttribute('normal')
+    const a = new T.Vector3(), b = new T.Vector3(), face = new T.Vector3()
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i)
+      b.fromBufferAttribute(p, i+1).sub(a)
+      face.fromBufferAttribute(p, i+2).sub(a).cross(b)
+      const nx = Math.abs(face.x), ny = Math.abs(face.y), nz = Math.abs(face.z)
+      for (let j = i; j < i+3; j++) {
+        const x = p.getX(j), y = p.getY(j), z = p.getZ(j)
+        const u = nx > Math.max(ny,nz) ? z : x
+        const v = ny > Math.max(nx,nz) ? z : y
+        uv.setXY(j, (tile % 2) * .5 + .25 + u * .73, (tile >> 1) * .5 + .25 + v * .73)
+        // A cool dusting on upward-facing surfaces only, before the floor rotation.
+        const frost = snow ? Math.max(0,normal.getZ(j)) * (.046 + .028 * Math.sin(x*59+y*43)) : 0
+        rgb[j*3] = c.r * (1-frost) + frost * .68
+        rgb[j*3+1] = c.g * (1-frost) + frost * .78
+        rgb[j*3+2] = c.b * (1-frost) + frost * .89
+      }
     }
     g.setAttribute('color',new T.BufferAttribute(rgb,3))
     parts.push(g)

@@ -1,7 +1,8 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import { useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { pickupGeometry } from './pickupArt'
+import { SNOW } from '../map/theme'
+import { pickupGeometry, pickupSurface } from './pickupArt'
 import type { PlayerHandle } from '../player/Player'
 import { sfx } from '../audio/sfx'
 import { getHud, setHud } from '../ui/hudStore'
@@ -15,17 +16,18 @@ const noRay = () => {}
 
 const models = new Map<PickupKind, ReturnType<typeof pickupGeometry>>()
 
+let surface: THREE.MeshStandardMaterial | undefined
+
 export function PickupModel({ kind }: { kind: PickupKind }) {
   let geometry = models.get(kind)
   if (!geometry) {
-    geometry = pickupGeometry(kind)
+    geometry = pickupGeometry(kind, SNOW)
     models.set(kind, geometry)
   }
-  return (
-    <mesh geometry={geometry} castShadow receiveShadow raycast={noRay}>
-      <meshStandardMaterial vertexColors roughness={0.84} />
-    </mesh>
-  )
+  surface ??= new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.84, map: pickupSurface(),
+  })
+  return <mesh geometry={geometry} material={surface} castShadow receiveShadow raycast={noRay} />
 }
 
 const PICKUP_DRAW_DIST = 40

@@ -124,28 +124,23 @@ uniform float time;
 uniform sampler2D far;
 varying vec3 vDir;
 ${SKY_HAZE_GLSL}
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
 void main() {
   vec3 d = normalize(vDir);
   float h = max(d.y, 0.0);
   // the horizon is the fog's own colour in this direction, so distant land melts into the sky without a seam
   // a real overcast sky (a photographed cloud layer, brightened and tinted), melting into the fog at the horizon
   vec2 at = vec2(atan(d.z, d.x) / 6.2831853 + 0.5 + time * 0.0006, asin(min(h, 1.0)) / 1.5707963);
-  float cloud = smoothstep(0.34, 0.78, texture2D(clouds, at).r);
-  // kept well under white, or the tone mapping flattens the cloud shapes away
-  vec3 sky = mix(vec3(0.19, 0.27, 0.43), vec3(0.78, 0.82, 0.88), cloud);
-  vec3 col = mix(hazeColor(d, haze), sky, smoothstep(0.01, 0.2, h));
-  // Drift the veil across the sun before compositing the opaque ridgeline.
+  // The photograph gets brighter overhead. Centre the contrast curve on
+  // each latitude instead of clipping most of the zenith to pale grey.
+  float mid = 0.49 + 0.23 * smoothstep(0.0, 0.56, at.y);
+  float cloud = smoothstep(mid - 0.145, mid + 0.165, texture2D(clouds, at).r);
+  vec3 sky = mix(vec3(0.105, 0.145, 0.195), vec3(0.725, 0.76, 0.785), cloud);
+  vec3 col = mix(hazeColor(d, haze), sky, smoothstep(0.025, 0.36, h));
+  // Diffuse amber light through thin cloud, with a soft muted sun disc.
   float sun = max(dot(d, sunDir), 0.0);
-  float veil = mix(1.0, 0.32, cloud);
-  col += sunColor * (0.12 * pow(sun, 9.0) + veil *
-    (0.52 * pow(sun, 96.0) + 1.35 * smoothstep(0.99955, 0.99998, sun)));
+  float veil = mix(0.18, 0.86, cloud);
+  col += sunColor * (0.105 * pow(sun, 8.0) + veil *
+    (0.43 * pow(sun, 54.0) + 0.62 * smoothstep(0.9988, 0.99998, sun)));
   if (d.y > ${FAR_LOW.toFixed(3)} && d.y < ${(FAR_LOW + FAR_SPAN).toFixed(3)}) {
     vec4 land = texture2D(far, vec2(atan(d.z, d.x) / 6.2831853 + 0.5, (d.y - ${FAR_LOW.toFixed(3)}) / ${FAR_SPAN.toFixed(3)}));
     col = col * (1.0 - land.a) + land.rgb;
@@ -169,7 +164,7 @@ function useClouds(): THREE.Texture {
   return texture
 }
 
-/** A bright winter overcast, with the mountains and forest painted along the horizon. */
+/** A dense winter overcast, with the mountains and forest painted along the horizon. */
 function SkyDome() {
   const gl = useThree((s) => s.gl)
   const far = useMemo(() => bakeFarCountry(gl), [gl])
