@@ -60,7 +60,7 @@ const FRAG = /* glsl */ `
   }
 `
 
-type Draw = { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; pos: Float32Array; col: Float32Array; sr: Float32Array }
+type Draw = { mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>; geo: THREE.InstancedBufferGeometry; pos: Float32Array; col: Float32Array; sr: Float32Array }
 
 function makeDraw(pool: Pool, map: THREE.Texture, additive: boolean): Draw {
   const geo = new THREE.InstancedBufferGeometry()
@@ -105,7 +105,10 @@ function upload(pool: Pool, d: Draw, fadeIn: number): void {
     const u = age / life
     const ease = 1 - (1 - u) * (1 - u)
     const c = i * 6
-    d.pos.set(pool.pos.subarray(i * 3, i * 3 + 3), n * 3)
+    // Avoid a temporary typed array view per live particle per frame.
+    d.pos[n * 3] = pool.pos[i * 3]
+    d.pos[n * 3 + 1] = pool.pos[i * 3 + 1]
+    d.pos[n * 3 + 2] = pool.pos[i * 3 + 2]
     d.col[n * 4] = pool.col[c] + (pool.col[c + 3] - pool.col[c]) * u
     d.col[n * 4 + 1] = pool.col[c + 1] + (pool.col[c + 4] - pool.col[c + 1]) * u
     d.col[n * 4 + 2] = pool.col[c + 2] + (pool.col[c + 5] - pool.col[c + 2]) * u
@@ -129,12 +132,17 @@ export function ParticleLayer() {
   const { scene } = useThree()
   const draws = useMemo(() => {
     const map = puffTexture()
-    return { glow: makeDraw(glow, map, true), soft: makeDraw(soft, map, false) }
+    return { map, glow: makeDraw(glow, map, true), soft: makeDraw(soft, map, false) }
   }, [])
   useEffect(() => {
     scene.add(draws.glow.mesh, draws.soft.mesh)
     return () => {
       scene.remove(draws.glow.mesh, draws.soft.mesh)
+      for (const draw of [draws.glow, draws.soft]) {
+        draw.geo.dispose()
+        draw.mesh.material.dispose()
+      }
+      draws.map.dispose()
     }
   }, [scene, draws])
   useFrame((_, rawDt) => {

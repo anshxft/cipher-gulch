@@ -620,8 +620,8 @@
     0 0 30px #ffa62215;
 }
 .mode-list button[aria-label='Close modes'] {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--line);
   color: var(--gold);
 }
@@ -635,11 +635,14 @@
   background: linear-gradient(90deg, #e7ac392e, #e7ac390c);
   text-shadow: 0 0 16px #ffcb582e;
 }
-.mode-row:hover strong {
-  transform: translateX(4px);
+.mode-list button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
 }
-.mode-row strong {
-  transition: transform 0.2s;
+.mode-row { scroll-margin-block: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .mode-row:is(:hover, :focus-visible) strong { transform: translateX(4px); }
+  .mode-row strong { transition: transform 0.2s; }
 }
 .field-menu:has(.privacy-panel) {
   background: linear-gradient(140deg, #211f1aee, #0b0e12f5 42%);
