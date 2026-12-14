@@ -105,18 +105,6 @@ Match #99 on 13 December 2026: one player against bots, played by hand on the li
 
 In the same session the crate took 8.6 s to draw on-chain and 4.8 s to decrypt in the browser (the in-game Zama log, shown in the screenshot above). The proofs after the match took about a minute.
 
-### A two-player run
-
-A friends match on 13 December 2026. This was a scripted integration test, not two people playing: the transactions are real, but the kills were set by a test script.
-
-| Step | Transaction |
-|---|---|
-| Match started, bounty targets drawn sealed | [0xb2bff9b5…](https://sepolia.etherscan.io/tx/0xb2bff9b590ecd9e526086f48e4b03a6c94c9f5c44619991243cb29d1c38d38a0) |
-| Each player opens their own sealed crate | [0xc9a7c9e0…](https://sepolia.etherscan.io/tx/0xc9a7c9e03b879342d5f92a757b963210068ab7eb7bcb110b31d50bb2978f1610), [0x80a22845…](https://sepolia.etherscan.io/tx/0x80a22845682388b2333aba696480e725af8eb8ab4a963010b3e5ed3e7400cf71) |
-| Both results recorded, rewards minted encrypted | [0xe384049e…](https://sepolia.etherscan.io/tx/0xe384049e16b9e45c1d02379d07e85a8e00d4d5f6b8f6e45a090abf22df55a955), [0x9a477381…](https://sepolia.etherscan.io/tx/0x9a477381e27829cec825060f1d16ff6168fa7d58fd62883426cd03da7d41210f) |
-| Targets opened, then revealed with proof | [0x116a1f99…](https://sepolia.etherscan.io/tx/0x116a1f99d053e26010eb2b06c44f6b4abf85045510bca36e6e4018070aa65814), [0xf612acc7…](https://sepolia.etherscan.io/tx/0xf612acc7a8fc42095650b1d33affe3253dec1e903bf67f59a185e1013c9ef45d) |
-| Bounty bonus paid | [0x36e46285…](https://sepolia.etherscan.io/tx/0x36e46285ed1e71d95bf358b69017d7ecfa0cf55617dff36f85c5d2e9e8666c30) |
-
 ## Tests
 
 510+ tests run on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)), together with lint, type check and build.
@@ -275,19 +263,13 @@ All six contracts are verified on Sourcify: [WinterCouncil](https://repo.sourcif
 
 Source: [contracts/contracts](contracts/contracts). Function reference: [contracts/README.md](contracts/README.md). Deployment history: [contracts/DEPLOYMENTS.md](contracts/DEPLOYMENTS.md).
 
-### What is public, and what you have to trust
+### Security
 
-- Encryption keeps your loot and coins from other people who share the chain, and stops the server choosing or previewing outcomes.
-- Kills, matches played, and the fact that a crate was opened are public on purpose.
-- Once a match is settled its crate tiers are public, so an observer can estimate roughly what you earned. The exact amounts stay hidden behind the random bonuses.
-- On the black market, who made an offer, for which badge, and whether it sold are public. So a sale tells an observer only that the buyer paid at least the badge's lowest price.
-- A claim whose receiver is a contract (the black market) can only be sent by that contract, so nobody can front-run it. Claims to a wallet can be relayed by anyone, but the coins only go where you signed. A contract wallet such as a Safe cannot receive a claim; a normal wallet, including one delegated under EIP-7702, can.
-- **Match results are signed and capped.** The player signs each result, the contract accepts each match once and caps kills at 50.
-- Ending a match needs that match's secret token, so a stranger cannot do it by its number. In a friends room one player cannot open the targets early: the server waits for every player's result, the kill limit, or the end of the round's 10 minutes plus a minute.
 - **Proven on-chain:** crate and bounty randomness, encrypted balances and rewards, revealed values (KMS proof), and the player signature on each result.
+- **Signed and capped results:** the player signs each result, the contract accepts each match once and caps kills at 50.
+- **Your signature is required:** in `DustArena`, `DustVault` and `BlackMarket` the server cannot act in your name, and it cannot decrypt your values.
 - **Anti-farming:** the server refuses a result that arrives sooner than the match could have been played, paces crate opens, and caps matches, crates and rewarded kills per IP address.
-- The server holds the operator key, pays gas and relays requests. In `DustArena`, `DustVault` and `BlackMarket` it cannot act in your name (each request needs your signature) and it cannot decrypt your values. In `DustLoot` it alone starts, opens and ends matches, but cannot choose what is inside.
-- If the chain or relayer is unavailable, the game keeps working and labels those results as not verified.
+- **No early peeking:** ending a match needs that match's secret token, and in a friends room one player cannot open the targets early.
 
 ## How to run and demo
 
