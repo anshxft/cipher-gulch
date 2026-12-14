@@ -1,7 +1,7 @@
 import type { Health } from './api'
 
 /** Waits between health checks. A free host sleeps when idle and can take about a minute to wake. */
-export const RETRY_DELAYS_MS = [2000, 4000, 6000, 8000, 10000, 15000]
+export const RETRY_DELAYS_MS = [2000, 4000, 6000, 8000, 10000, 15000, 15000, 15000, 15000]
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 

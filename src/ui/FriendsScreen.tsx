@@ -3,6 +3,7 @@ import { setLobby } from '../game/boot'
 import { MODES } from '../game/lobbyConfig'
 import { DEFAULT_PROFILE, renameProfile, useProfile } from '../game/profile'
 import { useWorldReady } from '../game/worldReady'
+import { useChain } from '../chain/chainStore'
 import { isTouchDevice } from '../input/touch'
 import { setEditingLayout } from '../input/touchLayout'
 import { MAP, MAPS, pickMap, usePickedMap, type MapId } from '../map/theme'
@@ -168,6 +169,8 @@ function StartBar({ onStart, hint }: { onStart: () => void; hint: ReactNode }) {
   // everyone who never typed a name is "Player": naming that host would only confuse
   const hostLabel = hostName === DEFAULT_PROFILE.name ? 'the host' : hostName
   const alone = net.peers.length === 0
+  // a round begun before the chain server answers is practice for the whole room
+  const connecting = useChain((s) => s.mode === 'checking')
   return (
     <div className="grid gap-2">
       {hosting ? (
@@ -176,13 +179,13 @@ function StartBar({ onStart, hint }: { onStart: () => void; hint: ReactNode }) {
         <button
           type="button"
           className="btn-primary w-full py-3 text-2xl tracking-[0.2em] short:py-2 short:text-xl"
-          disabled={!ready}
+          disabled={!ready || connecting}
           onClick={() => {
             sendNet({ t: 'begin' })
             onStart()
           }}
         >
-          {!ready ? 'Loading' : alone ? 'Practice alone' : 'Start match'}
+          {!ready ? 'Loading' : connecting ? 'Connecting to chain…' : alone ? 'Practice alone' : 'Start match'}
         </button>
         </>
       ) : (

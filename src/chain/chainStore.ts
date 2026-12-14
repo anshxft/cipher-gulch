@@ -148,7 +148,7 @@ export function beginChainMatch(): void {
     })
     .catch((e: unknown) => {
       const msg = String((e as Error)?.message ?? e)
-      const reason = /insufficient funds/i.test(msg) ? 'sponsor wallet needs Sepolia ETH' : 'chain server busy or unreachable'
+      const reason = /insufficient funds/i.test(msg) ? 'sponsor wallet needs Sepolia ETH' : /limit reached/i.test(msg) ? 'hourly match limit is used up, try again later' : 'chain server busy or unreachable'
       set({ mode: 'offline', offlineReason: reason })
       toast(`Practice mode: ${reason}`, '#ffb35a')
       return null

@@ -1,5 +1,6 @@
 import { Fragment, useRef, type ReactNode } from 'react'
 import { useChain } from '../chain/chainStore'
+import { startGate } from './startGate'
 import { ChainStatus } from './ChainStatus'
 import { MissionList } from './Missions'
 import { addressUrl } from '../chain/api'
@@ -114,8 +115,8 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
   const lobby = useLobby()
   const picked = usePickedMap()
   const worldReady = useWorldReady()
-  // a match started before the server answers is never recorded, so the button says so
-  const live = useChain((s) => s.mode === 'online')
+  const chainMode = useChain((s) => s.mode)
+  const start = startGate({ worldReady, loadName: picked !== MAP ? MAPS[picked].name : null, mode: chainMode })
   const step = (direction: number) => {
     const index = (soloModes.indexOf(lobby.mode) + direction + soloModes.length) % soloModes.length
     setLobby({ mode: soloModes[index] })
@@ -175,8 +176,8 @@ export function PlayPanel({ onStart, hint }: { onStart: () => void; hint: ReactN
         <Segment label="Skill" options={BOT_LEVELS} value={lobby.level} onPick={(v) => setLobby({ level: v })} />
       </div>
       <div>
-        <button type="button" onClick={() => loadPickedMap() || onStart()} disabled={!worldReady} className="btn-primary w-full py-3 text-2xl tracking-[0.2em] short:w-auto short:flex-1 short:py-2 short:text-xl">
-          {!worldReady ? 'Loading' : picked !== MAP ? `Load ${MAPS[picked].name}` : live ? 'Start match' : 'Start practice'}
+        <button type="button" onClick={() => loadPickedMap() || onStart()} disabled={start.disabled} className="btn-primary w-full py-3 text-2xl tracking-[0.2em] short:w-auto short:flex-1 short:py-2 short:text-xl">
+          {start.label}
         </button>
         {isTouchDevice() && (
           <button type="button" onClick={() => setEditingLayout(true)} className="btn-quiet mt-2 w-full px-3 py-2 text-base short:mt-0 short:w-auto">
