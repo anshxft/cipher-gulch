@@ -11,7 +11,7 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Live demo:** https://dust-deathmatch.vercel.app
 
-**470+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 14 December 2026: 118 Hardhat tests (contracts and server rules) and 374 vitest game tests. See [Tests](#tests).
+**470+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 14 December 2026: 118 Hardhat tests (contracts and server rules) and 377 vitest game tests. See [Tests](#tests).
 
 ![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
 
@@ -27,6 +27,16 @@ On a public chain every value can be read by anyone, so a mystery box is not a m
 | Black market | Anyone reads the dealer's price before offering, so there is nothing to guess | Offer and price are both ciphertexts, compared with `FHE.ge` and `FHE.le`; only sold or not sold goes public | [BlackMarket.makeOffer](contracts/contracts/BlackMarket.sol) |
 | Coins | Everyone knows who is rich | ERC-7984 confidential token; only you can decrypt your balance | [DustCoin](contracts/contracts/DustCoin.sol) |
 | Fair draws | Whoever runs the server could pick outcomes | Randomness is made on-chain; the server cannot choose or preview it | all of the above |
+
+### Why not commit-reveal?
+
+A commit-reveal scheme can hide a choice until its owner reveals it. It cannot do these, which the game needs:
+
+- **Draw a value nobody chose.** The crate roll and the bounty target come from `FHE.randEuint8`, so no player or server picks them or sees them early.
+- **Compute on hidden values.** The black market compares a sealed offer with a sealed price (`FHE.ge`, `FHE.le`), the bounty bonus multiplies a hidden rate (`FHE.mul`), and balances are added and spent while encrypted.
+- **Publish one bit and keep both inputs.** A sale reveals sold or not sold; the offer and the dealer's price are never opened to the public.
+
+FHE is not the only way to build confidential games. It does not prove that kills were earned either: those are reported by the browser (see [SECURITY.md](SECURITY.md)).
 
 ## For judges: try the encrypted parts first
 

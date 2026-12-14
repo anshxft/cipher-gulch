@@ -10,15 +10,16 @@ const TABS = [
   { id: 'market', label: 'Black market' },
   { id: 'daily', label: 'Daily' },
 ] as const
-type Tab = (typeof TABS)[number]['id']
+export type VaultTab = (typeof TABS)[number]['id']
 
 /**
  * The Zama vault: match rewards, the black market and the daily vault behind one card.
  * Once opened, all three stay mounted, so an offer in flight survives a tab switch or closing the card.
  */
-export function VaultCard({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
-  const [used, setUsed] = useState(false)
-  const [tab, setTab] = useState<Tab>('rewards')
+export function VaultCard({ open, onOpen, tab, onTab: setTab }: { open: boolean; onOpen: (open: boolean) => void; tab: VaultTab; onTab: (tab: VaultTab) => void }) {
+  const [used, setUsed] = useState(open)
+  // opened from outside (the judge guide): mount the tabs then too
+  if (open && !used) setUsed(true)
   /** Bumped after each offer: the rewards tab reloads and locks again, its old number is out of date. */
   const [offers, setOffers] = useState(0)
   // a tab opened while the server was still asleep reads again once it is live
@@ -26,7 +27,6 @@ export function VaultCard({ open, onOpen }: { open: boolean; onOpen: (open: bool
 
   const toggle = () => {
     onOpen(!open)
-    setUsed(true)
   }
 
   return (

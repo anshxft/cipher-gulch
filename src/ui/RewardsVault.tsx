@@ -154,6 +154,7 @@ export function RewardsVault() {
             <div className="text-white/55">What everyone else sees on-chain</div>
             <div className="break-all font-mono text-xs text-white/80">{peeked.handle}</div>
             <div className="mt-1 font-bold text-danger-hi">Zama refused: key {short(peeked.stranger)} may not decrypt this.</div>
+            <div className="mt-1 break-all font-mono text-[11px] text-white/45">{peeked.refusal.slice(0, 220)}</div>
           </div>
         </Once>
       )}

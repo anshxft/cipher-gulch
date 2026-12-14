@@ -10,7 +10,8 @@ import { ExitFullscreenIcon, FullscreenIcon, SettingsIcon, SoundOffIcon, SoundOn
 import { LeftCards, NameCard } from './LobbyCards'
 import { ControlsPanel, LoadoutPanel, PlayPanel, ZamaPanel } from './LobbyPanels'
 import { uiSound } from './uiSound'
-import { VaultCard } from './VaultCard'
+import { VaultCard, type VaultTab } from './VaultCard'
+import { JudgeGuide } from './JudgeGuide'
 
 type Tab = 'loadout' | 'play' | 'zama' | 'controls'
 const TABS: Array<{ id: Tab; label: string }> = [
@@ -93,6 +94,8 @@ function TopBar({ tab, onTab, onSettings }: { tab: Tab | null; onTab: (t: Tab | 
 export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSettings: () => void; hint: ReactNode }) {
   const [tab, setTab] = useState<Tab | null>('play') // the map choice and Start are on screen from the first moment
   const [vaultOpen, setVaultOpen] = useState(false)
+  const [vaultTab, setVaultTab] = useState<VaultTab>('rewards')
+  const [guideOpen, setGuideOpen] = useState(false)
   const picked = usePickedMap()
   const friends = useLobby().mode === 'friends'
   // any menu button closes the vault, so what it asks for is never hidden behind it
@@ -116,7 +119,17 @@ export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSe
             <LeftCards onOpenLoadout={() => showTab('loadout')} />
           </section>
           <aside className="archive">
-            <VaultCard open={vaultOpen} onOpen={setVaultOpen} />
+            <JudgeGuide
+              open={guideOpen}
+              onToggle={setGuideOpen}
+              onGo={(to) => {
+                if (to === 'play') return showTab('play')
+                setVaultTab(to)
+                setVaultOpen(true)
+                setGuideOpen(false) // make room for the vault
+              }}
+            />
+            <VaultCard open={vaultOpen} onOpen={setVaultOpen} tab={vaultTab} onTab={setVaultTab} />
           </aside>
         </main>
       ) : (
@@ -126,6 +139,15 @@ export function Lobby({ onStart, onSettings, hint }: { onStart: () => void; onSe
               <PlayPanel onStart={onStart} hint={hint} />
               <button className="mt-2 text-sm uppercase tracking-widest text-white/80 hover:text-accent" onClick={() => showTab(null)}>
                 Profile &amp; Vault
+              </button>
+              <button
+                className="mt-2 block w-full text-sm uppercase tracking-widest text-fhe hover:text-white"
+                onClick={() => {
+                  setGuideOpen(true)
+                  showTab(null)
+                }}
+              >
+                Judging? Try the FHE parts
               </button>
             </>
           ) : (
