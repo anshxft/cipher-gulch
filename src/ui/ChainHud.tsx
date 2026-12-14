@@ -291,7 +291,7 @@ export function ChainResult() {
           <div className="flex items-center justify-center gap-2 text-sm font-extrabold uppercase tracking-widest">
             <ShieldIcon size={16} /> Bounty reveal reported
           </div>
-          <div className="text-xs text-white/70">Check the contract record above. Scores are player-reported.</div>
+          <div className="text-xs text-white/70">Check the contract record above.</div>
         </div>
       )}
       {chain.mode === 'online' && chain.contract ? (

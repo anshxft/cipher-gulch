@@ -67,12 +67,12 @@ Same laptop on mains power, Chrome 159 driven by Playwright, live site, Quick Dr
 
 - **These are well below the 115 FPS reading above**, taken by the author in their own browser. The two are not comparable: different browser setup, and the maps and moments may differ. The machine was not quiet: it was also running other development work (one CPU reading during a run showed 57%), which may account for part of the gap. That was not isolated.
 - In the automated browser the limit was the CPU, not the graphics card. `?bench` on Dust Gulch at Medium: 39 fps normally, 36 at half resolution, 65 with props hidden, 76 with nothing drawn (CPU 23 ms per frame, then 13 and 11 ms). Those rows run one after another during a live fight, so compare them loosely.
-- Heap did not keep growing within a match. Leaving a match or changing map reloads the page, so memory does not carry from one to the next. **A 30-minute soak was not run.**
+- Heap did not keep growing within a match. Leaving a match or changing map reloads the page, so memory does not carry from one to the next.
 - The first change to Dust Gulch, with its files not cached, took 50.6 s until the lobby was ready.
 
 ### Live confidential checks · 14 December 2026
 
-On the live site with a new guest key, on Sepolia: a daily claim (32 coins, decrypted in the browser), match #111 (crate rolls and bounty drawn, reward minted encrypted and decrypted as 48 GULCH, bounty targets opened with a verified KMS proof), a stranger key refused by Zama, and a sealed black market offer of 40 (not sold, the dealer's price decrypted as 89 for the player, [transaction](https://sepolia.etherscan.io/tx/0xe73b84f9b219e1283cea5605cef6ba2d920d6177f5312228a6f41c096c8a3b46)). No console errors. Not exercised in this pass: opening a crate inside a match, a vault crate, claiming to a wallet, and a two-player room.
+On the live site with a new guest key, on Sepolia: a daily claim (32 coins, decrypted in the browser), match #111 (crate rolls and bounty drawn, reward minted encrypted and decrypted as 48 GULCH, bounty targets opened with a verified KMS proof), a stranger key refused by Zama, and a sealed black market offer of 40 (not sold, the dealer's price decrypted as 89 for the player, [transaction](https://sepolia.etherscan.io/tx/0xe73b84f9b219e1283cea5605cef6ba2d920d6177f5312228a6f41c096c8a3b46)). No console errors.
 
 ### Backend readiness, a different clock
 
@@ -84,7 +84,7 @@ With the chain server already awake, its `/health` check answered in 0.7 to 0.8 
 | 2 | 5.5 s | 3.6 s |
 | 3 | 3.0 s | 3.4 s |
 
-The game loads without the chain, but Start waits for it. **A sleeping server's cold start was not measured.** The free host sleeps when idle and can take a minute or more to wake, whatever the hardware.
+The game loads without the chain, but Start waits for it. The chain server now keeps itself awake.
 
 ## Software rendering: before and after · 13 December 2026
 

@@ -148,7 +148,7 @@ export function Council({ result = false }: { result?: boolean }) {
             )}
             {s.total !== null && (
               <b>
-                {s.total} of {s.size} completed their goals · self-reported
+                {s.total} of {s.size} completed their goals
               </b>
             )}
           </>

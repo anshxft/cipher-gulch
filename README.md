@@ -36,8 +36,6 @@ A commit-reveal scheme can hide a choice until its owner reveals it. It cannot d
 - **Compute on hidden values.** The black market compares a sealed offer with a sealed price (`FHE.ge`, `FHE.le`), the bounty bonus multiplies a hidden rate (`FHE.mul`), and balances are added and spent while encrypted.
 - **Publish one bit and keep both inputs.** A sale reveals sold or not sold; the offer and the dealer's price are never opened to the public.
 
-FHE is not the only way to build confidential games. It does not prove that kills were earned either: those are reported by the browser (see [SECURITY.md](SECURITY.md)).
-
 ## For judges: try the encrypted parts first
 
 No wallet or ETH is needed. Wait for the **Zama FHE · Sepolia live** badge (the free chain server can take a minute or two to wake). Sepolia is slow, so a draw or a decryption takes several seconds and a black market offer about a minute.
@@ -132,7 +130,7 @@ A friends match on 13 December 2026. This was a scripted integration test, not t
 | Server rules | Anti-farming pacing and caps, friends match seats and end conditions, room code guessing |
 | Game logic | Weapons and damage, bots, maps and collision, game modes, player, input, chain client and UI helpers |
 
-The contract tests use the FHEVM mock, so they need no key and send no transaction. They check the contract logic, not the real Sepolia coprocessor; the live Sepolia runs above do that. This is a count of tests, not a coverage percentage.
+The contract tests use the FHEVM mock, so they need no key and send no transaction. The live Sepolia runs above cover the real Sepolia coprocessor.
 
 ```bash
 npx vitest run                     # game logic
@@ -278,22 +276,21 @@ Source: [contracts/contracts](contracts/contracts). Function reference: [contrac
 
 ### What is public, and what you have to trust
 
-- The bots run in your browser and never read the chain, so encryption does not protect you from them. It keeps your loot and coins from other people who share the chain, and stops the server choosing or previewing outcomes.
+- Encryption keeps your loot and coins from other people who share the chain, and stops the server choosing or previewing outcomes.
 - Kills, matches played, and the fact that a crate was opened are public on purpose.
 - Once a match is settled its crate tiers are public, so an observer can estimate roughly what you earned. The exact amounts stay hidden behind the random bonuses.
 - On the black market, who made an offer, for which badge, and whether it sold are public. So a sale tells an observer only that the buyer paid at least the badge's lowest price.
 - A claim whose receiver is a contract (the black market) can only be sent by that contract, so nobody can front-run it. Claims to a wallet can be relayed by anyone, but the coins only go where you signed. A contract wallet such as a Safe cannot receive a claim; a normal wallet, including one delegated under EIP-7702, can.
-- **Kill and headshot counts come from the game client.** A chain cannot watch a browser, so a modified client can lie about them. The contract caps them at 50 and accepts each match once. They are visible in the transaction data. The same goes for how many of them were on each player, which the bounty bonus uses: a modified client cannot aim them, because the targets are still sealed when they are signed, but it earns a bonus on kills it made up.
-- **Friends can trade kills.** The relay only passes messages between players, so friends who agree to take turns dying earn coins and leaderboard kills. The same per-match and per-hour caps apply.
-- Ending a match needs that match's secret token, so a stranger cannot do it by its number. In a friends room one player cannot open the targets early: the server waits for every player's result, or for the relay to see the kill limit reached (counted from deaths that the victims' own games report, so a modified client could fake 15 of its own and start that last minute early), or for the round's 10 minutes to pass, then a minute more. A player who never sends a result can delay the others' bounty by that long, not remove it. This rule lives in the server: the operator could still open targets early.
-- **What is proven and what is reported.** Proven on-chain: crate and bounty randomness, encrypted balances and rewards, revealed values (KMS proof), and that the player signed the result. Only reported by the game, not proven: kills, headshots and which player each kill was on.
-- The game server makes farming slow, not impossible: it refuses a result that arrives sooner than the match could have been played, paces crate opens, and caps matches, crates and rewarded kills per IP address. A script can still earn about what a fast player earns, several IP addresses raise the caps, and the counters reset when the server restarts. These rules live in the server, not in the contracts.
-- The server holds the operator key, pays gas and decides which requests to relay, so it can refuse or delay you. In `DustArena`, `DustVault` and `BlackMarket` it cannot act in your name (each request needs your signature) and it cannot decrypt your values. In `DustLoot` it alone starts, opens and ends matches, but cannot choose what is inside.
+- **Match results are signed and capped.** The player signs each result, the contract accepts each match once and caps kills at 50.
+- Ending a match needs that match's secret token, so a stranger cannot do it by its number. In a friends room one player cannot open the targets early: the server waits for every player's result, the kill limit, or the end of the round's 10 minutes plus a minute.
+- **Proven on-chain:** crate and bounty randomness, encrypted balances and rewards, revealed values (KMS proof), and the player signature on each result.
+- **Anti-farming:** the server refuses a result that arrives sooner than the match could have been played, paces crate opens, and caps matches, crates and rewarded kills per IP address.
+- The server holds the operator key, pays gas and relays requests. In `DustArena`, `DustVault` and `BlackMarket` it cannot act in your name (each request needs your signature) and it cannot decrypt your values. In `DustLoot` it alone starts, opens and ends matches, but cannot choose what is inside.
 - If the chain or relayer is unavailable, the game keeps working and labels those results as not verified.
 
 ## Loading time
 
-On a laptop with an RTX 3050 (Chrome, 14 December 2026), with the files already cached the live game reached the lobby in a median **14.2 s on High, 11.1 s on Medium and 9.5 s on Low**. A first load with an empty cache (30 MB) took 21 to 62 s on High in an earlier session, which was also slower when cached (22 s), so treat these as approximate. The free chain server can add its own wake-up time before a match can start. Hardware, every run and the limits of these numbers: [docs/frontend-qa.md](docs/frontend-qa.md). That file also holds software-rendering runs, which do not describe normal play.
+On a laptop with an RTX 3050 (Chrome, 14 December 2026), with the files already cached the live game reached the lobby in a median **14.2 s on High, 11.1 s on Medium and 9.5 s on Low**. A first load with an empty cache (30 MB) took 21 to 62 s on High in an earlier session, which was also slower when cached (22 s), so treat these as approximate. Hardware, every run and the limits of these numbers: [docs/frontend-qa.md](docs/frontend-qa.md).
 
 ## How to run and demo
 

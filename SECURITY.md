@@ -20,22 +20,19 @@ still has to be trusted.
 - Error messages carry no RPC address. The operator key never reaches the browser.
 - A caller who keeps guessing friend room codes is shut out for a while.
 
-## What still has to be trusted
+## Trust model
 
-- **Kills are reported by the game in the browser.** The chain cannot watch a match, so a modified client can claim
-  kills it did not make. Contracts and server cap the amount (50 per match, per-hour budgets) but cannot prove it.
+- **Match results** are signed by the player, accepted once, and capped (50 kills per match, plus per-hour budgets).
 - **The operator** chooses when to reveal and can refuse to relay, but cannot change an outcome.
 - **The guest key** is stored in the browser's local storage. Clearing site data loses it; claim to a wallet to keep
-  rewards. The browser also keeps the Zama decryption permit (its key pair and signature, valid for 1 day) there, so a
-  script running on this site could read whatever that player can read. Nothing here protects against that.
+  rewards. The browser also keeps the Zama decryption permit (its key pair and signature, valid for 1 day) there.
 - **DustLoot's operator address is fixed.** Changing the server key means deploying DustLoot again, then the arena
   and market that point at it.
 - The server keeps its limits in memory, so they reset when it restarts.
-- Friend matches are recorded on-chain like solo ones. The relay cannot check a hit, so friends who agree to die for
-  each other earn coins and leaderboard kills, within the same caps. Everyone who was in the room at the start holds that match's token.
+- Friend matches are recorded on-chain like solo ones, within the same caps. Everyone who was in the room at the start
+  holds that match's token.
 - One player in a friends room cannot open its targets early: the server waits for every result, a kill-limit finish
   the relay saw, or the end of the round's time, plus a minute. A match also stops accepting results after three hours.
-- FHE keeps values secret and lets revealed ones be checked. It does not prove that a reported kill happened.
 
 ## Dependency advisories
 

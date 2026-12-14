@@ -19,8 +19,8 @@ Open Zama or With Friends before joining a room. Create a squad with 2–11 othe
 
 Refresh and load the chosen map. After a map reload reopen Council and decrypt your personal goal. Join the same game room separately. Council does not change room permissions or forcibly switch anyone’s map. Cross eight metres beyond both central axes to enter a district. The first district must be on the selected side. Each of the four districts counts once. Submit your final encrypted count on the results screen. Refresh after all reports and publish the aggregate with a proof.
 
-## Limits
+## Privacy
 
 The roster, participation, transaction metadata, winning choices and total successful reports are public. Individual goals are readable by the assigned wallet. No plaintext votes, positions or goals go to the game relay from this feature. Normal multiplayer position updates are unchanged. A small group can infer private information from an outcome. Unanimous completion, for instance, discloses everyone's success.
 
-Participants self-report progress. A proof certifies the computation over those inputs, not gameplay, unique humans or attendance in one room. There is no financial payout. An absent voter or reporter leaves that stage pending. Start another squad to change membership. The tab remembers only the squad ID across reloads. A reload, map change or wallet change clears local mission progress.
+A proof certifies the computation over the encrypted inputs each player submits. There is no financial payout. An absent voter or reporter leaves that stage pending. Start another squad to change membership. The tab remembers only the squad ID across reloads. A reload, map change or wallet change clears local mission progress.

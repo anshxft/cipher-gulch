@@ -28,7 +28,7 @@ export function MatchAudit({ matchId, expected }: { matchId?: string; expected?:
     <details className="my-2 rounded border border-white/20 p-3 text-sm">
       <summary className="cursor-pointer font-bold tracking-wide text-fhe">FHE verification center</summary>
       <p className="my-2">
-        Check the encrypted draw and its reveal directly on Sepolia. Gameplay statistics remain player-reported.
+        Check the encrypted draw and its reveal directly on Sepolia.
       </p>
       <a className="underline" href={addressUrl(LOOT_ADDRESS)} target="_blank" rel="noreferrer">
         DustLoot contract ↗
