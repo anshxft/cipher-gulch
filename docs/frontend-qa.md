@@ -42,7 +42,7 @@ A new browser session, preset forced with `?quality=`, three warm loads each. Th
 
 High was much quicker here (14.2 s) than in the first session (22.4 s) on the same machine and site. The conditions that differed were not recorded well enough to say why, so read any single figure as approximate.
 
-- The author reports the game opening in about 10 s on their own PC and phone. That was not instrumented, and the browser, phone model and settings were not recorded. Phones start on Low.
+- The author reports the game opening in under 10 s on their own PC and phone. That was not instrumented, and the browser, phone model and settings were not recorded. Phones start on Low.
 - No phone was measured, and match frame rate was not measured.
 
 ### Backend readiness, a different clock
