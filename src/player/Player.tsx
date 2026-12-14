@@ -1,3 +1,4 @@
+import { expedition, visit } from '../game/expedition'
 import { pushDoor } from '../game/doors'
 import { getSettings } from '../ui/settings'
 import { MAX_HP } from '../game/health'
@@ -456,6 +457,7 @@ export function Player({ ref, spawn = [0, 2, 8], spawns, sensitivity = 0.0022 }:
     }
     rb.setNextKinematicTranslation(next)
     feet.current.set(next.x, next.y - FOOT_TO_CENTER, next.z)
+    if (expedition() && !dead && isMatchLive()) visit(next.x,next.z)
 
     const horizSpeed = Math.hypot(velH.current[0], velH.current[1])
     if (grounded.current && !inp.walk && !crouching.current && !prone && horizSpeed > MOVE.walkSpeed + 0.5) {

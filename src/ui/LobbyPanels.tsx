@@ -1,3 +1,5 @@
+import { Council } from './Council'
+import { MatchAudit } from './MatchAudit'
 import { Fragment, useRef, type ReactNode } from 'react'
 import { useChain } from '../chain/chainStore'
 import { startGate } from './startGate'
@@ -301,6 +303,8 @@ export function ZamaPanel() {
       <p className="eyeline">Powered by Zama FHEVM</p>
       <p>This project is not audited, endorsed or operated by Zama. Use at your own risk.</p>
       <ZamaFlow />
+      <MatchAudit />
+      <Council />
       <h3>What stays private?</h3>
       <p>Other players can’t see your coin balance, peek inside unopened crates or identify the bounty target during a match.</p>
       <div className="privacy-topics">

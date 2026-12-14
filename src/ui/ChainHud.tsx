@@ -1,3 +1,6 @@
+import { Council } from './Council'
+import { districts, expedition, useExpedition } from '../game/expedition'
+import { MatchAudit } from './MatchAudit'
 import { useHud } from './hudStore'
 import { useLobby } from '../game/boot'
 import { useEffect, useState } from 'react'
@@ -25,11 +28,11 @@ export function ChainBadge() {
   const reason = useChain((s) => s.offlineReason)
   const label =
     mode === 'online'
-      ? `Zama FHE · Sepolia live${matchId ? ` · match #${matchId}` : ''}`
+      ? matchId ? `Zama FHE · Sepolia #${matchId}` : 'Sepolia · registering match…'
       : mode === 'checking'
         ? 'Connecting to chain…'
         : `Offline practice · not recorded${reason ? ` · ${reason}` : ''}`
-  const color = mode === 'online' ? 'var(--color-success)' : 'var(--color-warn)'
+  const color = mode === 'online' && matchId ? 'var(--color-success)' : 'var(--color-warn)'
   return (
     <div data-hud="badge" className="pointer-events-none absolute left-3 top-[13.5rem] max-w-[15rem] bg-black/50 px-2 py-0.5 font-ui text-[13px] font-semibold" style={{ color }}>
       <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle" />
@@ -102,17 +105,15 @@ export function BountyIntro() {
   const elapsed = useMatch((m) => Math.floor(m.durationSec - m.timeLeft))
   const sealed = useChain((s) => s.mode === 'online')
   const drawn = useChain((s) => !!s.matchId)
-  // a friends round that is only practice has no hidden target among friends
-  const friends = useLobby().mode === 'friends'
   // from the first ticking second: before that the deploy screen covers it
-  if ((friends && !sealed) || elapsed < 1 || elapsed > BOUNTY_INTRO_SEC) return null
+  if (!sealed || elapsed < 1 || elapsed > BOUNTY_INTRO_SEC) return null
   return (
     <div data-hud="bountyintro" className="pointer-events-none absolute left-1/2 top-[24%] w-max max-w-[92vw] -translate-x-1/2 text-center font-ui text-ink [text-shadow:0_1px_3px_#000]">
       <div className="animate-[banner-in_6s_ease-out_forwards] bg-gradient-to-r from-transparent via-black/80 to-transparent px-14 py-2">
         <div className="flex items-center justify-center gap-2 text-xl font-extrabold uppercase tracking-[0.25em] text-fhe">
-          <LockIcon size={18} /> Secret bounty active
+          <LockIcon size={18} /> {drawn ? 'Secret bounty active' : 'Sealing bounty'}
         </div>
-        <div className="text-sm font-semibold uppercase tracking-widest text-white/75">{!sealed ? 'Offline practice, target picked here' : drawn ? 'Target hidden on-chain' : 'Drawing the target on-chain'}</div>
+        <div className="text-sm font-semibold uppercase tracking-widest text-white/75">{drawn ? 'Target hidden on-chain' : 'Drawing the target on-chain'}</div>
       </div>
     </div>
   )
@@ -124,18 +125,20 @@ export function BountyBanner() {
   const duration = useMatch((m) => m.durationSec)
   const round = bountyRound(elapsed, duration)
   const buff = buffSecondsLeft()
-  // Bomb Squad puts its own objective in this spot; practice among friends has no bounty
+  const mission = useExpedition()
   const mode = useLobby().mode
   const bomb = mode === 'bomb'
   const practice = useChain((s) => s.mode !== 'online')
+  const drawn = useChain(s => !!s.matchId)
   return (
     <div data-hud="bounty" className={`${bomb ? 'top-[10rem]' : 'top-[7.4rem]'} pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center font-ui text-sm font-semibold uppercase tracking-widest text-ink [text-shadow:0_1px_3px_#000]`}>
-      <div className={bomb || (mode === 'friends' && practice) ? 'hidden' : 'opacity-80'}>
+      <div className={bomb || practice ? 'hidden' : 'opacity-80'}>
         <span className="text-gold">
           Bounty {round + 1}/{BOUNTY_ROUNDS}
         </span>{' '}
-        one player is secretly marked
+        {drawn ? 'one player is secretly marked' : 'waiting for encrypted draw'}
       </div>
+      {mission && <div className="text-gold">Scout · {mission.mask ? '' : mission.east ? 'East first · ' : 'West first · '}{districts(mission.mask)}/{mission.goal} districts</div>}
       {buff > 0 && <div className="mt-1 font-bold text-gold">Damage boost {buff}s</div>}
     </div>
   )
@@ -279,14 +282,16 @@ export function ChainResult() {
   return (
     <>
     <MatchReward />
+    <ExpeditionResult />
     <div className="mt-4 rounded bg-black/40 p-3 text-left text-xs">
-      <div className="mb-1 font-bold uppercase tracking-widest opacity-80">Fairness proof</div>
+      <div className="mb-1 font-bold uppercase tracking-widest opacity-80">Match record</div>
+      {chain.mode === 'online' && chain.matchId && <MatchAudit key={chain.matchId + ':' + chain.end.status} matchId={chain.matchId} expected={chain.end.players} />}
       {chain.mode === 'online' && chain.end.status === 'done' && chain.end.verified && chain.end.revealTx && opened.every((c) => c.verified) && (
         <div className="mb-2 animate-[loot-pop_0.55s_cubic-bezier(0.16,1,0.3,1)] rounded border border-success bg-success/10 py-1.5 text-center text-success">
           <div className="flex items-center justify-center gap-2 text-sm font-extrabold uppercase tracking-widest">
-            <ShieldIcon size={16} /> KMS proof verified
+            <ShieldIcon size={16} /> Bounty reveal reported
           </div>
-          <div className="text-xs text-white/70">Fair match: the contract checked the reveal before accepting it</div>
+          <div className="text-xs text-white/70">Check the contract record above. Scores are player-reported.</div>
         </div>
       )}
       {chain.mode === 'online' && chain.contract ? (
@@ -320,7 +325,7 @@ export function ChainResult() {
         </div>
       ))}
 
-      <div className="mb-1 mt-2 opacity-80">Secret bounties</div>
+      <div className="mb-1 mt-2 opacity-80">{chain.mode === 'online' ? 'Secret bounties' : 'Practice simulation · targets sampled after play'}</div>
       {chain.end.status === 'pending' && <div>{chain.reward.status === 'pending' ? 'Sealing your kills before the targets open…' : chain.end.waiting ? 'Targets stay sealed until every player has sent a result, or the round time is up.' : 'Revealing bounties on Zama…'}</div>}
       {chain.end.status === 'error' && <div className="text-danger-hi">Bounty reveal failed: {chain.end.error}</div>}
       {rounds.map((r) => {
@@ -355,4 +360,10 @@ export function ChainResult() {
     </div>
     </>
   )
+}
+
+
+function ExpeditionResult() {
+  const [started] = useState(() => !!expedition())
+  return started ? <Council result /> : null
 }

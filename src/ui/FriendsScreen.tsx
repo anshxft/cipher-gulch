@@ -1,3 +1,4 @@
+import { Council } from './Council'
 import { useEffect, useState, type ReactNode } from 'react'
 import { setLobby } from '../game/boot'
 import { MODES } from '../game/lobbyConfig'
@@ -246,6 +247,7 @@ export function FriendsScreen({ onStart, onSettings, hint }: { onStart: () => vo
         <section className="glass flex min-h-0 flex-col gap-3 overflow-y-auto p-4 short:gap-2 short:p-2">
           {/* above the form: below it, a phone screen cut it off */}
           {net.message && <p role="status" className={`shrink-0 text-base font-semibold ${net.status === 'error' ? 'text-danger-hi' : 'text-warn'}`}>{net.message}</p>}
+          {!joined && <Council />}
           {joined ? <RoomDetails room={net.room} /> : <Entry name={name} busy={net.status === 'connecting'} />}
           {joined && (
             <div className="sticky -bottom-4 -mx-4 -mb-4 mt-auto border-t border-white/10 bg-on-accent p-3 short:-bottom-2 short:-mx-2 short:-mb-2 short:p-2">

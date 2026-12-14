@@ -17,7 +17,7 @@ type Permit = { address: string; contract: string; publicKey: string; privateKey
 
 let instance: Promise<FhevmInstance> | null = null
 
-function sdk(): Promise<FhevmInstance> {
+export function sdk(): Promise<FhevmInstance> {
   instance ??= (async () => {
     const { initSDK, createInstance, SepoliaConfig } = await import('@zama-fhe/relayer-sdk/web')
     await initSDK()
