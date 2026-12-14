@@ -43,7 +43,11 @@ A new browser session, preset forced with `?quality=`, three warm loads each. Th
 High was much quicker here (14.2 s) than in the first session (22.4 s) on the same machine and site. The conditions that differed were not recorded well enough to say why, so read any single figure as approximate.
 
 - The author reports the game opening in under 10 s on their own PC and phone. That was not instrumented, and the browser, phone model and settings were not recorded. Phones start on Low.
-- No phone was measured, and match frame rate was not measured.
+- No phone was measured.
+
+### In a match: one reading
+
+The author's screenshot of a live on-chain match (match #108, 14 December 2026) shows **115 FPS, 14 ms per frame**, on the **Medium** preset with **9 bots**, on their own computer. It is a single moment from the in-game counter, not an average or a low, and which of the laptop's two GPUs the browser used was not recorded.
 
 ### Backend readiness, a different clock
 
