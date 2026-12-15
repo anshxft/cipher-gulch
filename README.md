@@ -65,7 +65,7 @@ A commit-reveal scheme can hide a choice until its owner reveals it. It cannot d
 
 **If a reveal stalls**, wait for the retry prompt, then press **F** at the same crate. The game checks the original request again. A failed online reveal leaves the crate closed and grants no local loot.
 
-With a friend: choose **With Friends**, share the room code and start. You both play one on-chain match, and neither can see who the marked player is. Use two devices, or a normal and a private window: two tabs of one browser share the same guest key.
+With a friend: choose **With Friends**, share the room code and start. You both play one on-chain match, and neither can see who the marked player is. Friends mode has been played with real players on the live site. Use two devices, or a normal and a private window: two tabs of one browser share the same guest key.
 
 ## See it in play
 
