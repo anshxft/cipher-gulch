@@ -1,7 +1,7 @@
 # Cipher Gulch
 
 [![ci](https://github.com/anshxft/cipher-gulch/actions/workflows/ci.yml/badge.svg)](https://github.com/anshxft/cipher-gulch/actions/workflows/ci.yml)
-[![tests](https://img.shields.io/badge/tests-510%2B%20passing-brightgreen)](#tests)
+[![tests](https://img.shields.io/badge/tests-526%20passing-brightgreen)](#tests)
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
@@ -15,7 +15,7 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Introduction on X:** https://x.com/imalanxx/status/2132578174907433362
 
-**510+ tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 15 December 2026: 129 Hardhat tests (contracts and server rules) and 397 vitest game tests. See [Tests](#tests).
+**526 tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 15 December 2026: 129 Hardhat tests (contracts and server rules) and 397 vitest game tests. See [Tests](#tests).
 
 ![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
 
@@ -26,7 +26,7 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 - **FHE at the core of the rewards:** encrypted randomness, `FHE.select`, `FHE.mul`, sealed comparisons and ERC-7984 confidential coins.
 - **Six contracts on Sepolia,** all verified on Sourcify.
 - **Verifiable fairness:** crate rolls and bounty targets are published with KMS proofs that the contracts check.
-- **Well tested:** 510+ tests, run in CI on every push.
+- **Well tested:** 526 tests, run in CI on every push.
 
 ## Why this needs FHE
 
@@ -116,7 +116,7 @@ In the same session the crate took 8.6 s to draw on-chain and 4.8 s to decrypt i
 
 ## Tests
 
-510+ tests run on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)), together with lint, type check and build.
+526 tests run on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)), together with lint, type check and build.
 
 | Area | What is tested |
 |---|---|
@@ -142,7 +142,7 @@ cd contracts && npx hardhat test   # contracts
 - **Black market.** Spend GULCH on a cosmetic badge. The dealer's price is drawn on-chain as a ciphertext and your offer is encrypted in your browser, so neither number is ever public. You learn whether it sold, and only you can read what the dealer wanted.
 - **Check it yourself, in the game.** **Try to peek as a stranger** asks Zama to decrypt your balance with a brand-new key and shows the refusal. **Verify my crates** reads the KMS-proven results straight from Sepolia after a match.
 - **Play first, connect later.** A key made in your browser holds your rewards, so there is no popup mid-game. When you want them in your wallet, press **Claim to my wallet**; they move over still encrypted.
-- **Game modes.** Quick Draw (5 minutes, first to 15 kills), Deathmatch (10 minutes, first to 30), High Noon (15 minutes, first to 50), Bomb Squad (defuse 5 bombs, 3 blasts lose) and With Friends (a room code, no bots). Two maps: Dust Gulch and Silver Creek. A friends match with two or more players is one shared on-chain match: everyone gets their own sealed crates and reward, and one secretly marked player per round is revealed after everyone's result is in (or 30 seconds after the first). Alone in a room, it stays practice.
+- **Game modes.** Quick Draw (5 minutes, first to 15 kills), Deathmatch (10 minutes, first to 30), High Noon (15 minutes, first to 50), Bomb Squad (defuse 5 bombs, 3 blasts lose) and With Friends (a room code, no bots). Two maps: Dust Gulch and Silver Creek. A friends match with two or more players is one shared on-chain match: everyone gets their own sealed crates and reward, and one secretly marked player per round is revealed once everyone's result is in, or a minute after the round ends. Alone in a room, it stays practice.
 - **On-chain fairness.** After a match, each opened crate's roll is published with a Zama KMS proof that the contract checks on-chain.
 - **Secret bounty.** Each match has three rounds with a hidden target each. After the match the targets are revealed and the result screen shows who hunted them. Each kill you made on that round's target pays 10 to 25 GULCH, at an encrypted random rate. You sign your kill counts before the targets are opened, and `DustArena` checks on-chain that they are still sealed, so the numbers cannot be written to fit.
 - **Daily vault.** A daily login reward and a 50-coin vault crate that grants a perk for your next match, with its own encrypted balance, separate from GULCH.
@@ -167,13 +167,14 @@ flowchart LR
     loot["DustLoot"]
     vault["DustVault"]
     market["BlackMarket"]
+    council["WinterCouncil"]
   end
   zama["Zama coprocessor,<br/>relayer and KMS"]
 
   game -- signed request --> api
   game <-- positions, shots --> ws
-  api -- transactions --> arena & loot & vault & market
-  arena & loot & vault & market -- encrypted operations --> zama
+  api -- transactions --> arena & loot & vault & market & council
+  arena & loot & vault & market & council -- encrypted operations --> zama
   sdk -- user decryption with the player's permit --> zama
   game -- reads handles and proofs --> arena
   key --- game
