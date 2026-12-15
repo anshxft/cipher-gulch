@@ -1,7 +1,6 @@
 # Cipher Gulch
 
 [![ci](https://github.com/anshxft/cipher-gulch/actions/workflows/ci.yml/badge.svg)](https://github.com/anshxft/cipher-gulch/actions/workflows/ci.yml)
-[![tests](https://img.shields.io/badge/tests-526%20passing-brightgreen)](#tests)
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
@@ -15,7 +14,7 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 **Introduction on X:** https://x.com/imalanxx/status/2132578174907433362
 
-**526 tests passing** (Hardhat contracts + vitest game logic, full CI on every push). On 15 December 2026: 129 Hardhat tests (contracts and server rules) and 397 vitest game tests. See [Tests](#tests).
+[Try the encrypted features](#for-judges-try-the-encrypted-parts-first) · [Sepolia transactions](#a-match-played-in-the-browser) · [Run locally](#run-locally) · [Tests](#tests)
 
 ![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
 
@@ -51,13 +50,17 @@ A commit-reveal scheme can hide a choice until its owner reveals it. It cannot d
 
 ## For judges: try the encrypted parts first
 
-No wallet or ETH is needed. Wait for the **Zama FHE · Sepolia live** badge (the free chain server can take a minute or two to wake). Sepolia is slow, so a draw or a decryption takes several seconds and a black market offer about a minute.
+**Check a completed squad without a wallet.** In the lobby, open **Zama → FHE verification center**. Leave the squad ID blank and select **Check example squad**. The game reads the public decision and number of players who reported meeting their goals for a three-player session directly from Sepolia. The public result omits individual votes and goals. [How Winter Council works](docs/winter-council.md)
+
+**Play an on-chain match.** Wait for **Zama FHE · Sepolia live** before starting. The server can take a minute or two to wake up. **Offline practice** runs locally and produces no on-chain proof. No wallet or ETH is needed for the steps below.
 
 1. **Open a sealed crate.** Start a match, walk to a glowing chest and press F. The panel shows sealed, drawn, then decrypted for you only. The coins are yours at once, so you can stop here: press Esc, then **Leave to lobby**.
 2. **See your sealed balance.** In the lobby open **Zama vault**, then **Rewards**, and press **Decrypt Vault**.
 3. **Try to peek as a stranger.** On the same screen. The game asks Zama to decrypt your balance with a brand-new key, and Zama refuses.
 4. **Place a sealed offer.** Open **Black market**, pick a badge and press **Send sealed**. The chain only ever sees a ciphertext. With the coins of one crate, "no deal" is likely: the cheapest badge costs 30 to 93.
 5. **Claim a confidential reward.** Finish a match and press **Decrypt my reward**, or use **Daily**, then **Claim daily** in the vault for a sealed daily amount without playing.
+
+**If a reveal stalls**, wait for the retry prompt, then press **F** at the same crate. The game checks the original request again. A failed online reveal leaves the crate closed and grants no local loot.
 
 With a friend: choose **With Friends**, share the room code and start. You both play one on-chain match, and neither can see who the marked player is. Use two devices, or a normal and a private window: two tabs of one browser share the same guest key.
 
@@ -116,7 +119,9 @@ In the same session the crate took 8.6 s to draw on-chain and 4.8 s to decrypt i
 
 ## Tests
 
-526 tests run on every push and pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)), together with lint, type check and build.
+[CI](.github/workflows/ci.yml) runs on pushes to `master` and on pull requests. It checks frontend lint, tests, types and the production build, and compiles and tests the contracts in a separate job.
+
+The 15 December 2026 test inventory includes 397 Vitest tests and 129 Hardhat tests (526 total). See the [latest CI runs](https://github.com/anshxft/cipher-gulch/actions/workflows/ci.yml) for current results.
 
 | Area | What is tested |
 |---|---|
@@ -253,7 +258,7 @@ The secret bounty of each round is `roll % playerCount`, with the roll uniform i
 | Contract | What it does | In the live game |
 |---|---|---|
 | `DustArena` | Sealed crates, the reward for a finished match, the public leaderboard, and moving your coins to a wallet. Creates `DustCoin`. | Yes: every crate, match reward, leaderboard and claim |
-| `DustLoot` | Draws the three encrypted bounty targets when a match starts and reveals them when it ends. It can also run crates with a public reveal. | Yes: every on-chain match starts and ends here (its match id is the one `DustArena` uses, and `DustArena` reads its targets to pay the bounty). Its crates are only the fallback if a sealed crate fails |
+| `DustLoot` | Draws the three encrypted bounty targets when a match starts and reveals them when it ends. It can also run crates with a public reveal. | Yes: every on-chain match starts and ends here (its match id is the one `DustArena` uses, and `DustArena` reads its targets to pay the bounty). Its public crate flow runs only on servers without an active arena. A failed sealed request stays on the sealed path. |
 | `DustVault` | Daily login coins and the lobby's vault crate, with its own encrypted balance. | Yes: the daily reward and vault crate in the lobby |
 | `BlackMarket` | Sealed offers for three cosmetic badges against the dealer's hidden price. | Yes: the Black market in the lobby |
 | `WinterCouncil` | Optional squad expedition: an encrypted map vote and private goals, with one public total ([how it works](docs/winter-council.md)). | Optional: from the Zama tab |
@@ -311,14 +316,16 @@ Source: [contracts/contracts](contracts/contracts). Function reference: [contrac
 
 ### Run locally
 
-Requires Node 20+.
+Use Node.js 24 to match CI. From the repository root, install both sets of locked dependencies.
 
 ```bash
-npm install
-npm --prefix contracts install
+npm ci
+npm --prefix contracts ci
 ```
 
-Create `.env` in the repo root (it is gitignored):
+For local practice, run `npm run dev` and choose practice when prompted. You can skip the server and key setup below.
+
+For an existing chain server, set `VITE_CHAIN_API` to its base URL before starting Vite. To run your own server, create a gitignored `.env` in the repository root. Keep the operator key server-side and never give it a `VITE_` prefix.
 
 ```
 PRIVATE_KEY=0x...            # Sepolia test wallet with a little test ETH
@@ -336,8 +343,6 @@ npm run chain   # chain server on http://127.0.0.1:8787
 ```bash
 npm run dev     # game on http://localhost:5173
 ```
-
-The game is playable without the chain server. Point it at another server with `VITE_CHAIN_API`.
 
 ### Deploy to Sepolia
 
