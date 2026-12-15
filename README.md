@@ -17,6 +17,8 @@ Built for the Zama Developer Program, Season 5 (Confidential Gaming). Runs on Et
 
 [Try the encrypted features](#for-judges-try-the-encrypted-parts-first) · [Sepolia transactions](#a-match-played-in-the-browser) · [Run locally](#run-locally) · [Tests](#tests)
 
+[![Watch the demo video](https://img.youtube.com/vi/7ok1pwz0_hs/hqdefault.jpg)](https://youtu.be/7ok1pwz0_hs)
+
 ![A scoped firefight in Silver Creek: two enemies taken down with the M4](docs/media/scope-fight.webp)
 
 ## Highlights
@@ -220,12 +222,6 @@ sequenceDiagram
 1. Your key signs the result. `DustArena.settleMatch` adds your kills to the public leaderboard and mints an encrypted reward: 5 per kill, 3 per headshot, plus a hidden random bonus of 0 to 63.
 2. The match's crate rolls become publicly decryptable, and the server submits each one with its proof (`revealCrate`).
 3. You decrypt the reward from the result screen, or later from the vault.
-
-```
-Browser (game)  ──signed request──▶  Game server (relays, pays gas)  ──tx──▶  DustArena / DustCoin on Sepolia
-      │                                                                              │
-      └──────────────── user decryption (only your key) ──▶  Zama relayer + KMS  ◀───┘
-```
 
 **Buying on the black market**
 
