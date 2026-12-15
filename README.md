@@ -1,7 +1,7 @@
 # Cipher Gulch
 
 [![ci](https://github.com/anshxft/cipher-gulch/actions/workflows/ci.yml/badge.svg)](https://github.com/anshxft/cipher-gulch/actions/workflows/ci.yml)
-[![tests](https://img.shields.io/badge/tests-526%20passing-brightgreen)](#tests)
+[![tests](docs/media/tests-badge.svg)](#tests)
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
